@@ -42,7 +42,7 @@ class TestDungeonGenerator(unittest.TestCase):
         level = 1
         branch = "main"
         
-        dungeon_map, entities, player_start, stair_down, stair_up = self.generator.generate_level(
+        dungeon_map, entities, player_start, stair_down, stair_up, _ = self.generator.generate_level(
             level, branch
         )
         
@@ -69,7 +69,7 @@ class TestDungeonGenerator(unittest.TestCase):
                     # Configure the generator with specific dimensions
                     self.generator.dungeon_config['width'] = width
                     self.generator.dungeon_config['height'] = height
-                    dungeon_map, _, _, _, _ = self.generator.generate_level(
+                    dungeon_map, _, _, _, _, _ = self.generator.generate_level(
                         1, "main"
                     )
                     self.assertEqual(dungeon_map.shape, (width, height))
@@ -85,7 +85,7 @@ class TestDungeonGenerator(unittest.TestCase):
         
         for branch in branches:
             with self.subTest(branch=branch):
-                dungeon_map, _, _, _, _ = self.generator.generate_level(
+                dungeon_map, _, _, _, _, _ = self.generator.generate_level(
                     level, branch
                 )
                 self.assertIsInstance(dungeon_map, np.ndarray)
@@ -102,7 +102,7 @@ class TestDungeonGenerator(unittest.TestCase):
         
         for depth in depths:
             with self.subTest(depth=depth):
-                dungeon_map, _, _, _, _ = self.generator.generate_level(
+                dungeon_map, _, _, _, _, _ = self.generator.generate_level(
                     depth, branch
                 )
                 self.assertIsInstance(dungeon_map, np.ndarray)
@@ -112,7 +112,7 @@ class TestDungeonGenerator(unittest.TestCase):
         # Configure the generator with specific dimensions
         self.generator.dungeon_config['width'] = 40
         self.generator.dungeon_config['height'] = 30
-        dungeon_map, _, player_start, _, _ = self.generator.generate_level(
+        dungeon_map, _, player_start, _, _, _ = self.generator.generate_level(
             1, "main"
         )
         
@@ -128,7 +128,7 @@ class TestDungeonGenerator(unittest.TestCase):
         # Configure the generator with specific dimensions
         self.generator.dungeon_config['width'] = 40
         self.generator.dungeon_config['height'] = 30
-        dungeon_map, _, player_start, stair_down, stair_up = self.generator.generate_level(
+        dungeon_map, _, player_start, stair_down, stair_up, _ = self.generator.generate_level(
             1, "main"
         )
         
@@ -155,7 +155,7 @@ class TestDungeonGenerator(unittest.TestCase):
         # Configure the generator with specific dimensions
         self.generator.dungeon_config['width'] = 40
         self.generator.dungeon_config['height'] = 30
-        dungeon_map, _, _, _, _ = self.generator.generate_level(
+        dungeon_map, _, _, _, _, _ = self.generator.generate_level(
             1, "main"
         )
         
@@ -171,7 +171,7 @@ class TestDungeonGenerator(unittest.TestCase):
         # Configure the generator with specific dimensions
         self.generator.dungeon_config['width'] = 40
         self.generator.dungeon_config['height'] = 30
-        dungeon_map, _, _, _, _ = self.generator.generate_level(
+        dungeon_map, _, _, _, _, _ = self.generator.generate_level(
             1, "main"
         )
         
@@ -210,7 +210,7 @@ class TestDungeonMapAnalysis(unittest.TestCase):
         # Configure the generator with specific dimensions
         self.generator.dungeon_config['width'] = 40
         self.generator.dungeon_config['height'] = 30
-        dungeon_map, _, _, _, _ = self.generator.generate_level(
+        dungeon_map, _, _, _, _, _ = self.generator.generate_level(
             1, "main"
         )
         
@@ -348,7 +348,7 @@ class TestDungeonMapAnalysis(unittest.TestCase):
         # Configure the generator with specific dimensions
         self.generator.dungeon_config['width'] = 40
         self.generator.dungeon_config['height'] = 30
-        dungeon_map, _, _, _, _ = self.generator.generate_level(
+        dungeon_map, _, _, _, _, _ = self.generator.generate_level(
             1, "main"
         )
         

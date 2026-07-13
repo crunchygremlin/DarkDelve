@@ -55,6 +55,28 @@ MONSTER_TEMPLATES = {
 }
 
 
+# TASK_DEPTH_THEME: Level 1 is spiders + goblins only.
+FLOOR1_ALLOWED = {"dungeon_guard", "guard_sergeant", "giant_spider", "spider_queen"}
+# Remap any off-theme den/roaming type to the nearest spider/goblin equivalent.
+DEN_TYPE_REMAP = {
+    "cave_rat": "giant_spider", "rat_king": "spider_queen",
+    "troll_scavenger": "dungeon_guard", "fungal_creeper": "dungeon_guard",
+    "cave_bat": "giant_spider",
+}
+
+
+def _remap_den(den, ctype):
+    """Build a new den-like object with creature_type=ctype, preserving geometry."""
+    class _RemappedDen:
+        pass
+    new = _RemappedDen()
+    new.creature_type = ctype
+    new.center = den.center
+    new.count = den.count
+    new.radius = den.radius
+    return new
+
+
 def load_templates(config: dict = None) -> dict:
     """Load monster templates from YAML config, fall back to hardcoded defaults."""
     yaml_path = Path(__file__).parent.parent.parent / "config" / "floor1_monsters.yaml"
@@ -111,11 +133,22 @@ class Floor1Spawner:
         # Spawn guard patrols with adjusted counts
         entities.extend(self._spawn_guard_patrols(floor1_data, adjusted_guard_count))
 
-        # Spawn den creatures
-        entities.extend(self._spawn_den_creatures(floor1_data))
+        # TASK_DEPTH_THEME: keep floor 1 to spiders + goblins.
+        remapped_dens = []
+        for den in floor1_data.dens:
+            ctype = DEN_TYPE_REMAP.get(den.creature_type, den.creature_type)
+            if ctype not in FLOOR1_ALLOWED:
+                ctype = "giant_spider"
+            remapped_dens.append(den._replace(creature_type=ctype) if hasattr(den, "_replace")
+                                 else _remap_den(den, ctype))
+        for den in remapped_dens:
+            entities.extend(self._spawn_den_creatures_for(den))
 
-        # Spawn roaming creatures
-        entities.extend(self._spawn_roaming(floor1_data))
+        remapped_roaming = [(x, y, DEN_TYPE_REMAP.get(ct, ct)) for (x, y, ct) in floor1_data.roaming_spawns]
+        remapped_roaming = [(x, y, ct if ct in FLOOR1_ALLOWED else "giant_spider")
+                            for (x, y, ct) in remapped_roaming]
+        for x, y, ctype in remapped_roaming:
+            entities.extend(self._spawn_roaming_for(x, y, ctype))
 
         # Spawn corpses with loot
         entities.extend(self._spawn_corpses(floor1_data))
@@ -228,6 +261,49 @@ class Floor1Spawner:
                 entity = self._create_monster_entity(template, x, y)
                 entity.home_position = (x, y)  # Stay near den
                 entities.append(entity)
+
+        return entities
+
+    def _spawn_den_creatures_for(self, den) -> List[Entity]:
+        """Spawn creatures in a single (already remapped) den."""
+        entities = []
+
+        cx, cy = den.center
+        for i in range(den.count):
+            # First creature is leader (queen/king), rest are minions
+            if i == 0 and den.creature_type == 'giant_spider':
+                template_key = 'spider_queen'
+            elif i == 0 and den.creature_type == 'cave_rat':
+                template_key = 'rat_king'
+            else:
+                template_key = den.creature_type
+
+            # Find a random position near den center
+            angle = random.uniform(0, 2 * 3.14159)
+            dist = random.randint(0, max(1, den.radius - 1))
+            preferred_x = int(cx + dist * np.cos(angle))
+            preferred_y = int(cy + dist * np.sin(angle))
+
+            # Use _find_valid_position to guarantee no overlap
+            x, y = self._find_valid_position(preferred_x, preferred_y)
+
+            template = self.templates[template_key]
+            entity = self._create_monster_entity(template, x, y)
+            entity.home_position = (x, y)  # Stay near den
+            entities.append(entity)
+
+        return entities
+
+    def _spawn_roaming_for(self, x: int, y: int, ctype: str) -> List[Entity]:
+        """Spawn a single roaming creature of an already-remapped type."""
+        entities = []
+
+        # Find valid position
+        x, y = self._find_valid_position(x, y)
+
+        template = self.templates[ctype]
+        entity = self._create_monster_entity(template, x, y)
+        entities.append(entity)
 
         return entities
 

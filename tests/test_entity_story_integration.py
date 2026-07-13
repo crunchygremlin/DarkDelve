@@ -160,7 +160,7 @@ class TestEntityStoryIntegration:
             
             game.dungeon_generator = Mock()
             game.dungeon_generator.generate_level = Mock(return_value=(
-                game.dungeon_map, [], (10, 10), (20, 20), (5, 5)
+                game.dungeon_map, [], (10, 10), (20, 20), (5, 5), []
             ))
             
             game.save_system = Mock()

@@ -167,6 +167,10 @@ For tasks spanning multiple systems, read these files in order:
  | `tests/test_behavior_library.py` | ~50 | 2026-07-12 | New — Tests for behavior library |
  | `tests/test_swarm_template.py` | ~50 | 2026-07-12 | New — Tests for swarm templates |
  | `tests/test_mcp_playtester.py` | ~50 | 2026-07-12 | New — Tests for MCP playtester |
+ | `src/domain/value_objects/depth_scaling.py` | ~155 | 2026-07-13 | New — Depth-scaled monster power/defense bands, tier mix, theme map, elemental/undead bias (no darkdelve import) |
+ | `src/domain/services/level_layout_planner.py` | ~90 | 2026-07-13 | New — Goblin-home placement planner (pure, no darkdelve import; tier compare by .name string) |
+ | `tests/test_depth_theme_scaling.py` | ~230 | 2026-07-13 | New — Tests for depth scaling, theme map, tier mix, fallback roster, LLM coercion, goblin-home plan, floor-1 restriction |
+ | `plans/TASK_DEPTH_THEME_design.md` | ~826 | 2026-07-13 | New — Depth-scaled monster power + themed dungeon levels design |
 
 ## FZ-001 Fuzion System Files
 

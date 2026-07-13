@@ -66,6 +66,11 @@ from src.domain.agents.dungeon_master_agent import DungeonMasterAgent
 from src.domain.services.level_design_service import LevelDesignService
 from src.infrastructure.external.ollama_service import OllamaService
 from src.application.services.llm_worker import llm_worker_func
+from src.domain.value_objects.depth_scaling import (
+    depth_power_band, depth_defense_band, tier_counts_for_depth,
+    monster_theme_for_depth, elemental_undead_bias, clamp,
+)
+from src.domain.services.level_layout_planner import plan_goblin_home_layout, GoblinHomePlacement
 
 # =============================================================================
 # CONFIGURATION
@@ -1184,7 +1189,7 @@ class DungeonGenerator:
             stair_down = (stair_room[4], stair_room[5])
             stair_up = (rooms[0][4], rooms[0][5])
         
-        return dungeon_map, entities, player_start, stair_down, stair_up
+        return dungeon_map, entities, player_start, stair_down, stair_up, rooms
         
         # =============================================================================
 # PATHFINDING
@@ -1407,23 +1412,57 @@ class ContentGenerator:
         )
     
     def generate_monster_roster(self, theme: str, depth: int, threat_bias: float = 1.0) -> MobRoster:
-        prompt = f"""Create 8 monsters for a {theme} level at depth {depth}.
-        Mix of tiers: 3 minion, 3 soldier, 1 elite, 1 boss.
-        Each: name, symbol (ASCII), tier, hp, power, defense, speed, skills[], ai_type.
-        Return JSON: {{"mobs": [...]}}"""
-        
+        max_depth = self.config['dungeon']['max_depth']
+        band = depth_power_band(depth, max_depth, threat_bias)
+        def_band = depth_defense_band(depth, max_depth, threat_bias)
+        counts = tier_counts_for_depth(depth)
+        total = sum(counts.values())
+        tier_mix_str = ", ".join(f"{counts[t]} {t}" for t in ("minion", "soldier", "elite", "boss"))
+
+        prompt = f"""Create {total} monsters for a {theme} level at depth {depth}.
+The dungeon is themed '{theme}'. ALL monsters must be {theme}-type creatures (goblins, undead, elementals, etc.) — no off-theme beasts.
+Depth-based power band (REQUIRED): every monster's 'power' must be an integer in [{band[0]}, {band[1]}]; 'defense' in [0, {def_band[1]}].
+Tier mix (REQUIRED, exactly): {tier_mix_str}. Assign tiers so the highest 'power' is the boss, then elite, soldier, minion.
+Each monster: name, symbol (ASCII), tier, hp, power, defense, speed, skills[], ai_type.
+Return JSON: {{"mobs": [...]}}"""
+
         def parse(data):
             roster = MobRoster()
             roster.add_mobs_from_dict(data.get("mobs", []))
             return roster
-        
+
         result = self._generate_cached(f"monsters_{theme}_{depth}", prompt, parse)
-        if result:
-            return result
-        
-        # Fallback
-        return create_default_roster()
-    
+        if result is None:
+            result = create_depth_default_roster(theme, depth, band, def_band, counts)
+
+        # POST-COERCION — applies to BOTH the LLM result and the deterministic fallback.
+        # This is what guarantees a depth-2 monster is never generated boss-tier.
+        self._coerce_roster_to_band(result, band, def_band, counts)
+        return result
+
+    def _coerce_roster_to_band(self, roster: "MobRoster", band: Tuple[int, int],
+                               def_band: Tuple[int, int], counts: Dict[str, int]) -> None:
+        # 1) Clamp every monster's power/defense into the depth band.
+        for t in roster.mobs.values():
+            t.power = clamp(t.power, band[0], band[1])
+            t.defense = clamp(t.defense, def_band[0], def_band[1])
+        # 2) Reassign tiers by power ranking so tiers live WITHIN the band
+        #    (strongest = boss, weakest = minion), matching the depth tier mix.
+        templates = sorted(roster.mobs.values(), key=lambda t: t.power, reverse=True)
+        order: List[str] = []
+        for tier in ("boss", "elite", "soldier", "minion"):
+            order += [tier] * counts.get(tier, 0)
+        while len(order) < len(templates):
+            order.append("minion")  # extra LLM monsters become minions (lowest)
+        for t, tier_name in zip(templates, order):
+            t.tier = MobTier(tier_name)
+
+    def _parse_fake(self, fake_mobs):
+        # Test-only helper: mirrors the inner `parse` of generate_monster_roster.
+        roster = MobRoster()
+        roster.add_mobs_from_dict(fake_mobs)
+        return roster
+
     def generate_items(self, theme: str, count: int = 15) -> List[Item]:
         prompt = f"""Generate {count} items for {theme} theme.
         Types: weapon, armor, potion, scroll, food, misc.
@@ -1470,17 +1509,44 @@ class ContentGenerator:
         # Fallback items
         return create_default_items(theme)
 
-def create_default_roster() -> MobRoster:
+def create_depth_default_roster(theme: str, depth: int,
+                                band: Tuple[int, int],
+                                def_band: Tuple[int, int],
+                                counts: Dict[str, int]) -> MobRoster:
+    """Deterministic, depth-aware fallback roster (used when the LLM is unavailable)."""
     roster = MobRoster()
-    mobs = [
-        MobTemplate("Goblin Scout", "g", (100, 200, 100), MobTier.MINION, 5, 2, 0, 120, ["dash"], ai_type="aggressive"),
-        MobTemplate("Goblin Soldier", "s", (100, 200, 100), MobTier.SOLDIER, 10, 3, 1, 100, ["shield"], ai_type="tactical"),
-        MobTemplate("Goblin Elite", "G", (200, 100, 100), MobTier.ELITE, 15, 4, 2, 90, ["power_attack", "parry"], ai_type="tactical"),
-        MobTemplate("Goblin Warlord", "W", (255, 0, 0), MobTier.BOSS, 30, 6, 3, 80, ["war_cry", "whirlwind", "command"], ai_type="tactical"),
-    ]
-    for mob in mobs:
-        roster.add_mob(mob.name.lower().replace(" ", "_"), mob)
+    label = theme.capitalize()
+    mid = (band[0] + band[1]) // 2
+    tier_power = {"minion": band[0], "soldier": max(band[0], mid - 1),
+                  "elite": min(band[1], mid + 1), "boss": band[1]}
+    tier_hp = {"minion": 5, "soldier": 10, "elite": 15, "boss": 30}
+    tier_def = {"minion": 0, "soldier": 1, "elite": 2, "boss": 3}
+    tier_sym = {"minion": "g", "soldier": "s", "elite": "G", "boss": "W"}
+    idx = 0
+    for tier in ("minion", "soldier", "elite", "boss"):
+        for _ in range(counts.get(tier, 0)):
+            name = f"{label} {tier.capitalize()} {idx}"
+            tpl = MobTemplate(
+                name=name, symbol=tier_sym[tier], color=(100, 200, 100),
+                tier=MobTier(tier),
+                hp=tier_hp[tier],
+                power=clamp(tier_power[tier], band[0], band[1]),
+                defense=clamp(tier_def[tier], def_band[0], def_band[1]),
+                speed=100, skills=[], ai_type="aggressive",
+            )
+            roster.add_mob(name.lower().replace(" ", "_"), tpl)
+            idx += 1
     return roster
+
+
+def create_default_roster() -> MobRoster:
+    # Backward-compatible wrapper (default to a depth-2 goblin band).
+    from src.domain.value_objects.depth_scaling import (
+        depth_power_band, depth_defense_band, tier_counts_for_depth)
+    band = depth_power_band(2, 26, 1.0)
+    def_band = depth_defense_band(2, 26, 1.0)
+    counts = tier_counts_for_depth(2)
+    return create_depth_default_roster("goblin", 2, band, def_band, counts)
 
 def create_default_items(theme: str) -> List[Item]:
     items = [
@@ -2577,6 +2643,9 @@ class Game:
             entity_mood=self.dm_agent.get_mood() if self.dm_enabled else ""
         )
         self.add_message(f"Entering {self.current_theme.name}: {self.current_theme.description}")
+
+        # TASK_DEPTH_THEME: group levels by the monster types that live there.
+        self.current_theme.monster_theme = monster_theme_for_depth(depth)
         
         # Emit entity mood telemetry at each depth
         if self.dm_enabled:
@@ -2584,7 +2653,8 @@ class Game:
             EntityStoryTelemetry.emit_entity_mood(depth, self.dm_agent.get_mood(), self.dm_agent.get_theme())
         
         # Generate dungeon
-        self.dungeon_map, _, player_start, stair_down, stair_up = self.dungeon_generator.generate_level(depth, branch, self.current_theme)
+        (self.dungeon_map, _, player_start, stair_down, stair_up, rooms) = \
+            self.dungeon_generator.generate_level(depth, branch, self.current_theme)
         self.stair_down_pos = stair_down
         self.stair_up_pos = stair_up
         
@@ -2638,48 +2708,23 @@ class Game:
         self.player.x, self.player.y = player_start
         self.player.home_position = player_start
         
+        # TASK_DEPTH_THEME: Level 2 is a goblin HOME — deliberate placement.
+        is_goblin_home = (depth == 2 and self.current_theme.monster_theme == "goblin")
+        if is_goblin_home:
+            self._populate_goblin_home(rooms, roster, self.stair_up_pos, self.stair_down_pos)
+            scatter_count = random.randint(3, 5)   # home is placed deliberately; light random fill
+        else:
+            scatter_count = random.randint(8, 15)
+
         # Spawn monsters in rooms
-        for _ in range(random.randint(8, 15)):
+        for _ in range(scatter_count):
             template = random.choice(list(roster.mobs.values()))
             # Find valid spawn position
             for _ in range(50):
                 x = random.randint(1, self.dungeon_map.shape[0] - 2)
                 y = random.randint(1, self.dungeon_map.shape[1] - 2)
-                # FIX: Spawn monsters on floors (False), not walls (True)
                 if not self.dungeon_map[x, y] and not any(e.x == x and e.y == y for e in self.entities):
-                    # Apply speed scaling based on tier:
-                    # Player speed = 100. Monsters are slower to give player advantage.
-                    # Minion: 50% of player speed, Soldier: 60%, Elite: 70%, Boss: 80%
-                    # Use the HIGHER of: tier-based speed, or template speed
-                    tier_speed_scale = {
-                        MobTier.MINION: 0.50,
-                        MobTier.SOLDIER: 0.60,
-                        MobTier.ELITE: 0.70,
-                        MobTier.BOSS: 0.80,
-                    }
-                    speed_scale = tier_speed_scale.get(template.tier, 0.50)
-                    tier_based_speed = max(1, int(self.player.speed * speed_scale))
-                    monster_speed = max(template.speed, tier_based_speed)
-
-                    entity = Entity(
-                        x=x, y=y,
-                        char=template.symbol, color=template.color,
-                        name=template.name, blocks=True,
-                        hp=template.hp, max_hp=template.hp,
-                        power=template.power, defense=template.defense,
-                        speed=monster_speed,
-                        intel_tier=self._tier_value(template.tier),
-                        is_commander=template.tier == MobTier.BOSS,
-                    )
-                    entity.home_position = (x, y)
-                    self.entities.append(entity)
-                    
-                    # Assign agent to monster
-                    if template.tier == MobTier.BOSS:
-                        agent = CommanderAgent(entity, home_position=(x, y))
-                    else:
-                        agent = RandomAgent(entity, agent_type=AgentType.MONSTER)
-                    self.agent_manager.register_agent(agent)
+                    self._spawn_monster(template, x, y)
                     break
         
         # Generate items
@@ -2776,7 +2821,86 @@ class Game:
             if not self.dungeon_map[x, y] and not any(e.x == x and e.y == y for e in self.entities):
                 return x, y
         return None, None
-    
+
+    def _is_free_floor(self, x: int, y: int) -> bool:
+        if x < 0 or y < 0:
+            return False
+        if x >= self.dungeon_map.shape[0] or y >= self.dungeon_map.shape[1]:
+            return False
+        return (not self.dungeon_map[x, y]) and not any(
+            e.x == x and e.y == y for e in self.entities)
+
+    def _find_valid_near(self, x: int, y: int, max_radius: int = 3):
+        if self._is_free_floor(x, y):
+            return (x, y)
+        for r in range(1, max_radius + 1):
+            for dx in range(-r, r + 1):
+                for dy in range(-r, r + 1):
+                    nx, ny = x + dx, y + dy
+                    if self._is_free_floor(nx, ny):
+                        return (nx, ny)
+        return (None, None)
+
+    def _spawn_monster(self, template, x: int, y: int):
+        tier_speed_scale = {
+            MobTier.MINION: 0.50, MobTier.SOLDIER: 0.60,
+            MobTier.ELITE: 0.70, MobTier.BOSS: 0.80,
+        }
+        speed_scale = tier_speed_scale.get(template.tier, 0.50)
+        tier_based_speed = max(1, int(self.player.speed * speed_scale))
+        monster_speed = max(template.speed, tier_based_speed)
+        entity = Entity(
+            x=x, y=y, char=template.symbol, color=template.color,
+            name=template.name, blocks=True,
+            hp=template.hp, max_hp=template.hp,
+            power=template.power, defense=template.defense,
+            speed=monster_speed,
+            intel_tier=self._tier_value(template.tier),
+            is_commander=template.tier == MobTier.BOSS,
+        )
+        entity.home_position = (x, y)
+        self.entities.append(entity)
+        if template.tier == MobTier.BOSS:
+            agent = CommanderAgent(entity, home_position=(x, y))
+        else:
+            agent = RandomAgent(entity, agent_type=AgentType.MONSTER)
+        self.agent_manager.register_agent(agent)
+        return entity
+
+    def _spawn_monster_near(self, template, pos, max_radius: int = 3):
+        x, y = self._find_valid_near(pos[0], pos[1], max_radius)
+        if x is None:
+            return None
+        return self._spawn_monster(template, x, y)
+
+    def _room_containing(self, pos, rooms):
+        x, y = pos
+        for (x1, y1, x2, y2, cx, cy) in rooms:
+            if x1 <= x <= x2 and y1 <= y <= y2:
+                return (x1, y1, x2, y2, cx, cy)
+        return None
+
+    def _populate_goblin_home(self, rooms, roster, stair_up, stair_down):
+        plan = plan_goblin_home_layout(rooms, stair_up, stair_down, roster, rng=random)
+        for p in plan:
+            tpl = roster.mobs.get(p.template_key) or next(iter(roster.mobs.values()))
+            self._spawn_monster_near(tpl, (p.x, p.y))
+            if p.role == "supply" and random.random() < 0.5:
+                self._spawn_supply_item_near((p.x, p.y))
+
+    def _spawn_supply_item_near(self, pos):
+        x, y = self._find_valid_near(pos[0], pos[1], 2)
+        if x is None:
+            return
+        item = Item("Ration", "ration", ItemType.FOOD, ",",
+                    2, 10, special_effect="nutrition", effect_strength=300,
+                    description="Goblin provisions.")
+        entity = Entity(x=x, y=y, char=item.symbol, color=COLORS['item'],
+                        name=item.name, blocks=False, hp=1, max_hp=1,
+                        power=0, defense=0, speed=0, intel_tier=0, is_commander=False)
+        entity.item = item
+        self.entities.append(entity)
+
     def _spawn_final_challenge(self) -> None:
         """Spawn the Warden at depth 26 (FinalChallengeSpec)."""
         from src.domain.value_objects.final_challenge import FINAL_CHALLENGE

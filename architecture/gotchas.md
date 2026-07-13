@@ -1011,3 +1011,45 @@ Clues and theme are display-only:
 - `src/domain/agents/dungeon_master_agent.py:65-66` - loads EntityMemory on init
 - `darkdelve.py:_restart_run` - clears run flags, keeps entity memory
 - `darkdelve.py:game_over/victory` - calls `record_run_outcome` to update memory
+
+## Depth-Scaled Monster Power Band (TASK_DEPTH_THEME)
+
+### Problem
+A depth-2 monster could be generated boss-tier (power 30+) even though the
+character at depth 2 only has power ~13, making early levels unwinnable or
+wildly overtuned. The `threat_bias` computed in `_generate_standard_level` was
+also previously ignored by the roster generator.
+
+### Root Cause
+`ContentGenerator.generate_monster_roster()` asked the LLM for a fixed
+`3 minion, 3 soldier, 1 elite, 1 boss` mix with no depth-aware power band, and
+the LLM (or the deterministic fallback) could return any `power`/`defense`
+values. `threat_bias` was computed in the caller but never threaded into the
+roster generation, so a hostile DM had no effect on monster strength.
+
+### Solution
+`generate_monster_roster()` now computes a depth power band via
+`depth_power_band(depth, max_depth, threat_bias)` and a defense band via
+`depth_defense_band(...)`. Both are injected into the LLM prompt AND applied
+post-hoc by `_coerce_roster_to_band()`, which:
+1. Clamps every monster's `power` into the band and `defense` into the defense
+   band (BEFORE CB-001's `POWER_CAP=40` / `DEFENSE_CAP=30` combat caps — the band
+   sits *under* the cap, so the two systems are complementary, not conflicting).
+2. Reassigns tiers by power ranking so the strongest monster is the boss, etc.,
+   matching the depth tier mix from `tier_counts_for_depth(depth)`.
+
+`threat_bias` MUST be applied to the depth power band (it raises the band ceiling
+up to `POWER_CAP * threat_bias`) — do not compute it and then ignore it.
+
+### Affected Code
+- `src/domain/value_objects/depth_scaling.py` - `depth_power_band`, `depth_defense_band`, `tier_counts_for_depth`, `monster_theme_for_depth`, `elemental_undead_bias`
+- `darkdelve.py` - `ContentGenerator.generate_monster_roster`, `ContentGenerator._coerce_roster_to_band`, `create_depth_default_roster`
+- `darkdelve.py` - `Game._generate_standard_level` (applies `monster_theme_for_depth(depth)` and goblin-home placement)
+
+### Prevention
+- Roster `power` is always clamped to the depth band BEFORE CB-001 combat caps,
+  so depth-2 monsters are never generated boss-tier.
+- `threat_bias` must be applied to the band, not ignored.
+- Deeper levels (undead/elemental/abyssal) use `monster_theme_for_depth` and the
+  deterministic `create_depth_default_roster` builds a valid themed roster for
+  ANY theme string.
