@@ -180,6 +180,16 @@ dungeon_master:
   max_prompt_chars: 8000
   dm_model: "qwen2.5-coder:7b-instruct"
   dm_temperature: 0.7
+  entity_memory_path: "cache/entity_memory.json"
+
+entity:
+  mood_start: cynical
+  sustenance: "The dungeon IS the entity's body; it drinks the old power pooled at the bottom to sustain itself."
+  faction_raid_flavor:
+    - "Surface raiders pillage the upper halls for relics the entity cannot reach."
+    - "A rival cult tunnels in from the east, coveting the bottom's power."
+  clue_max_chars: 80
+  clue_max_per_level: 3
 damage:
   critical_multiplier: 1.5
   armor_minimum: 1

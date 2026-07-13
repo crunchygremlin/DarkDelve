@@ -278,7 +278,7 @@ class PlayerProfileService:
         pc = entity.get_component("power")
         if pc is None:
             pc = PowerComponent(entity_id=getattr(entity, 'id', None))
-            entity.add_component("power", pc)
+            entity.add_component(pc, "power")
         pc.skills = skillset
 
     

@@ -221,14 +221,16 @@ class LevelDesignService:
     def _build_level_prompt(
         self,
         player_profile: PlayerProfile,
-        level_number: int
+        level_number: int,
+        entity_theme: str = "", entity_mood: str = ""
     ) -> str:
-        """
-        Build LLM prompt for level generation.
+        """Build LLM prompt for level generation.
         
         Args:
             player_profile: Player profile
             level_number: Current level number
+            entity_theme: Optional theme from trapped entity
+            entity_mood: Optional mood from trapped entity
             
         Returns:
             str: The prompt string
@@ -236,7 +238,14 @@ class LevelDesignService:
         off = player_profile.offensive_power if player_profile else None
         off_power = off.dominant_type() if off else "melee"
         
-        return f"""
+        theme_block = ""
+        if entity_theme:
+            theme_block = (f"\nDUNGEON THEME (set by the trapped entity): {entity_theme}\n"
+                       f"ENTITY MOOD: {entity_mood}\n"
+                       f"Weave this story into rooms, flavor, and monster flavor. "
+                       f"Deeper levels INTENSIFY the theme.\n")
+        
+        return f"""{theme_block}
 Player Profile:
 - Dominant power type: {off_power}
 - Level: {level_number}
@@ -249,7 +258,7 @@ Generate a roguelike dungeon level with:
 
 Return JSON with keys: description, rooms, entities, items.
 """
-    
+
     def _build_item_prompt(
         self,
         player_profile: PlayerProfile,

@@ -299,10 +299,11 @@ class AgentTurnProcessor:
         
         For monsters, the player is always hostile. Other monsters are allies.
         """
+        # The player is always hostile to monsters
         if target is self.game.player:
             return True
-        # Both are monsters — they are allies, not hostile
-        if hasattr(actor, 'mob_type') and hasattr(target, 'mob_type'):
+        # Both are monsters (neither is the player) -- they are allies, not hostile
+        if actor is not self.game.player and target is not self.game.player:
             return False
         return True
     

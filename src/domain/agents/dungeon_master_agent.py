@@ -13,6 +13,10 @@ from src.domain.value_objects.llm_logging import (
 )
 from src.domain.value_objects.truncation_info import TruncationInfo
 from src.domain.value_objects.dm_memory import DMGlobalMemory
+from src.domain.value_objects.entity_memory import EntityMemory
+from src.domain.value_objects.clue_directive import ClueDirective
+from src.domain.value_objects.final_challenge import FINAL_CHALLENGE
+from src.domain.services.entity_story_telemetry import EntityStoryTelemetry
 from src.domain.services.behavior_library import BehaviorLibrary
 from src.domain.services.swarm_template_service import SwarmTemplateService
 from src.domain.services.cache_miss_tracker import CacheMissTracker
@@ -58,6 +62,8 @@ class DungeonMasterAgent:
         self._behavior_library = BehaviorLibrary(content_repository)
         self._swarm_template_service = SwarmTemplateService()
         self._cache_miss_tracker = CacheMissTracker(similarity_threshold=0.75)
+        self._entity_memory_path = "cache/entity_memory.json"
+        self._entity_memory = EntityMemory.load(self._entity_memory_path)
 
     def set_model(self, model_name: str, temperature: float = 0.7):
         """Set the model to use for generation."""
@@ -161,66 +167,6 @@ class DungeonMasterAgent:
             # 3. Return fallback if LLM fails
             return self._behavior_library.get_fallback(mob_type)
 
-    def design_level(
-        self,
-        player_profile: PlayerProfile,
-        level_number: int,
-        map_data: Optional[List[List[int]]] = None,
-    ) -> Dict[str, Any]:
-        """Design a level via LLM based on player profile."""
-        prompt = self.level_design._build_level_prompt(player_profile, level_number)
-        
-        # Estimate tokens and check headroom
-        prompt_tokens = self.logger.estimate_prompt_tokens(prompt)
-        headroom_diag = self.logger.check_headroom(prompt)
-        
-        start = time.time()
-        try:
-            response = self.ollama.generate(prompt)
-            latency = (time.time() - start) * 1000
-            response_tokens = estimate_tokens(response)
-            level_config = self.level_design._parse_level_response(response)
-            
-            # Calculate context after the call
-            context_after = headroom_diag.max_context_tokens - headroom_diag.headroom_tokens + response_tokens
-            
-            self.logger.log_call(LLMCallLog(
-                call_id=str(uuid.uuid4()),
-                timestamp=start,
-                context="level_design",
-                entity_id=None,
-                prompt_summary=prompt[:200],
-                response_summary=response[:200],
-                latency_ms=latency,
-                tokens_used=prompt_tokens + response_tokens,
-                success=True,
-                prompt_tokens=prompt_tokens,
-                response_tokens=response_tokens,
-                context_before_tokens=headroom_diag.max_context_tokens - headroom_diag.headroom_tokens,
-                context_after_tokens=context_after,
-                context_headroom=headroom_diag.max_context_tokens - context_after,
-                model=self._model_name,
-                temperature=self._temperature,
-            ))
-            return level_config
-        except Exception as e:
-            latency = (time.time() - start) * 1000
-            self.logger.log_call(LLMCallLog(
-                call_id=str(uuid.uuid4()),
-                timestamp=start,
-                context="level_design",
-                entity_id=None,
-                prompt_summary=prompt[:200],
-                response_summary="",
-                latency_ms=latency,
-                tokens_used=prompt_tokens,
-                success=False,
-                error=str(e),
-                prompt_tokens=prompt_tokens,
-                model=self._model_name,
-                temperature=self._temperature,
-            ))
-            return {}
 
     def _build_behavior_prompt(
         self, entity_id, mob_type, perception, social_context,
@@ -390,36 +336,6 @@ Respond with ONLY the JSON, no other text."""
         self._level_history.append(record)
         self._level_history = self._level_history[-10:]  # Keep last 10
 
-    def build_evolution_prompt(self, context: Dict[str, Any], depth: int = 1) -> str:
-        """Build the evolution prompt for the LLM."""
-        previous_levels = context.get("previous_levels", [])
-        performance_summary = context.get("performance_summary", "No previous level data.")
-        difficulty_adjustment = context.get("difficulty_adjustment", 1.0)
-        narrative_continuity = context.get("narrative_continuity", "First level -- no previous narrative.")
-        
-        # Build history summary
-        history_summary = ""
-        for rec in previous_levels[-3:]:
-            history_summary += f"Level {rec.get('depth', '?')}: {rec.get('theme', rec.get('theme_name', 'Unknown'))}\n"
-        
-        # Map difficulty to direction
-        if difficulty_adjustment >= 1.2:
-            direction = "significantly harder"
-        elif difficulty_adjustment > 1.0:
-            direction = "slightly harder"
-        elif difficulty_adjustment <= 0.8:
-            direction = "easier"
-        else:
-            direction = "similar difficulty"
-        
-        return f"""You are the dungeon master evolving the dungeon.
-Previous levels:
-{history_summary}
-Performance summary: {performance_summary}
-Difficulty adjustment: {difficulty_adjustment} ({direction})
-Narrative continuity: {narrative_continuity}
-
-Design level {depth} with appropriate difficulty and theme continuity."""
 
     def design_evolved_level(self, context: Dict[str, Any], level_number: int) -> Dict[str, Any]:
         """Design an evolved level based on performance history."""
@@ -607,3 +523,188 @@ Return JSON: {{"difficulty_modifier": 1.0}}"""
     def set_memory(self, mem) -> None:
         """Inject DM memory."""
         self._memory = mem
+
+    def get_entity_memory(self) -> EntityMemory:
+        """Return the entity memory."""
+        return self._entity_memory
+
+    def get_theme(self) -> str:
+        """Return the current theme."""
+        return self._entity_memory.theme
+
+    def get_mood(self) -> str:
+        """Return the current mood."""
+        return self._entity_memory.mood
+
+    def set_run_theme(self, logs_path: str = "logs/llm_activity.json",
+                      max_depth: int = 26) -> None:
+        """Read logs + memory, ask LLM to SET the dungeon THEME + starting mood.
+        
+        Falls back to a deterministic default derived from memory if LLM fails.
+        """
+        logs_summary = self._read_logs_summary(logs_path, max_lines=200)
+        mem = self._entity_memory
+        prompt = f"""You are a sentient dungeon entity trapped at the bottom.
+MEMORY OF PAST ADVENTURERS: {mem.summary}
+PAST ARCHETYPES SEEN: {mem.player_archetypes}
+WERE YOU FREED BEFORE: {mem.freed}; ARE YOU HOSTILE: {mem.hostile}
+RECENT GAME LOGS: {logs_summary}
+Set the dungeon's STORY THEME and your starting MOOD for this run.
+Return JSON: {{"theme": "<one-line story theme>", "mood": "cynical|hopeful|desperate|insane_hostile|serene"}}"""
+        try:
+            resp = self.ollama.generate(prompt)
+            data = self._parse_json(resp) or {}
+            theme = data.get("theme", "") or self._default_theme()
+            mood = data.get("mood", "") or ("insane_hostile" if mem.hostile else "cynical")
+        except Exception:
+            theme, mood = self._default_theme(), ("insane_hostile" if mem.hostile else "cynical")
+        mem.set_theme(theme, mood)
+        mem.persist(self._entity_memory_path)
+        # telemetry
+        EntityStoryTelemetry.emit_theme_set(theme, mood, mem.runs_completed)
+
+    def _default_theme(self) -> str:
+        """Return deterministic default theme based on memory state."""
+        mem = self._entity_memory
+        if mem.hostile:
+            return "A crueler labyrinth; the entity hunts those who abandoned it."
+        if mem.freed:
+            return "A silent, grateful tomb; the entity rests."
+        if mem.runs_completed > 0:
+            return "A forgotten prison; the entity grows weary of intruders."
+        return "A forgotten prison at the world's edge; something old waits below."
+
+    def _read_logs_summary(self, path: str, max_lines: int = 200) -> str:
+        """Read last max_lines from logs file, truncated to 1500 chars."""
+        try:
+            with open(path) as f:
+                lines = f.readlines()[-max_lines:]
+            return " ".join(l.strip() for l in lines)[:1500]
+        except FileNotFoundError:
+            return ""
+
+    def record_run_outcome(self, outcome: str, archetype: str = "unknown") -> None:
+        """Record an adventurer outcome to entity memory."""
+        self._entity_memory.record_adventurer(archetype, outcome)
+        self._entity_memory.persist(self._entity_memory_path)
+
+    def generate_clue_directives(self, depth: int, branch: str,
+                                 max_clues: int = 3) -> List[ClueDirective]:
+        """Generate subtle in-world clues that hint at the trapped entity's story.
+        
+        Returns display-only specs; never mutates player stats/flags.
+        """
+        mem = self._entity_memory
+        prompt = f"""Dungeon THEME: {mem.theme}. MOOD: {mem.mood}. Depth {depth} ({branch}).
+Emit {max_clues} or fewer SUBTLE in-world clues that hint at the trapped entity's story.
+Each clue is SHORT (<= 80 chars). Types: note (readable scrap), mural (wall carving), bark (a creature's mutter).
+Return JSON: {{"clues": [{{"kind":"note|mural|bark","text":"...","target_mob":""}}]}}"""
+        try:
+            data = self._parse_json(self.ollama.generate(prompt)) or {}
+            out = []
+            for c in data.get("clues", [])[:max_clues]:
+                out.append(ClueDirective(kind=c.get("kind", "note"),
+                                         text=c.get("text", ""), depth=depth,
+                                         target_mob=c.get("target_mob", "")))
+            return out
+        except Exception:
+            return []   # failure = NO clues, never a crash
+
+    def design_level(
+        self,
+        player_profile: PlayerProfile,
+        level_number: int,
+        map_data: Optional[List[List[int]]] = None,
+    ) -> Dict[str, Any]:
+        """Design a level via LLM based on player profile."""
+        prompt = self.level_design._build_level_prompt(
+            player_profile, level_number,
+            entity_theme=self._entity_memory.theme,
+            entity_mood=self._entity_memory.mood)
+        
+        # Estimate tokens and check headroom
+        prompt_tokens = self.logger.estimate_prompt_tokens(prompt)
+        headroom_diag = self.logger.check_headroom(prompt)
+        
+        start = time.time()
+        try:
+            response = self.ollama.generate(prompt)
+            latency = (time.time() - start) * 1000
+            response_tokens = estimate_tokens(response)
+            level_config = self.level_design._parse_level_response(response)
+            
+            # Calculate context after the call
+            context_after = headroom_diag.max_context_tokens - headroom_diag.headroom_tokens + response_tokens
+            
+            self.logger.log_call(LLMCallLog(
+                call_id=str(uuid.uuid4()),
+                timestamp=start,
+                context="level_design",
+                entity_id=None,
+                prompt_summary=prompt[:200],
+                response_summary=response[:200],
+                latency_ms=latency,
+                tokens_used=prompt_tokens + response_tokens,
+                success=True,
+                prompt_tokens=prompt_tokens,
+                response_tokens=response_tokens,
+                context_before_tokens=headroom_diag.max_context_tokens - headroom_diag.headroom_tokens,
+                context_after_tokens=context_after,
+                context_headroom=headroom_diag.max_context_tokens - context_after,
+                model=self._model_name,
+                temperature=self._temperature,
+            ))
+            return level_config
+        except Exception as e:
+            latency = (time.time() - start) * 1000
+            self.logger.log_call(LLMCallLog(
+                call_id=str(uuid.uuid4()),
+                timestamp=start,
+                context="level_design",
+                entity_id=None,
+                prompt_summary=prompt[:200],
+                response_summary="",
+                latency_ms=latency,
+                tokens_used=prompt_tokens,
+                success=False,
+                error=str(e),
+                prompt_tokens=prompt_tokens,
+                model=self._model_name,
+                temperature=self._temperature,
+            ))
+            return {}
+
+    def build_evolution_prompt(self, context: Dict[str, Any], depth: int = 1) -> str:
+        """Build the evolution prompt for the LLM."""
+        previous_levels = context.get("previous_levels", [])
+        performance_summary = context.get("performance_summary", "No previous level data.")
+        difficulty_adjustment = context.get("difficulty_adjustment", 1.0)
+        narrative_continuity = context.get("narrative_continuity", "First level -- no previous narrative.")
+        
+        # Build history summary
+        history_summary = ""
+        for rec in previous_levels[-3:]:
+            history_summary += f"Level {rec.get('depth', '?')}: {rec.get('theme', rec.get('theme_name', 'Unknown'))}\n"
+        
+        # Entity block for theme/mood injection
+        entity_block = (f"ENTITY THEME: {self._entity_memory.theme}\n"
+                        f"ENTITY MOOD: {self._entity_memory.mood}\n")
+        
+        # Map difficulty to direction
+        if difficulty_adjustment >= 1.2:
+            direction = "significantly harder"
+        elif difficulty_adjustment > 1.0:
+            direction = "slightly harder"
+        elif difficulty_adjustment <= 0.8:
+            direction = "easier"
+        else:
+            direction = "similar difficulty"
+        
+        return f"""You are the dungeon master evolving the dungeon.
+{entity_block}Previous levels:
+{history_summary}
+Performance summary: {performance_summary}
+Difficulty adjustment: {difficulty_adjustment} ({direction})
+Narrative continuity: {narrative_continuity}
+
+Design level {depth} with appropriate difficulty and theme continuity."""

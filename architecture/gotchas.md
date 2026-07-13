@@ -949,3 +949,41 @@ The tracker only logs telemetry; it does NOT serve cached responses.
 
 ### Prevention
 Do NOT return cached responses from `track_prompt()`. It is instrumentation only.
+## Entity Cannot Cheat
+
+### Problem
+The trapped entity (DungeonMasterAgent) could potentially "cheat" by setting player invulnerability, win flags, or other unfair advantages through clues or theme injection.
+
+### Solution
+Clues and theme are display-only:
+- `ClueDirective` text is truncated to 80 chars and never mutates player stats/flags
+- `_spawn_clue` only creates display entities or sets mural/bark text
+- Final challenge is a normal boss with finite HP (500), not a cheat trigger
+- End-game only triggers on actual death detection, not on clue reading
+
+### Affected Code
+- `darkdelve.py:_place_clue_directives` - only calls `_spawn_clue` for display
+- `darkdelve.py:_spawn_clue` - only sets entity display fields
+- `darkdelve.py:_on_final_challenge_defeated` - only sets save flag after death
+- `src/domain/value_objects/clue_directive.py` - enforces 80 char limit in `__post_init__`
+
+### Prevention
+- Never call `modify_stat`, `set_flag`, or similar cheat methods from clue code
+- Review any changes to `_spawn_clue` to ensure no player mutation
+- Test `test_clue_directives_never_mutate_player` before merging
+
+## EntityMemory is Cross-Run Global (Not Per-Run Save)
+
+### Problem
+`EntityMemory` is loaded from `cache/entity_memory.json` at construction and persists across runs. It is NOT per-run save state.
+
+### Solution
+- `EntityMemory.load()` returns fresh instance on missing/corrupt file
+- `EntityMemory.persist()` writes to `cache/entity_memory.json`
+- `_restart_run` clears run flags but preserves entity memory
+- `SaveSystem` handles run-specific saves separately
+
+### Affected Code
+- `src/domain/agents/dungeon_master_agent.py:65-66` - loads EntityMemory on init
+- `darkdelve.py:_restart_run` - clears run flags, keeps entity memory
+- `darkdelve.py:game_over/victory` - calls `record_run_outcome` to update memory

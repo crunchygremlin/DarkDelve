@@ -33,8 +33,15 @@ DarkDelve follows a SOLID layered architecture with clear separation of concerns
 ✅ **Phase 3: Application Layer** - Completed
 ✅ **Phase 4: Infrastructure Layer** - Completed
 ✅ **Phase 5: Presentation Layer** - Completed
-🔄 **Phase 6: Integration and Testing** - In Progress (DM improvements integrated)
+🔄 **Phase 6: Integration and Testing** - In Progress (DM improvements integrated, Entity Story system added)
 ⏳ **Phase 7: Optimization and Documentation** - Pending
+ 
+ ### Entity Story System (Trapped Entity)
+ - **Cross-run Entity Memory**: `EntityMemory` persists dungeon entity's mood/theme across runs
+ - **LLM-Guided Theme**: DungeonMasterAgent sets dungeon theme based on past adventurers
+ - **Subtle Clues**: Display-only in-world hints (notes/murals/barks) that never mutate player
+ - **Final Challenge**: Fixed guardian at depth 26 ("The Warden of the Abyss")
+ - **End-game State Machine**: Two-branch choice (leave vs free) with persistent consequences
 
 ## Core Components
 

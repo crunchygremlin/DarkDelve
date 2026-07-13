@@ -88,6 +88,9 @@ class DerivedCharacteristics:
             hum=pc.will * 10,
         )
 
+    def to_dict(self) -> Dict[str, int]:
+        return dict(self.__dict__)
+
 
 @dataclass
 class SkillSet:

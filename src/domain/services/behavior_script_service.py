@@ -522,11 +522,12 @@ class BehaviorScriptService:
         action = None
         if "action" in node_data:
             action_data = node_data["action"]
-            action = BehaviorAction(
-                action_type=action_data.get("action_type", ""),
-                target=action_data.get("target"),
-                parameters=action_data.get("parameters", {})
-            )
+            if action_data is not None:
+                action = BehaviorAction(
+                    action_type=action_data.get("action_type", ""),
+                    target=action_data.get("target"),
+                    parameters=action_data.get("parameters", {})
+                )
         
         # Parse children
         children = []

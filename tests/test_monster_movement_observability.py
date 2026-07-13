@@ -445,7 +445,7 @@ class TestMultipleMonstersMovement(unittest.TestCase):
         return Entity(
             x=x, y=y, char="@", color=COLORS['player'],
             name="Test Player", blocks=True,
-            hp=1000, max_hp=1000, power=5, defense=10, speed=100,
+            hp=99999, max_hp=99999, power=5, defense=10, speed=100,
             stats={'str': 10, 'dex': 10, 'con': 10, 'int': 10, 'wis': 10, 'cha': 10},
             nutrition=1000, max_nutrition=2000,
             inventory=Inventory(max_weight=100),
