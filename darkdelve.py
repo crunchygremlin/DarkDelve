@@ -3488,54 +3488,54 @@ class Game:
                                     slots = self.player.inventory._get_valid_slots_for_item(item)
                                     if slots:
                                         self.player.inventory.equip(item.id, slots[0])
-                        
-                        elif event.sym == tcod.event.KeySym.D:
-                            # Drop selected item
-                            if self.player and self.player.inventory:
-                                item = self.player.inventory.get_item(self.inventory_selection)
-                                if item:
-                                    if item.equipped:
-                                        self.add_message("Unequip the item before dropping it.")
-                                    else:
-                                        # Remove from inventory and place on ground
-                                        self.player.inventory.remove_item(item.id)
-                                        self.drop_item(item, self.player.x, self.player.y)
-                                        self.add_message(f"Dropped {item.name}.")
+                    
+                    elif event.sym == tcod.event.KeySym.D:
+                        # Drop selected item
+                        if self.player and self.player.inventory:
+                            item = self.player.inventory.get_item(self.inventory_selection)
+                            if item:
+                                if item.equipped:
+                                    self.add_message("Unequip the item before dropping it.")
+                                else:
+                                    # Remove from inventory and place on ground
+                                    self.player.inventory.remove_item(item.id)
+                                    self.drop_item(item, self.player.x, self.player.y)
+                                    self.add_message(f"Dropped {item.name}.")
+                                    # Adjust selection if needed
+                                    item_count = len(self.player.inventory.items)
+                                    if item_count > 0 and self.inventory_selection >= item_count:
+                                        self.inventory_selection = item_count - 1
+                    
+                    elif event.sym == tcod.event.KeySym.U:
+                        # Use/Equip selected item
+                        if self.player and self.player.inventory:
+                            item = self.player.inventory.get_item(self.inventory_selection)
+                            if item:
+                                if item.item_type in (ItemType.POTION, ItemType.SCROLL, ItemType.FOOD, ItemType.WAND):
+                                    # Use consumable
+                                    result = self.player.use_item(item)
+                                    if result:
+                                        self.add_message(f"Used {item.name}.")
                                         # Adjust selection if needed
                                         item_count = len(self.player.inventory.items)
                                         if item_count > 0 and self.inventory_selection >= item_count:
                                             self.inventory_selection = item_count - 1
-                        
-                        elif event.sym == tcod.event.KeySym.U:
-                            # Use/Equip selected item
-                            if self.player and self.player.inventory:
-                                item = self.player.inventory.get_item(self.inventory_selection)
-                                if item:
-                                    if item.item_type in (ItemType.POTION, ItemType.SCROLL, ItemType.FOOD, ItemType.WAND):
-                                        # Use consumable
-                                        result = self.player.use_item(item)
-                                        if result:
-                                            self.add_message(f"Used {item.name}.")
-                                            # Adjust selection if needed
-                                            item_count = len(self.player.inventory.items)
-                                            if item_count > 0 and self.inventory_selection >= item_count:
-                                                self.inventory_selection = item_count - 1
-                                        else:
-                                            self.add_message(f"Cannot use {item.name}.")
-                                    elif item.item_type in (ItemType.WEAPON, ItemType.ARMOR, ItemType.ACCESSORY):
-                                        # Equip/unequip equipment
-                                        if item.equipped:
-                                            self.player.inventory.unequip(item.id)
-                                            self.add_message(f"Unequipped {item.name}.")
-                                        else:
-                                            slots = self.player.inventory._get_valid_slots_for_item(item)
-                                            if slots:
-                                                self.player.inventory.equip(item.id, slots[0])
-                                                self.add_message(f"Equipped {item.name}.")
-                                            else:
-                                                self.add_message(f"Cannot equip {item.name}.")
                                     else:
-                                        self.add_message(f"{item.name} is not usable.")
+                                        self.add_message(f"Cannot use {item.name}.")
+                                elif item.item_type in (ItemType.WEAPON, ItemType.ARMOR, ItemType.ACCESSORY):
+                                    # Equip/unequip equipment
+                                    if item.equipped:
+                                        self.player.inventory.unequip(item.id)
+                                        self.add_message(f"Unequipped {item.name}.")
+                                    else:
+                                        slots = self.player.inventory._get_valid_slots_for_item(item)
+                                        if slots:
+                                            self.player.inventory.equip(item.id, slots[0])
+                                            self.add_message(f"Equipped {item.name}.")
+                                        else:
+                                            self.add_message(f"Cannot equip {item.name}.")
+                                else:
+                                    self.add_message(f"{item.name} is not usable.")
     
     def show_character(self):
         self.showing_character = True
