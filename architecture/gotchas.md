@@ -1,5 +1,29 @@
 # DarkDelve Development Gotchas
 
+## LLM Cached Item Data Stored As Strings (Numeric Field Coercion)
+
+### Problem
+A CRITICAL crash occurs in combat math:
+```
+TypeError: unsupported operand type(s) for +: 'int' and 'str'
+```
+at [`darkdelve.py:1028`](darkdelve.py:1028) (`atk_total = d10 + reflex_atk + base + attacker.to_hit_bonus`) and [`darkdelve.py:1041`](darkdelve.py:1041).
+
+### Root Cause
+`ContentGenerator.generate_items()` builds `Item` objects directly from cached LLM JSON (`cache/content.db`) with NO type coercion, and the `Item` dataclass does not enforce types at runtime. Numeric fields arrive as strings such as `to_hit: "+3"`, `weight: "2 lbs"`, `value: "5000 gold"`, `defense: ""`, `damage: "1d8 + 4 slashing"` (a DICE EXPRESSION, not a bonus int), or `None`/`null`. These strings reach `sum(item.to_hit_bonus ...)` in `Inventory.get_to_hit_bonus()` / `get_damage_bonus()` and crash.
+
+### Symptom / Check
+- Combat crashes only when items were generated from cached LLM content (string numeric fields).
+- Verify: any `Item` numeric field (`weight`, `value`, `damage_bonus`, `defense_bonus`, `to_hit_bonus`, `effect_strength`) must be `int`, never `str`.
+
+### Fix
+Use the module-level `_coerce_int()` helper (defined near [`darkdelve.py:1277`](darkdelve.py:1277)) when constructing `Item` objects in `generate_items()`. It strips noise (`+`, ` lbs`, ` gold`, commas), floors floats (`"2.5"` -> `2`), returns `0` (or default) for `None`/`""`/non-numeric strings, and returns `0` for dice expressions (e.g. `"1d8 + 4 slashing"`) since those are NOT plain bonuses. Apply it to `weight`, `value`, `damage_bonus`, `defense_bonus`, `to_hit_bonus`, and `effect_strength`.
+
+### Prevention
+- Never pass raw cached/LLM JSON values into `Item` numeric fields without `_coerce_int`.
+- Dice expressions belong in a separate `weapon_dice` field, not `damage_bonus`.
+- Regression test: `tests/test_item_numeric_coercion.py`.
+
 ## Common Import Error
 
 ### Problem

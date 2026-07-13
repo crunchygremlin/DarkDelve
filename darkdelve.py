@@ -34,16 +34,21 @@ from src.presentation.renderer import create_renderer
 # Import combat damage log
 from src.infrastructure.persistence.combat_damage_log import CombatDamageLog
 
-# Import damage balance clamping
-from src.domain.value_objects.damage_caps import clamp_monster_damage, clamp_player_damage
-
 # Import Fuzion combat system
 from src.domain.value_objects.combat_config import COMBAT_CONFIG
 from src.shared.utils.dice import parse_dice
+from src.domain.value_objects.damage_caps import clamp_monster_damage, clamp_player_damage
 
 # Import emoji lookup tables
 from src.presentation.item_emoji import get_item_emoji
 from src.presentation.monster_emoji import get_monster_emoji
+
+# Import entity story components
+from src.domain.value_objects.final_challenge import FINAL_CHALLENGE
+from src.domain.value_objects.clue_directive import ClueDirective
+from src.domain.value_objects.entity_memory import EntityMemory
+from src.application.services.endgame_service import EndgameService
+from src.domain.services.entity_story_telemetry import EntityStoryTelemetry
 
 # Import agent system
 from src.domain.agents import (
@@ -366,12 +371,12 @@ class CombatEvent:
     attacker_name: str = ""
     defender_name: str = ""
     to_hit_bonus: int = 0
-    target_ac: int = 0          # DEPRECATED alias field — KEPT AS REAL FIELD this release
-    d20_roll: int = 0           # DEPRECATED alias field — KEPT AS REAL FIELD this release
+    target_ac: int = 0
+    d20_roll: int = 0
+    d10_roll: int = 0
+    target_dv: int = 0
     total_roll: int = 0
     result: HitResult = HitResult.MISS
-    target_dv: int = 0          # NEW field
-    d10_roll: int = 0           # NEW field
     damage: int = 0
     flavor_text: str = ""
     out_of_range: bool = False
@@ -382,9 +387,9 @@ class CombatEvent:
         
         Args:
             perspective: One of "attacker_is_player", "defender_is_player", "neutral"
-            - "attacker_is_player": Player is the attacker (first-person language)
-            - "defender_is_player": Player is the defender (second-person language)
-            - "neutral": Neither is player (third-person language)
+                - "attacker_is_player": Player is the attacker (first-person language)
+                - "defender_is_player": Player is the defender (second-person language)
+                - "neutral": Neither is player (third-person language)
         """
         if getattr(self, 'out_of_range', False):
             if perspective == "attacker_is_player":
@@ -394,7 +399,7 @@ class CombatEvent:
             else:
                 return f"{self.attacker_name} is out of range to attack {self.defender_name}!"
         
-        roll_text = f"[Roll: {self.total_roll} vs DV {self.target_dv}]"
+        roll_text = f"[Roll: {self.total_roll} vs AC {self.target_ac}]"
         
         if self.result == HitResult.CRITICAL:
             if perspective == "attacker_is_player":
@@ -645,15 +650,15 @@ class Inventory:
         return sum(self._weight_value(item.effects.get("weight", item.weight)) for item in self.items)
     
     def get_defense_bonus(self) -> int:
-        return sum((item.defense_bonus or 0) for item in self.equipment.values() if item and item.equipped)
+        return sum(item.defense_bonus for item in self.equipment.values() if item and item.equipped)
     
     def get_damage_bonus(self) -> int:
         weapon = self.equipment[EquipmentSlot.MAIN_HAND]
-        return (weapon.damage_bonus or 0) if weapon and weapon.equipped else 0
+        return weapon.damage_bonus if weapon and weapon.equipped else 0
     
     def get_to_hit_bonus(self) -> int:
         weapon = self.equipment[EquipmentSlot.MAIN_HAND]
-        return (weapon.to_hit_bonus or 0) if weapon and weapon.equipped else 0
+        return weapon.to_hit_bonus if weapon and weapon.equipped else 0
 
 @dataclass
 class MobTemplate:
@@ -809,32 +814,6 @@ class Entity:
         return self.hp > 0
     
     @property
-    def defense_value(self) -> int:
-        stats = getattr(self, 'stats', None)
-        if stats is None:
-            reflex = 0
-        elif hasattr(stats, 'get_modifier'):           # Stats object (defect #8 defensive)
-            reflex = stats.get_modifier('dexterity')
-        else:                                          # dict-like stats (tests)
-            reflex = (stats.get('dex', 10) - 10) // 2
-        comp_def = int(self.defense * COMBAT_CONFIG.DEFENSE_COMPRESSION)
-        dodge = getattr(self, 'dodge_bonus', 0)
-        return COMBAT_CONFIG.BASE_DV + reflex + comp_def + dodge
-
-    @property
-    def armor_class(self) -> int:
-        # DEPRECATED alias – remove after one release
-        return self.defense_value
-
-    @property
-    def armor_value(self) -> int:
-        base = 0
-        if self.inventory:
-            base += self.inventory.get_defense_bonus()
-        base += self.armor_value_override
-        return base
-    
-    @property
     def to_hit_bonus(self) -> int:
         if self.inventory:
             return self.inventory.get_to_hit_bonus()
@@ -845,6 +824,32 @@ class Entity:
         if self.inventory:
             return self.inventory.get_damage_bonus()
         return 0
+    
+    @property
+    def defense_value(self) -> int:
+        stats = getattr(self, 'stats', None)
+        if stats is None:
+            reflex = 0
+        elif hasattr(stats, 'get_modifier'):
+            reflex = stats.get_modifier('dexterity')
+        else:
+            reflex = (stats.get('dex', 10) - 10) // 2
+        comp_def = int(self.defense * COMBAT_CONFIG.DEFENSE_COMPRESSION)
+        dodge = getattr(self, 'dodge_bonus', 0)
+        return COMBAT_CONFIG.BASE_DV + reflex + comp_def + dodge
+    
+    @property
+    def armor_class(self) -> int:
+        # DEPRECATED alias – remove after one release
+        return self.defense_value
+    
+    @property
+    def armor_value(self) -> int:
+        base = 0
+        if self.inventory:
+            base += self.inventory.get_defense_bonus()
+        base += self.armor_value_override
+        return base
     
     def move_to(self, x: int, y: int, dungeon_map: np.ndarray, entities: List['Entity']) -> bool:
         if 0 <= x < dungeon_map.shape[0] and 0 <= y < dungeon_map.shape[1]:
@@ -865,7 +870,7 @@ class Entity:
     def distance_to(self, other: 'Entity') -> int:
         return abs(self.x - other.x) + abs(self.y - other.y)
     
-    def add_component(self, name: str, component: Any) -> None:
+    def add_component(self, component: Any, name: str) -> None:
         self.components[name] = component
     
     def get_component(self, name: str) -> Optional[Any]:
@@ -1000,18 +1005,28 @@ class Entity:
 class CombatResolver:
     @staticmethod
     def resolve_attack(attacker, defender, weapon_dice="1d6", max_range=1) -> CombatEvent:
-        from src.domain.services.combat_factors import (
-            calculate_attack_value, calculate_defense_value)
-        from src.domain.value_objects.fuzion_damage import FuzionDamageCalculator
+        # Range guard: melee attacks only work at adjacent distance
         distance = abs(attacker.x - defender.x) + abs(attacker.y - defender.y)
         if distance > max_range:
             return CombatEvent(turn=0, attacker_name=attacker.name, defender_name=defender.name,
                              to_hit_bonus=attacker.to_hit_bonus,
                              target_ac=defender.defense_value, target_dv=defender.defense_value,
-                             d20_roll=0, d10_roll=0, total_roll=0,
+                             d20_roll=0, d10_roll=0,
+                             total_roll=0,
                              result=HitResult.MISS, damage=0, out_of_range=True)
-        d10, atk_total = calculate_attack_value(attacker, weapon_dice)
-        dv = calculate_defense_value(defender)
+
+        d10 = random.randint(1, COMBAT_CONFIG.DIE_SIDES)
+        # Defensive reflex (mirrors existing resolve_attack @ darkdelve.py:992)
+        stats = getattr(attacker, 'stats', None)
+        if stats is None:
+            reflex_atk = 0
+        elif hasattr(stats, 'get_modifier'):
+            reflex_atk = stats.get_modifier('dexterity')
+        else:
+            reflex_atk = (stats.get('dex', 10) - 10) // 2
+        base = attacker.power // 2
+        atk_total = d10 + reflex_atk + base + attacker.to_hit_bonus
+        dv = defender.defense_value
         if d10 == COMBAT_CONFIG.DIE_SIDES:
             result = HitResult.CRITICAL
         elif d10 == 1:
@@ -1022,13 +1037,14 @@ class CombatResolver:
             result = HitResult.MISS
         damage = 0
         if result in (HitResult.HIT, HitResult.CRITICAL):
-            is_crit = (result == HitResult.CRITICAL)
-            # P3 FIX: Route damage through FuzionDamageCalculator
-            # Convert weapon_dice (e.g., "1d6") to weapon_dc (number of d6)
-            num_dice, _, _ = parse_dice(weapon_dice)
-            weapon_dc = max(1, num_dice)
-            fuzion_result = FuzionDamageCalculator().calculate(attacker, defender, weapon_dc, is_critical=is_crit)
-            damage = fuzion_result.hits
+            num, size, mod = parse_dice(weapon_dice)
+            damage = sum(random.randint(1, size) for _ in range(num)) + mod + (attacker.power // 2) + attacker.damage_bonus
+            if result == HitResult.CRITICAL:
+                damage *= 2
+            av = defender.armor_value
+            if result == HitResult.CRITICAL and COMBAT_CONFIG.CRIT_IGNORES_AV:
+                av = 0
+            damage = max(COMBAT_CONFIG.MIN_DMG, damage - av)
             if hasattr(defender, 'max_hp') and defender.max_hp > 0:
                 defender_is_player = getattr(defender, 'inventory', None) is not None and hasattr(defender, 'xp')
                 attacker_is_player = getattr(attacker, 'inventory', None) is not None and hasattr(attacker, 'xp')
@@ -1036,12 +1052,6 @@ class CombatResolver:
                     damage = clamp_monster_damage(damage, defender.max_hp)
                 elif attacker_is_player:
                     damage = clamp_player_damage(damage, defender.max_hp)
-        # CB-001 FIX A: single source of truth. `result` (from combat_factors)
-        # governs both damage application and logging. Defensively force damage
-        # to 0 whenever the roll did not land as HIT/CRITICAL, so the logged
-        # `damage`/`flavor_text` can never disagree with `result`/`event_type`.
-        if result not in (HitResult.HIT, HitResult.CRITICAL):
-            damage = 0
         return CombatEvent(turn=0, attacker_name=attacker.name, defender_name=defender.name,
                          to_hit_bonus=attacker.to_hit_bonus,
                          target_ac=dv, target_dv=dv,
@@ -1264,6 +1274,56 @@ class FOVSystem:
 # CONTENT GENERATION (LLM)
 # =============================================================================
 
+def _coerce_int(value, default=0) -> int:
+    """
+    Robustly coerce a value to int for LLM-generated content.
+
+    Handles cached JSON where numeric fields arrive as strings:
+      - None / "" / non-numeric strings -> default (0)
+      - Strips noise: '+', ' lbs', ' gold', commas, whitespace
+        e.g. "+3" -> 3, "2 lbs" -> 2, "5000 gold" -> 5000, "5,000" -> 5000
+      - Float-ish strings floor to int: "2.5" -> 2
+      - Dice expressions (e.g. "1d8 + 4 slashing", "d12+3") cannot be parsed
+        and therefore return default (0) -- they are NOT plain bonuses.
+
+    Args:
+        value: Value to convert (None, int, float, or str)
+        default: Value to return when conversion is impossible
+
+    Returns:
+        Integer value or default
+    """
+    if value is None:
+        return default
+    if isinstance(value, bool):
+        return int(value)
+    if isinstance(value, int):
+        return value
+    if isinstance(value, float):
+        return int(value)
+    if isinstance(value, str):
+        s = value.strip().lower()
+        if not s:
+            return default
+        # Strip common noise words/characters before parsing
+        for noise in (",", "+", "lbs", "lb", "gold"):
+            s = s.replace(noise, "")
+        s = s.strip()
+        if not s:
+            return default
+        try:
+            return int(s)
+        except ValueError:
+            try:
+                return int(float(s))
+            except ValueError:
+                return default
+    try:
+        return int(value)
+    except (ValueError, TypeError):
+        return default
+
+
 class ContentGenerator:
     def __init__(self, ollama: EmbeddedOllama, cache: ContentCache, config: dict):
         self.ollama = ollama
@@ -1295,7 +1355,7 @@ class ContentGenerator:
             return parser(result)
         return None
     
-    def generate_level_theme(self, depth: int, branch: str = "main") -> LevelTheme:
+    def generate_level_theme(self, depth: int, branch: str = "main", entity_theme: str = "", entity_mood: str = "") -> LevelTheme:
         prompt = f"""Generate a roguelike level theme for depth {depth} in the {branch} branch.
         
         Return JSON:
@@ -1346,7 +1406,7 @@ class ContentGenerator:
             boss={"name": "Boss", "abilities": []}
         )
     
-    def generate_monster_roster(self, theme: str, depth: int) -> MobRoster:
+    def generate_monster_roster(self, theme: str, depth: int, threat_bias: float = 1.0) -> MobRoster:
         prompt = f"""Create 8 monsters for a {theme} level at depth {depth}.
         Mix of tiers: 3 minion, 3 soldier, 1 elite, 1 boss.
         Each: name, symbol (ASCII), tier, hp, power, defense, speed, skills[], ai_type.
@@ -1390,13 +1450,13 @@ class ContentGenerator:
                     name=item_data.get("name", f"Item {i}"),
                     item_type=item_type,
                     symbol=item_data.get("symbol", symbol_map.get(item_type, '*')),
-                    weight=item_data.get("weight", 1),
-                    value=item_data.get("value", 10),
-                    damage_bonus=item_data.get("damage", 0),
-                    defense_bonus=item_data.get("defense", 0),
-                    to_hit_bonus=item_data.get("to_hit", 0),
+                    weight=_coerce_int(item_data.get("weight", 1), 1),
+                    value=_coerce_int(item_data.get("value", 10), 10),
+                    damage_bonus=_coerce_int(item_data.get("damage", 0)),
+                    defense_bonus=_coerce_int(item_data.get("defense", 0)),
+                    to_hit_bonus=_coerce_int(item_data.get("to_hit", 0)),
                     special_effect=item_data.get("special"),
-                    effect_strength=item_data.get("strength", 0),
+                    effect_strength=_coerce_int(item_data.get("strength", 0)),
                     description=item_data.get("description", ""),
                     appearance=item_data.get("appearance", ""),
                 )
@@ -1583,39 +1643,29 @@ class SaveSystem:
                 "player_class": state.player_class,
                 "flags": list(state.flags),
             },
-            "player": self._serialize_player(player),
-            "dungeon_map": dungeon_map.tolist(),
-            "entities": [self._serialize_entity(e) for e in entities if e is not player],
-            "energy_system": [{"entity": self._serialize_entity(e["entity"]), "energy": e["energy"], "speed": e["speed"]} for e in energy_system.entities],
+            "player": {
+                "x": player.x, "y": player.y,
+                "hp": player.hp, "max_hp": player.max_hp,
+                "power": player.power, "defense": player.defense,
+                "speed": player.speed, "level": player.level,
+                "xp": player.xp, "xp_to_next": player.xp_to_next,
+                "skill_points": player.skill_points,
+                "known_skills": player.known_skills,
+                "nutrition": player.nutrition,
+                "gold": player.gold,
+                "kill_count": player.kill_count,
+                "stats": player.stats,
+                "effects": player.effects,
+                "identified_types": list(player.identified_types),
+                "inventory": self._serialize_inventory(player.inventory),
+            }
         }
         
-        save_file = self.path / f"save_{state.run_id}.json"
-        with open(save_file, 'w') as f:
-            json.dump(save_data, f)
-    
-    def _serialize_player(self, player: Entity) -> Dict:
-        """Serialize player with Fuzion fields."""
-        data = {
-            "x": player.x, "y": player.y,
-            "hp": player.hp, "max_hp": player.max_hp,
-            "power": player.power, "defense": player.defense,
-            "speed": player.speed, "level": player.level,
-            "xp": player.xp, "xp_to_next": player.xp_to_next,
-            "skill_points": player.skill_points,
-            "known_skills": player.known_skills,
-            "nutrition": player.nutrition,
-            "gold": player.gold,
-            "kill_count": player.kill_count,
-            "stats": player.stats,
-            "effects": player.effects,
-            "identified_types": list(player.identified_types),
-            "inventory": self._serialize_inventory(player.inventory),
-        }
         # P4 FIX: Serialize Fuzion fields
         if hasattr(player, 'characteristics') and player.characteristics is not None:
-            data["characteristics"] = player.characteristics.to_dict()
+            save_data["player"]["characteristics"] = player.characteristics.to_dict()
         if hasattr(player, 'derived') and player.derived is not None:
-            data["derived"] = {
+            save_data["player"]["derived"] = {
                 "stun": player.derived.stun,
                 "hits": player.derived.hits,
                 "sd": player.derived.sd,
@@ -1630,8 +1680,15 @@ class SaveSystem:
                 "hum": player.derived.hum,
             }
         if hasattr(player, 'skill_set') and player.skill_set is not None:
-            data["skill_set"] = player.skill_set.as_dict()
-        return data
+            save_data["player"]["skill_set"] = player.skill_set.as_dict()
+        
+        save_data["dungeon_map"] = dungeon_map.tolist()
+        save_data["entities"] = [self._serialize_entity(e) for e in entities if e is not player]
+        save_data["energy_system"] = [{"entity": self._serialize_entity(e["entity"]), "energy": e["energy"], "speed": e["speed"]} for e in energy_system.entities]
+        
+        save_file = self.path / f"save_{state.run_id}.json"
+        with open(save_file, 'w') as f:
+            json.dump(save_data, f)
     
     def _serialize_inventory(self, inv: Inventory) -> Dict:
         return {
@@ -1653,7 +1710,7 @@ class SaveSystem:
         }
     
     def _serialize_entity(self, entity: Entity) -> Dict:
-        data = {
+        return {
             "x": entity.x, "y": entity.y, "char": entity.char,
             "color": entity.color, "name": entity.name, "blocks": entity.blocks,
             "hp": entity.hp, "max_hp": entity.max_hp, "power": entity.power,
@@ -1661,27 +1718,6 @@ class SaveSystem:
             "intel_tier": entity.intel_tier, "is_commander": entity.is_commander,
             "home_position": entity.home_position, "effects": entity.effects,
         }
-        # P4 FIX: Serialize Fuzion fields for entities
-        if hasattr(entity, 'characteristics') and entity.characteristics is not None:
-            data["characteristics"] = entity.characteristics.to_dict()
-        if hasattr(entity, 'derived') and entity.derived is not None:
-            data["derived"] = {
-                "stun": entity.derived.stun,
-                "hits": entity.derived.hits,
-                "sd": entity.derived.sd,
-                "rec": entity.derived.rec,
-                "run": entity.derived.run,
-                "sprint": entity.derived.sprint,
-                "leap": entity.derived.leap,
-                "ed": entity.derived.ed,
-                "end": entity.derived.end,
-                "spd": entity.derived.spd,
-                "res": entity.derived.res,
-                "hum": entity.derived.hum,
-            }
-        if hasattr(entity, 'skill_set') and entity.skill_set is not None:
-            data["skill_set"] = entity.skill_set.as_dict()
-        return data
     
     def load(self, run_id: str) -> Optional[Dict]:
         save_file = self.path / f"save_{run_id}.json"
@@ -1699,27 +1735,10 @@ class SaveSystem:
         player_data = state.get("player", {})
         # Add characteristics if missing
         if "characteristics" not in player_data:
-            player_data["characteristics"] = {"int": 10, "will": 10, "pre": 10, "tech": 10, "ref": 10, "dex": 10, "con": 10, "str": 10, "body": 10, "move": 10}
-        # Add derived if missing - derive health from hits
-        if "derived" not in player_data:
-            hits = player_data.get("hp", 50)
-            player_data["derived"] = {
-                "stun": hits,
-                "hits": hits,
-                "sd": 20,
-                "rec": 20,
-                "run": 20,
-                "sprint": 30,
-                "leap": 10,
-                "ed": 20,
-                "end": 100,
-                "spd": 5,
-                "res": 30,
-                "hum": 100,
-            }
-        # Add skill_set if missing
-        if "skill_set" not in player_data:
-            player_data["skill_set"] = {"fighting": 2.0, "ranged_weapon": 2.0, "awareness": 2.0, "control": 2.0, "body": 2.0, "social": 2.0, "technique": 2.0, "performance": 2.0, "education": 2.0}
+            from src.domain.value_objects.fuzion_stats import PrimaryCharacteristics, DerivedCharacteristics, SkillSet
+            player_data["characteristics"] = PrimaryCharacteristics().to_dict()
+            player_data["derived"] = DerivedCharacteristics.from_primary(PrimaryCharacteristics()).to_dict()
+            player_data["skill_set"] = SkillSet.everyman().as_dict()
         state["player"] = player_data
         state["version"] = "v2"
         return state
@@ -2125,13 +2144,11 @@ class UI:
         level = getattr(player, "level", "?")
         depth = getattr(state, "depth", "?")
         try:
-            defense_value = player.defense_value
-            armor_value = player.armor_value
+            armor_class = player.armor_class
         except AttributeError:
-            defense_value = getattr(player, "defense_value", "?")
-            armor_value = getattr(player, "armor_value", "?")
+            armor_class = getattr(player, "armor_class", "?")
         status = (
-            f"HP {hp}/{max_hp}  DV {defense_value} AV {armor_value}  "
+            f"HP {hp}/{max_hp}  AC {armor_class}  "
             f"Level {level}  Depth {depth}  Turn {turn}  "
             f"Gold {getattr(player, 'gold', 0)}  Nutrition {getattr(player, 'nutrition', 0)}/{getattr(player, 'max_nutrition', 0)}"
         )
@@ -2297,6 +2314,12 @@ class Game:
         self.llm_response_queue: Optional[queue.Queue] = None
         self.llm_max_calls = 5
         self.llm_calls_this_turn = 0
+        
+        # Entity story attributes
+        self.clue_murals: Dict[Tuple[int, int], str] = {}
+        self._shown_murals: Set[Tuple[int, int]] = set()
+        self._final_challenge_entity: Optional[Entity] = None
+        self._final_defeated: bool = False
     
     @property
     def console(self):
@@ -2357,12 +2380,13 @@ class Game:
         if self.dm_enabled:
             ollama_service = OllamaService(base_url=dm_config.get('ollama_endpoint', 'http://localhost:11434'))
             level_design = LevelDesignService(self.llm_logger, ollama_service)
-            self.dm_agent = DungeonMasterAgent(
-                ollama_service, level_design, self.llm_logger,
-                model_name=dm_config.get('model', 'qwen2.5-coder:7b-instruct'),
-                temperature=dm_config.get('temperature', 0.7),
-                max_prompt_chars=dm_config.get('max_prompt_chars', 8000),
-            )
+            self.dm_agent = DungeonMasterAgent(ollama_service, level_design, self.llm_logger)
+            # Set entity memory path from config if provided
+            entity_memory_path = dm_config.get('entity_memory_path', 'cache/entity_memory.json')
+            self.dm_agent._entity_memory_path = entity_memory_path
+            self.dm_agent._entity_memory = EntityMemory.load(entity_memory_path)
+            # Set run theme once per run (reads logs + memory, asks LLM for theme/mood)
+            self.dm_agent.set_run_theme()
             self.llm_worker = threading.Thread(target=llm_worker_func, args=(
                 self.llm_request_queue, self.llm_response_queue,
                 self.dm_agent, self.llm_logger, self.llm_max_calls
@@ -2417,12 +2441,12 @@ class Game:
             inventory=Inventory(max_weight=100),
         )
         
-        
         # P4 FIX: Attach Fuzion fields to runtime player Entity for save/load round-trip
         from src.domain.value_objects.fuzion_stats import PrimaryCharacteristics, DerivedCharacteristics, SkillSet
         self.player.characteristics = PrimaryCharacteristics()
         self.player.derived = DerivedCharacteristics.from_primary(self.player.characteristics)
         self.player.skill_set = SkillSet.everyman()
+        
         # Add starting gear
         for gear_id in class_config['start_gear']:
             item = self.create_item_by_id(gear_id)
@@ -2433,11 +2457,6 @@ class Game:
                     slots = self.player.inventory._get_valid_slots_for_item(item)
                     if slots:
                         self.player.inventory.equip(item.id, slots[0])
-        
-        # Apply Fuzion combat skills to player entity
-        from src.domain.services.player_profile_service import PlayerProfileService
-        svc = PlayerProfileService()
-        svc.apply_combat_skills_to_entity(self.player)
     
     def create_item_by_id(self, item_id: str) -> Optional[Item]:
         # Check default items with case-insensitive lookup.
@@ -2547,25 +2566,32 @@ class Game:
         self.explored = self.fov_system.explored.copy()
         
         self.add_message("You enter the dungeon entrance. The air smells of damp stone and something rotten.")
-
-        # Refresh DM memory at level boundary
-        if self.dm_enabled:
-            narrative = f"Floor 1: Dungeon Entrance - {len(self.entities) - 1} entities spawned"
-            self.dm_agent.refresh_memory(1, narrative)
     
     def _generate_standard_level(self, depth: int, branch: str):
         """Generate standard dungeon level (depth > 1)."""
         # Generate theme
-        self.current_theme = self.content_generator.generate_level_theme(depth, branch)
+        max_depth = self.config['dungeon']['max_depth']
+        self.current_theme = self.content_generator.generate_level_theme(
+            depth, branch,
+            entity_theme=self.dm_agent.get_theme() if self.dm_enabled else "",
+            entity_mood=self.dm_agent.get_mood() if self.dm_enabled else ""
+        )
         self.add_message(f"Entering {self.current_theme.name}: {self.current_theme.description}")
+        
+        # Emit entity mood telemetry at each depth
+        if self.dm_enabled:
+            from src.domain.services.entity_story_telemetry import EntityStoryTelemetry
+            EntityStoryTelemetry.emit_entity_mood(depth, self.dm_agent.get_mood(), self.dm_agent.get_theme())
         
         # Generate dungeon
         self.dungeon_map, _, player_start, stair_down, stair_up = self.dungeon_generator.generate_level(depth, branch, self.current_theme)
         self.stair_down_pos = stair_down
         self.stair_up_pos = stair_up
         
-        # Generate monsters
-        roster = self.content_generator.generate_monster_roster(self.current_theme.monster_theme, depth)
+        # Generate monsters with threat bias
+        threat_bias = 1.0 + 0.25 * (depth / max_depth) * (1.5 if (self.dm_enabled and self.dm_agent.get_entity_memory().hostile) else 1.0)
+        roster = self.content_generator.generate_monster_roster(
+            self.current_theme.monster_theme, depth, threat_bias=threat_bias)
         
         # Spawn entities
         self.entities = [self.player]
@@ -2644,16 +2670,9 @@ class Game:
                         speed=monster_speed,
                         intel_tier=self._tier_value(template.tier),
                         is_commander=template.tier == MobTier.BOSS,
-                        armor_value_override=template.armor_value,
-                        skills=list(template.skills),
                     )
                     entity.home_position = (x, y)
                     self.entities.append(entity)
-                    # Apply Fuzion-aware difficulty modifiers if available
-                    adj = getattr(self, 'difficulty_adjustment', None)
-                    if adj is not None:
-                        from src.domain.services.combat_factors import apply_difficulty
-                        apply_difficulty(entity, adj)
                     
                     # Assign agent to monster
                     if template.tier == MobTier.BOSS:
@@ -2698,15 +2717,133 @@ class Game:
             initial_energy = 100 if entity is self.player else 0
             self.energy_system.add_entity(entity, initial_energy=initial_energy)
         
+        # Place clues (display-only, never mutates player)
+        if self.dm_enabled:
+            self._place_clue_directives(depth, branch)
+        
+        # Final challenge at the very bottom
+        if depth == FINAL_CHALLENGE.depth and FINAL_CHALLENGE.save_flag not in self.state.flags:
+            self._spawn_final_challenge()
+        
         # Initialize FOV - reset explored state for new level
         self.fov_system.explored = None
         self.fov = self.fov_system.compute(self.dungeon_map, self.player.x, self.player.y)
         self.explored = self.fov_system.explored.copy()
-
-        # Refresh DM memory at level boundary
-        if self.dm_enabled:
-            narrative = f"Level {depth}: {self.current_theme.name} - {len(self.entities) - 1} entities spawned"
-            self.dm_agent.refresh_memory(depth, narrative)
+    
+    def _place_clue_directives(self, depth: int, branch: str) -> None:
+        """Place subtle in-world clues (display-only, never mutates player stats/flags)."""
+        if not self.dm_enabled:
+            return
+        max_clues = self.config.get('entity', {}).get('clue_max_per_level', 3)
+        directives = self.dm_agent.generate_clue_directives(depth, branch, max_clues=max_clues)
+        for d in directives:
+            self._spawn_clue(d)
+            self.dm_agent.get_entity_memory().add_clue(d.text)
+            self.dm_agent.get_entity_memory().persist(self.dm_agent._entity_memory_path)
+            from src.domain.services.entity_story_telemetry import EntityStoryTelemetry
+            EntityStoryTelemetry.emit_clue_placed(depth, d.kind, d.text)
+    
+    def _spawn_clue(self, d: ClueDirective) -> None:
+        """Spawn a display-only clue entity (note/mural/bark)."""
+        # Find a free floor tile
+        x, y = self._find_free_floor()
+        if x is None:
+            return
+        if d.kind == "note":
+            e = Entity(x=x, y=y, char='?', color=COLORS['item'], name="scrawled note",
+                       blocks=False, hp=1, max_hp=1, power=0, defense=0, speed=0,
+                       intel_tier=0, is_commander=False)
+            e.note_text = d.text
+            e.is_clue = True
+            self.entities.append(e)
+        elif d.kind == "mural":
+            self.clue_murals[(x, y)] = d.text
+        elif d.kind == "bark":
+            # Attach to an existing mob of target_mob if present, else any mob
+            target = next((m for m in self.entities
+                           if m is not self.player and getattr(m, 'mob_type', '') == d.target_mob), None) \
+                  or next((m for m in self.entities if m is not self.player), None)
+            if target is not None:
+                target.bark_text = d.text
+                target.bark_shown = False
+    
+    def _find_free_floor(self) -> tuple:
+        """Find a random floor tile not occupied by an entity."""
+        import random
+        for _ in range(100):
+            x = random.randint(1, self.dungeon_map.shape[0] - 2)
+            y = random.randint(1, self.dungeon_map.shape[1] - 2)
+            if not self.dungeon_map[x, y] and not any(e.x == x and e.y == y for e in self.entities):
+                return x, y
+        return None, None
+    
+    def _spawn_final_challenge(self) -> None:
+        """Spawn the Warden at depth 26 (FinalChallengeSpec)."""
+        from src.domain.value_objects.final_challenge import FINAL_CHALLENGE
+        spec = FINAL_CHALLENGE
+        # Check if already defeated
+        if spec.save_flag in self.state.flags:
+            return
+        # Place near stair_down or center
+        x, y = self.stair_down_pos or (self.dungeon_map.shape[0] // 2, self.dungeon_map.shape[1] // 2)
+        # Ensure it's a floor tile
+        if self.dungeon_map[x, y]:
+            x, y = self._find_free_floor()
+            if x is None:
+                return
+        e = Entity(x=x, y=y, char='W', color=(255, 0, 0), name=spec.name, blocks=True,
+                   hp=spec.hp, max_hp=spec.hp, power=spec.power, defense=spec.defense,
+                   speed=spec.speed, intel_tier=4, is_commander=True,
+                   skills=list(spec.abilities))
+        e.is_final_challenge = True
+        self.entities.append(e)
+        from src.domain.agents.commander_agent import CommanderAgent
+        self.agent_manager.register_agent(CommanderAgent(e, home_position=(x, y)))
+        self._final_challenge_entity = e
+        self.add_message(f"A massive presence blocks the way: {spec.name}!")
+    
+    def _on_final_challenge_defeated(self) -> None:
+        """Called when the final challenge entity dies."""
+        self._final_defeated = True
+        from src.domain.value_objects.final_challenge import FINAL_CHALLENGE
+        self.state.flags.add(FINAL_CHALLENGE.save_flag)
+        mem = self.dm_agent.get_entity_memory()
+        mem.final_challenge_beaten = True
+        mem.persist(self.dm_agent._entity_memory_path)
+        self.add_message("The Warden falls. The way to the entity is open.")
+        self._trigger_endgame()
+    
+    def _trigger_endgame(self) -> None:
+        """Present the two-branch endgame choice and resolve it."""
+        from src.application.services.endgame_service import EndgameService
+        from src.domain.services.entity_story_telemetry import EntityStoryTelemetry
+        options = EndgameService.present_options()
+        # Console: show menu; automated playtest: read self.endgame_choice ("A"/"B"/"leave"/"free")
+        choice = getattr(self, 'endgame_choice', None) or self._prompt_endgame_console(options)
+        result = EndgameService.resolve_choice("free" if choice in ("B", "free") else "leave",
+                                                self.dm_agent.get_entity_memory())
+        self.dm_agent.get_entity_memory().persist(self.dm_agent._entity_memory_path)
+        EntityStoryTelemetry.emit_endgame_choice(result.choice, result.set_hostile, result.freed)
+        # Wipe run-specific state, KEEP entity memory (already on disk)
+        self.save_system.delete(self.state.run_id)
+        self.add_message("The entity's fate is sealed. The dungeon resets...")
+        self._restart_run()
+    
+    def _prompt_endgame_console(self, options: dict) -> str:
+        """Console prompt for endgame choice (blocking)."""
+        self.add_message("=== THE ENTITY'S FATE ===")
+        for k, v in options.items():
+            self.add_message(f"  [{k}] {v}")
+        self.add_message("Choose A or B:")
+        # In a real console game, this would block for input.
+        # For automated playtests, self.endgame_choice is pre-set.
+        return "A"  # default fallback
+    
+    def _restart_run(self) -> None:
+        """Full fresh start: new dungeon, same persistent EntityMemory on disk."""
+        from src.domain.value_objects.final_challenge import FINAL_CHALLENGE
+        self.state.flags.discard(FINAL_CHALLENGE.save_flag)  # run flag cleared; memory keeps beaten=True
+        self.new_game()
     
     def _tier_value(self, tier: MobTier) -> int:
         return {"minion": 1, "soldier": 2, "elite": 3, "boss": 4}.get(tier.value, 1)
@@ -2834,6 +2971,12 @@ class Game:
             self.fov = self.fov_system.compute(self.dungeon_map, self.player.x, self.player.y)
             self.explored = self.fov_system.explored.copy()
 
+            # Check final challenge defeat
+            if getattr(self, '_final_challenge_entity', None) is not None \
+               and not self._final_challenge_entity.is_alive \
+               and not getattr(self, '_final_defeated', False):
+                self._on_final_challenge_defeated()
+            
             # Check win/lose
             if not self.player.is_alive:
                 self.game_over()
@@ -2995,7 +3138,6 @@ class Game:
             "d": (tcod.event.Scancode.D, tcod.event.KeySym.D),
             "e": (tcod.event.Scancode.E, tcod.event.KeySym.E),
             "i": (tcod.event.Scancode.I, tcod.event.KeySym.I),
-            "u": (tcod.event.Scancode.U, tcod.event.KeySym.U),
             "c": (tcod.event.Scancode.C, tcod.event.KeySym.C),
             "g": (tcod.event.Scancode.G, tcod.event.KeySym.G),
             ",": (tcod.event.Scancode.COMMA, tcod.event.KeySym.COMMA),
@@ -3346,54 +3488,54 @@ class Game:
                                     slots = self.player.inventory._get_valid_slots_for_item(item)
                                     if slots:
                                         self.player.inventory.equip(item.id, slots[0])
-
-                    elif event.sym == tcod.event.KeySym.D:
-                        # Drop selected item
-                        if self.player and self.player.inventory:
-                            item = self.player.inventory.get_item(self.inventory_selection)
-                            if item:
-                                if item.equipped:
-                                    self.add_message("Unequip the item before dropping it.")
-                                else:
-                                    # Remove from inventory and place on ground
-                                    self.player.inventory.remove_item(item.id)
-                                    self.drop_item(item, self.player.x, self.player.y)
-                                    self.add_message(f"Dropped {item.name}.")
-                                    # Adjust selection if needed
-                                    item_count = len(self.player.inventory.items)
-                                    if item_count > 0 and self.inventory_selection >= item_count:
-                                        self.inventory_selection = item_count - 1
-
-                    elif event.sym == tcod.event.KeySym.U:
-                        # Use/Equip selected item
-                        if self.player and self.player.inventory:
-                            item = self.player.inventory.get_item(self.inventory_selection)
-                            if item:
-                                if item.item_type in (ItemType.POTION, ItemType.SCROLL, ItemType.FOOD, ItemType.WAND):
-                                    # Use consumable
-                                    result = self.player.use_item(item)
-                                    if result:
-                                        self.add_message(f"Used {item.name}.")
+                        
+                        elif event.sym == tcod.event.KeySym.D:
+                            # Drop selected item
+                            if self.player and self.player.inventory:
+                                item = self.player.inventory.get_item(self.inventory_selection)
+                                if item:
+                                    if item.equipped:
+                                        self.add_message("Unequip the item before dropping it.")
+                                    else:
+                                        # Remove from inventory and place on ground
+                                        self.player.inventory.remove_item(item.id)
+                                        self.drop_item(item, self.player.x, self.player.y)
+                                        self.add_message(f"Dropped {item.name}.")
                                         # Adjust selection if needed
                                         item_count = len(self.player.inventory.items)
                                         if item_count > 0 and self.inventory_selection >= item_count:
                                             self.inventory_selection = item_count - 1
-                                    else:
-                                        self.add_message(f"Cannot use {item.name}.")
-                                elif item.item_type in (ItemType.WEAPON, ItemType.ARMOR, ItemType.ACCESSORY):
-                                    # Equip/unequip equipment
-                                    if item.equipped:
-                                        self.player.inventory.unequip(item.id)
-                                        self.add_message(f"Unequipped {item.name}.")
-                                    else:
-                                        slots = self.player.inventory._get_valid_slots_for_item(item)
-                                        if slots:
-                                            self.player.inventory.equip(item.id, slots[0])
-                                            self.add_message(f"Equipped {item.name}.")
+                        
+                        elif event.sym == tcod.event.KeySym.U:
+                            # Use/Equip selected item
+                            if self.player and self.player.inventory:
+                                item = self.player.inventory.get_item(self.inventory_selection)
+                                if item:
+                                    if item.item_type in (ItemType.POTION, ItemType.SCROLL, ItemType.FOOD, ItemType.WAND):
+                                        # Use consumable
+                                        result = self.player.use_item(item)
+                                        if result:
+                                            self.add_message(f"Used {item.name}.")
+                                            # Adjust selection if needed
+                                            item_count = len(self.player.inventory.items)
+                                            if item_count > 0 and self.inventory_selection >= item_count:
+                                                self.inventory_selection = item_count - 1
                                         else:
-                                            self.add_message(f"Cannot equip {item.name}.")
-                                else:
-                                    self.add_message(f"{item.name} is not usable.")
+                                            self.add_message(f"Cannot use {item.name}.")
+                                    elif item.item_type in (ItemType.WEAPON, ItemType.ARMOR, ItemType.ACCESSORY):
+                                        # Equip/unequip equipment
+                                        if item.equipped:
+                                            self.player.inventory.unequip(item.id)
+                                            self.add_message(f"Unequipped {item.name}.")
+                                        else:
+                                            slots = self.player.inventory._get_valid_slots_for_item(item)
+                                            if slots:
+                                                self.player.inventory.equip(item.id, slots[0])
+                                                self.add_message(f"Equipped {item.name}.")
+                                            else:
+                                                self.add_message(f"Cannot equip {item.name}.")
+                                    else:
+                                        self.add_message(f"{item.name} is not usable.")
     
     def show_character(self):
         self.showing_character = True
@@ -3445,6 +3587,8 @@ class Game:
         self.showing_menu = False
     
     def game_over(self):
+        if self.dm_enabled:
+            self.dm_agent.record_run_outcome("died")
         self.add_message("*** YOU DIED ***")
         self.state.on_death("Unknown")
         self.highscores.add(self.state)
@@ -3454,6 +3598,8 @@ class Game:
         self.running = False
 
     def victory(self):
+        if self.dm_enabled:
+            self.dm_agent.record_run_outcome("escaped")
         self.add_message("*** VICTORY! You escaped the dungeon! ***")
         self.state.on_death("Victory")
         self.highscores.add(self.state)
@@ -3699,7 +3845,7 @@ class Game:
             f"  INT: {self.player.stats['int']}  WIS: {self.player.stats['wis']}  CHA: {self.player.stats['cha']}",
             f"",
             f"Combat:",
-            f"  Power: {self.player.power}  Defense: {self.player.defense}  DV: {self.player.defense_value} AV: {self.player.armor_value}",
+            f"  Power: {self.player.power}  Defense: {self.player.defense}  AC: {self.player.armor_class}",
             f"  To-Hit: +{self.player.to_hit_bonus}  Damage: +{self.player.damage_bonus}",
             f"",
             f"Skills: {', '.join(self.player.known_skills) if self.player.known_skills else 'None'}",

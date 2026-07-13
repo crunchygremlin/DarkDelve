@@ -1,47 +1,25 @@
-# Task Description: DarkDelve DM Improvement (SYSTEM)
+# Task: Fix CRITICAL combat crash - to_hit_bonus is str
 
-## Complexity: SYSTEM
-Core DM engine, LLM worker, config, behavior library, memory, cache-miss tracker,
-playtester interface. Pipeline: Orchestrator -> Architect -> Orchestrator -> Coder
--> Orchestrator -> Play Tester -> Orchestrator.
+## Symptom
+Game crashes at turn 280 during player attack on Bone Walker:
+  TypeError: unsupported operand type(s) for +: 'int' and 'str'
+  at darkdelve.py:1028  atk_total = d10 + reflex_atk + base + attacker.to_hit_bonus
 
-## Primary Goal
-Evolve the local-LLM Dungeon Master into one cohesive, context-aware, efficiently
-throttled "single mind" with shared poetic memory, swarm behavior templates, one
-model config, prompt truncation with logging, a cache-miss tracker, and an MCP-driven
-playtester. Full design in plans/dm_improvements_plan.md.
+## Classification
+CRITICAL - game-breaking crash in combat system.
 
-## Scope (8 items)
-1. One DM mind: fold LLMWorker.evaluate_player_stats difficulty logic into
-   DungeonMasterAgent.
-2. Global throttled poetic DM memory bounded by LLMLogger.check_headroom; refreshed at
-   level boundaries; NOT per-monster.
-3. Swarm/formation behavior TEMPLATES by intelligence tier + leader barked commands via
-   event bus; AI controls templates not per-monster micro.
-4. Single model config qwen2.5-coder:7b-instruct from game.yaml; remove hardcoded
-   "gpt-oss".
-5. Truncation (default 8k) + truncation logging on all DM prompts.
-6. BehaviorLibrary: LLM selects/authors entries; fallback so monsters never freeze.
-7. Cache-miss tracker (>=75% prompt similarity) emitting telemetry, BEFORE caching.
-8. Playtester drives via mcp_toolkit.py, not a second Ollama instance.
+## Root-cause hypothesis (from Orchestrator pre-analysis)
+- attacker.to_hit_bonus (player) is a property (darkdelve.py:817) returning
+  inventory.get_to_hit_bonus() (darkdelve.py:659) -> weapon.to_hit_bonus.
+- Weapon.to_hit_bonus is set from item_data.get("to_hit", 0) (darkdelve.py:1407)
+  during LLM-generated/cached content creation. No int coercion is applied.
+- Item is a dataclass (darkdelve.py:459) with to_hit_bonus: int = 0 but dataclasses
+  do NOT enforce types at runtime, so a string from JSON/LLM content passes through.
+- Same risk for damage_bonus, defense_bonus, weight, value (all item_data.get without coercion).
 
-## Constraints
-- All 86+ existing tests must remain green.
-- New tests required for: memory throttle, truncation logging, cache-miss tracker,
-  library fallback, MCP playtester.
-- Do NOT implement — Architect produces design only, then returns to Orchestrator.
+## Goal
+Ensure all numeric Item fields (to_hit_bonus, damage_bonus, defense_bonus, weight, value,
+effect_strength, encumbrance) are coerced to int on creation, so combat math never receives a str.
 
-## Key Files (read before designing)
-- plans/dm_improvements_plan.md
-- src/domain/agents/dungeon_master_agent.py
-- src/application/services/llm_worker.py
-- src/domain/services/llm_map_generator.py
-- src/domain/services/behavior_script_service.py
-- src/domain/services/plan_generator.py
-- src/domain/value_objects/llm_logging.py
-- src/domain/components/behavior_component.py
-- src/domain/services/entity_ai_orchestrator.py
-- config/game.yaml
-- src/infrastructure/services/mcp_toolkit.py
-- ollama_playtester.py, player_agent.py
-- architecture/agent_system.md, system_overview.md, gotchas.md
+## Workflow (per user bug-fix instruction)
+Orchestrator -> Play Tester (root cause) -> Orchestrator -> Debugger (fix) -> Orchestrator -> Play Tester (verify)
