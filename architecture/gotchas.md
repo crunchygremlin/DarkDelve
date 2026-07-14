@@ -24,6 +24,49 @@ Use the module-level `_coerce_int()` helper (defined near [`darkdelve.py:1277`](
 - Dice expressions belong in a separate `weapon_dice` field, not `damage_bonus`.
 - Regression test: `tests/test_item_numeric_coercion.py`.
 
+## LLM Free-Text Item `special` Must Be Normalized To `keyword+int` (Effect Application)
+
+### Problem
+LLM-generated food/consumables are consumed with NO effect. The player perceives
+"u doesn't work / can't eat food." No crash — the item simply vanishes for zero benefit.
+
+### Root Cause
+`ContentGenerator.generate_items()` stored the LLM `special` field verbatim on the
+`Item` (free text like `"Restores 4d6 + 4 hit points when consumed."`) with
+`effect_strength=0`. `Item.effect` then returned that raw text instead of a
+`"keyword+value"` string, so `Player.use_item()` -> `_apply_effect_from_string()`
+failed to parse it (string contains `"+"` but splits into an unrecognized keyword +
+non-int value -> `ValueError` -> early `return`) and applied NO effect — while still
+removing the (food) item because it is consumable.
+
+### Symptom / Check
+- Food/consumables disappear when used but HP/nutrition/known-skills do not change.
+- Verify: after `generate_items()`, every `Item.special_effect` must be a recognized
+  keyword (`heal`, `nutrition`, `learn_spell`, `turn_undead`, `spell_power`) and
+  `Item.effect` must render as `"keyword+int"`.
+
+### Fix
+Normalize LLM free-text `special` fields in `generate_items()` via the module-level
+`_normalize_special_effect(raw_special, item_type, raw_strength)` helper (defined near
+[`darkdelve.py:1331`](darkdelve.py:1331), right after `_coerce_int`). It:
+- Passes already-formed `"keyword+int"` strings through unchanged.
+- Parses free text by keyword (`heal`/`restore`/`hit point`/`health` -> `heal`;
+  `nutrition`/`hunger`/`nourish`/`sati`/`food`/`eat` -> `nutrition`; etc.) and
+  extracts an integer strength (evaluating dice averages like `"4d6 + 4"` -> `18`,
+  or the largest int mentioned), defaulting sensibly (`heal`->20, `nutrition`->300).
+- Forces FOOD items to `nutrition` so eating always nourishes.
+- Maps non-enum LLM `type` strings to a sensible `ItemType` (e.g. `"consumable"` ->
+  `ItemType.POTION`) instead of forcing `MISC`.
+Also keep the defensive guard in `Player.use_item()` ([`darkdelve.py:933`](darkdelve.py:933)):
+if `item.effect` is non-empty but `_apply_effect_from_string()` returns `False`
+(genuinely unparseable — no `+` separator or non-int value), do NOT consume the item;
+return `False` and keep it. Valid `keyword+int` formats with an unrecognized keyword
+are still consumed (tolerant of unknown types), preserving prior behavior.
+
+### Prevention
+- Never store raw LLM free-text `special` on an `Item` without `_normalize_special_effect`.
+- Regression tests: `tests/test_item_use_food.py` (and `tests/test_item_numeric_coercion.py`).
+
 ## Common Import Error
 
 ### Problem

@@ -8,6 +8,7 @@ import sys
 import os
 import json
 import random
+import re
 import time
 import uuid
 import sqlite3
@@ -939,36 +940,55 @@ class Entity:
 
         # Apply effects from item
         effect_str = item.effect if hasattr(item, 'effect') and item.effect else ""
+        applied = False
         if effect_str:
-            self._apply_effect_from_string(effect_str, item)
+            applied = self._apply_effect_from_string(effect_str, item)
 
         # Remove consumable items from inventory
         if hasattr(item, 'consumable') and item.consumable:
+            # Defensive guard: if the effect string was non-empty but no
+            # recognized effect was applied (unparseable), do NOT silently
+            # consume the item. Keep it so the player loses nothing for zero
+            # benefit. Items with no effect string at all are still consumed
+            # (e.g. plain food that already applied nutrition via normalization).
+            if effect_str and not applied:
+                return False
             self.inventory.remove_item(item_id)
 
         return True
 
-    def _apply_effect_from_string(self, effect_str: str, item: Any = None) -> None:
+    def _apply_effect_from_string(self, effect_str: str, item: Any = None) -> bool:
         """Apply an effect from a string format like 'heal+20' or 'nutrition+300'.
-        
+
         Args:
             effect_str: Effect string in format 'type+value'
             item: The item being used (optional, for extracting spell names)
+
+        Returns:
+            True if the effect string was a valid 'keyword+value' format
+            (whether or not the keyword is a recognized effect type), or
+            False if the string could not be parsed at all (e.g. free text
+            with no '+' separator). Unrecognized but well-formed effect types
+            are tolerated (item is consumed without an effect), matching the
+            prior behavior; only genuinely unparseable strings return False so
+            the caller's defensive guard can avoid consuming the item.
         """
+        # Genuinely unparseable: no '+' separator or non-integer value.
         if "+" not in effect_str:
-            return
-            
+            return False
         parts = effect_str.split("+")
         effect_type = parts[0]
         try:
             value = int(parts[1])
         except (ValueError, IndexError):
-            return
-            
+            return False
+
         if effect_type == "heal":
             self.hp = min(self.hp + value, self.max_hp)
+            return True
         elif effect_type == "nutrition":
             self.nutrition = min(self.nutrition + value, self.max_nutrition)
+            return True
         elif effect_type == "learn_spell":
             # Add spell to known skills (value indicates spell level or just a flag)
             spell_name = "Unknown Spell"
@@ -982,18 +1002,26 @@ class Entity:
                     spell_name = item.name
             if spell_name not in self.known_skills:
                 self.known_skills.append(spell_name)
+            return True
         elif effect_type == "turn_undead":
             # Apply turn undead effect as a status effect with duration based on value
             self.effects["turn_undead"] = value * 5  # Duration in turns
+            return True
         elif effect_type == "magic_missile":
             # Magic missile effect - could be used to cast the spell
             # For now, add as a known skill/spell
             if "Magic Missile" not in self.known_skills:
                 self.known_skills.append("Magic Missile")
+            return True
         elif effect_type == "spell_power":
             # Increase spell power (could be temporary or permanent)
             # For now, apply as a temporary effect
             self.effects["spell_power"] = value * 10  # Duration in turns
+            return True
+
+        # Valid 'keyword+value' format but unrecognized effect type:
+        # tolerate it (item is consumed without an effect), as before.
+        return True
 
     def remove_effect(self, effect: str) -> bool:
         """Remove an effect from this entity's active effects dict."""
@@ -1329,6 +1357,88 @@ def _coerce_int(value, default=0) -> int:
         return default
 
 
+def _normalize_special_effect(raw_special, item_type, raw_strength):
+    """
+    Normalize an LLM item `special` field into a (keyword, strength) pair that
+    Item.effect can render as a valid 'keyword+value' string.
+
+    LLM free-text like "Restores 4d6 + 4 hit points when consumed." must be
+    converted (e.g. to ("heal", 18)) so the effect is actually applied when the
+    item is used. Without this, food/consumables are consumed for zero benefit.
+
+    Returns:
+        (str|None, int): (effect_keyword, strength). (None, 0) means no effect.
+    """
+    # Already in 'keyword+int' form -> return unchanged
+    if isinstance(raw_special, str) and "+" in raw_special:
+        parts = raw_special.split("+", 1)
+        kw = parts[0].strip().lower()
+        try:
+            val = int(parts[1].strip())
+            return (kw, val)
+        except (ValueError, IndexError):
+            pass  # fall through to free-text parsing
+
+    text = (raw_special or "").strip()
+    if not text:
+        # Empty special: food always nourishes when eaten
+        if item_type == ItemType.FOOD:
+            return ("nutrition", _coerce_int(raw_strength) or 300)
+        return (None, 0)
+
+    keyword = _detect_effect_keyword(text)
+    # Food is always consumed for nutrition regardless of free-text wording
+    if item_type == ItemType.FOOD:
+        keyword = "nutrition"
+    if keyword is None:
+        return (None, 0)
+
+    defaults = {
+        "heal": 20, "nutrition": 300, "learn_spell": 1,
+        "turn_undead": 3, "spell_power": 3,
+    }
+    strength = _extract_effect_strength(text, defaults.get(keyword, 0))
+    rs = _coerce_int(raw_strength, None)
+    if rs:
+        strength = rs
+    return (keyword, strength)
+
+
+def _detect_effect_keyword(text: str):
+    """Map a free-text effect description to a known effect keyword."""
+    lower = text.lower()
+    if "turn undead" in lower:
+        return "turn_undead"
+    if "spell_power" in lower:
+        return "spell_power"
+    if "learn" in lower or "spell" in lower or "scroll" in lower:
+        return "learn_spell"
+    if ("heal" in lower or "restore" in lower or "hit point" in lower
+            or "health" in lower):
+        return "heal"
+    if ("nutrition" in lower or "hunger" in lower or "nourish" in lower
+            or "sati" in lower or "food" in lower or "eat" in lower):
+        return "nutrition"
+    return None
+
+
+def _extract_effect_strength(text: str, default: int) -> int:
+    """Extract an integer strength from free text, evaluating dice averages."""
+    # Dice expression: NdM [+ B]  e.g. "4d6 + 4" -> round(4*3.5)+4 = 18
+    m = re.search(r'(\d+)\s*[dD]\s*(\d+)(?:\s*\+\s*(\d+))?', text)
+    if m:
+        count = int(m.group(1))
+        sides = int(m.group(2))
+        bonus = int(m.group(3)) if m.group(3) else 0
+        avg = round(count * (sides + 1) / 2) + bonus
+        return avg
+    # Otherwise the largest integer mentioned
+    nums = re.findall(r'\d+', text)
+    if nums:
+        return max(int(n) for n in nums)
+    return default
+
+
 class ContentGenerator:
     def __init__(self, ollama: EmbeddedOllama, cache: ContentCache, config: dict):
         self.ollama = ollama
@@ -1473,17 +1583,29 @@ Return JSON: {{"mobs": [...]}}"""
         def parse(data):
             items = []
             for i, item_data in enumerate(data.get("items", [])):
-                item_type_str = item_data.get("type", "misc")
+                item_type_str = (item_data.get("type") or "misc").strip().lower()
+                # H3: map non-enum LLM type strings to a sensible ItemType
+                # instead of forcing MISC (e.g. "consumable" -> POTION).
+                _type_fallback = {
+                    "consumable": ItemType.POTION,
+                    "potion": ItemType.POTION,
+                    "food": ItemType.FOOD,
+                }
                 try:
                     item_type = ItemType(item_type_str)
                 except ValueError:
-                    item_type = ItemType.MISC
+                    item_type = _type_fallback.get(item_type_str, ItemType.MISC)
                 
                 symbol_map = {
                     ItemType.WEAPON: '/', ItemType.ARMOR: '[', ItemType.POTION: '!',
                     ItemType.SCROLL: '?', ItemType.FOOD: ',', ItemType.MISC: '*'
                 }
                 
+                # Normalize LLM free-text `special` into a valid 'keyword+value'
+                # effect string so the item actually applies its effect when used.
+                special_effect, effect_strength = _normalize_special_effect(
+                    item_data.get("special"), item_type, item_data.get("strength", 0)
+                )
                 item = Item(
                     id=f"{theme}_{item_data.get('name', f'item_{i}').lower().replace(' ', '_')}",
                     name=item_data.get("name", f"Item {i}"),
@@ -1494,8 +1616,8 @@ Return JSON: {{"mobs": [...]}}"""
                     damage_bonus=_coerce_int(item_data.get("damage", 0)),
                     defense_bonus=_coerce_int(item_data.get("defense", 0)),
                     to_hit_bonus=_coerce_int(item_data.get("to_hit", 0)),
-                    special_effect=item_data.get("special"),
-                    effect_strength=_coerce_int(item_data.get("strength", 0)),
+                    special_effect=special_effect,
+                    effect_strength=effect_strength,
                     description=item_data.get("description", ""),
                     appearance=item_data.get("appearance", ""),
                 )
