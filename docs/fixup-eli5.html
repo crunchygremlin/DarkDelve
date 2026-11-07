@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DarkDelve Night Shift — ELI5</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --panel: #161d27;
+    --panel-2: #1d2633;
+    --ink: #e6edf3;
+    --muted: #9aa7b4;
+    --line: #2b3746;
+    --gold: #f0c674;
+    --green: #7fd18b;
+    --red: #ef8a8a;
+    --blue: #8ab4f8;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    background:
+      radial-gradient(1100px 600px at 15% -10%, #1c2a3a 0%, transparent 60%),
+      radial-gradient(900px 500px at 100% 0%, #2a2016 0%, transparent 55%),
+      var(--bg);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.65;
+  }
+  main { max-width: 1020px; margin: 0 auto; padding: 56px 24px 88px; }
+  a { color: var(--blue); text-underline-offset: 3px; }
+  a:hover { color: #c3d9ff; }
+  h1, h2, h3 { line-height: 1.2; letter-spacing: -0.02em; }
+  h1 { font-size: clamp(2.2rem, 6vw, 4rem); margin: 8px 0 18px; }
+  h2 { font-size: clamp(1.45rem, 3vw, 2rem); margin: 56px 0 16px; }
+  h3 { font-size: 1.08rem; margin: 0 0 8px; }
+  p { margin: 0 0 14px; }
+  code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  code { background: #0b0f14; border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; font-size: 0.92em; }
+  pre { background: #0b0f14; border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; overflow-x: auto; font-size: 0.9rem; }
+  .eyebrow { color: var(--gold); font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; font-size: 0.78rem; margin: 0; }
+  .lede { color: var(--muted); font-size: 1.18rem; max-width: 780px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
+  .chip { border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 6px 12px; font-size: 0.82rem; color: var(--muted); }
+  .chip strong { color: var(--ink); }
+  .grid { display: grid; gap: 14px; }
+  .grid.two { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+  .grid.three { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+  .card {
+    background: linear-gradient(180deg, var(--panel), var(--panel-2));
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 20px;
+  }
+  .card p:last-child, .card ul:last-child { margin-bottom: 0; }
+  .num {
+    display: inline-grid; place-items: center; width: 30px; height: 30px;
+    border-radius: 9px; background: #2a2016; color: var(--gold);
+    font-weight: 800; margin-bottom: 12px;
+  }
+  .ok { color: var(--green); font-weight: 700; }
+  .bad { color: var(--red); font-weight: 700; }
+  .muted { color: var(--muted); }
+  ul { margin: 8px 0 14px; padding-left: 22px; }
+  li { margin: 5px 0; }
+  .callout {
+    border-left: 4px solid var(--gold);
+    background: #1a1711;
+    padding: 14px 18px;
+    border-radius: 0 10px 10px 0;
+    margin: 20px 0;
+  }
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; }
+  table { width: 100%; border-collapse: collapse; min-width: 640px; }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #111823; color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; }
+  tr:last-child td { border-bottom: 0; }
+  td.num-col { text-align: right; font-variant-numeric: tabular-nums; }
+  .before { border-color: #4a2b2b; }
+  .after { border-color: #2c4a34; }
+  .before h3 { color: var(--red); }
+  .after h3 { color: var(--green); }
+  .timeline { border-left: 2px solid var(--line); margin-left: 8px; padding-left: 20px; }
+  .timeline p { margin: 0 0 16px; position: relative; }
+  .timeline p::before { content: ""; position: absolute; left: -27px; top: 10px; width: 12px; height: 12px; border-radius: 50%; background: var(--gold); border: 3px solid var(--bg); }
+  .footer { margin-top: 64px; padding-top: 22px; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.9rem; }
+  .kbd { font-size: 0.85rem; color: var(--muted); }
+  @media (max-width: 620px) { main { padding: 36px 18px 64px; } h2 { margin-top: 42px; } }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <p class="eyebrow">Night shift report · 2026-11-07</p>
+  <h1>DarkDelve, explained like you’re five</h1>
+  <p class="lede">I built a smarter robot playtester, let it play the game repeatedly, fixed what it exposed, and wrote down the evidence. No balance changes, no big rewrite — just a harness that can finally tell us what happened.</p>
+  <div class="chips">
+    <span class="chip"><strong>Full suite</strong> green</span>
+    <span class="chip"><strong>3 seeded runs</strong> depth 3 / 4 / 4</span>
+    <span class="chip"><strong>Death causes</strong> now recorded</span>
+    <span class="chip"><strong>Local LLM</strong> smoke-tested</span>
+  </div>
+</header>
+
+<h2>The 30-second version</h2>
+<div class="grid two">
+  <div class="card">
+    <span class="num">1</span>
+    <h3>The robot was kind of dumb</h3>
+    <p>It walked toward the stairs before fighting the monster next to it, had no pathfinding, never used items, and forgot what it had explored when it changed floors.</p>
+  </div>
+  <div class="card">
+    <span class="num">2</span>
+    <h3>Now it has a map in its head</h3>
+    <p>It finds a route with BFS, fights what is adjacent, loots the tile it is standing on, heals or eats when needed, and resets its explored set on every new depth.</p>
+  </div>
+  <div class="card">
+    <span class="num">3</span>
+    <h3>It can tell us why it died</h3>
+    <p>The game used to write “Unknown” on the leaderboard. Now a death records the killer and depth, or “Starvation” when food runs out.</p>
+  </div>
+  <div class="card">
+    <span class="num">4</span>
+    <h3>Every run leaves a receipt</h3>
+    <p>A seeded run writes turn-by-turn telemetry plus a summary with depth, turns, kills, HP, nutrition, action counts, and the cause of death.</p>
+  </div>
+</div>
+
+<h2>Before and after</h2>
+<div class="grid two">
+  <div class="card before">
+    <h3>Before</h3>
+    <ul>
+      <li>Greedy “first free tile” movement; easy to pin against a wall.</li>
+      <li>Checked stairs before adjacent enemies.</li>
+      <li>No healing, eating, equipping, or looting policy.</li>
+      <li>Explored set never reset between depths.</li>
+      <li>Death records said <code>Unknown</code>.</li>
+      <li>Baseline: depth 2, dead at turn 71.</li>
+    </ul>
+  </div>
+  <div class="card after">
+    <h3>After</h3>
+    <ul>
+      <li>BFS routes over walkable tiles, recomputed every turn.</li>
+      <li>Priority: survive → fight → loot → descend → explore.</li>
+      <li>Uses the real inventory APIs for healing, food, and upgrades.</li>
+      <li>Fresh explored set and kill baseline on each depth.</li>
+      <li>Death cause flows into the summary and leaderboard.</li>
+      <li>Best run: depth 4, 383 turns, 35 kills.</li>
+    </ul>
+  </div>
+</div>
+
+<div class="callout">
+  <strong>Important:</strong> reaching depth 4 does <em>not</em> mean the game got easier. The robot got better at not walking into walls and not ignoring the goblin standing next to it. No monster, item, or damage numbers were changed.
+</div>
+
+<h2>What the runs found</h2>
+<p>Three consecutive seeded runs, each with deterministic content and no LLM calls:</p>
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th>Seed</th><th class="num-col">Depth</th><th class="num-col">Turns</th><th class="num-col">Kills</th><th>Cause of death</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>20260605</code></td><td class="num-col">3</td><td class="num-col">139</td><td class="num-col">23</td><td>Killed by Goblin Overlord at depth 3</td></tr>
+      <tr><td><code>20260606</code></td><td class="num-col">4</td><td class="num-col">305</td><td class="num-col">24</td><td>Killed by Stone Troll at depth 4</td></tr>
+      <tr><td><code>20260607</code></td><td class="num-col">4</td><td class="num-col">383</td><td class="num-col">35</td><td>Killed by Dragon Wyrm at depth 4</td></tr>
+    </tbody>
+  </table>
+</div>
+<p class="muted">A separate max-depth run stopped alive at depth 3, turn 126, with 21 kills and 29/43 HP. A 3-turn local-LLM smoke test (<code>qwen2.5-coder:7b-instruct</code>) also completed with valid actions and no fallback.</p>
+
+<h2>Bugs and rough edges fixed</h2>
+<div class="grid three">
+  <div class="card">
+    <h3>Death cause was a dead end</h3>
+    <p><code>game_over()</code> always wrote <code>Unknown</code>. Combat now records <code>Killed by &lt;name&gt; at depth &lt;n&gt;</code>; game over preserves it and falls back to <code>Starvation</code> when nutrition is zero.</p>
+  </div>
+  <div class="card">
+    <h3>“Crash” meant “died”</h3>
+    <p>The in-process playtester classified a normal death as a crash. It now reports <code>died</code> and writes a <code>death</code> telemetry event, so logs stop crying wolf.</p>
+  </div>
+  <div class="card">
+    <h3>Instruction paths could be strings</h3>
+    <p><code>InstructionBus</code> assumed its path was always a <code>Path</code>. It now normalizes the value in <code>__post_init__</code>, fixing a real telemetry error.</p>
+  </div>
+  <div class="card">
+    <h3>Repeated runs shared one file</h3>
+    <p>Telemetry now includes the <code>--label</code> in the filename, so a second run cannot silently append to the first run’s diary.</p>
+  </div>
+  <div class="card">
+    <h3>Stale test line numbers</h3>
+    <p>The inventory regression test now inspects the AST and compares handler indentation, instead of hardcoding source lines that move whenever the file grows.</p>
+  </div>
+  <div class="card">
+    <h3>Order-dependent tests</h3>
+    <p>The manual playtest now seeds and regenerates a fresh dungeon per test, then restores the RNG. A floor tile occupied by a monster no longer counts as “walkable” in the map test.</p>
+  </div>
+</div>
+
+<h2>Proof, not vibes</h2>
+<ul>
+  <li><span class="ok">Full test suite:</span> exit 0 with the new 200-turn smoke test included.</li>
+  <li><span class="ok">Seed determinism:</span> same seed produces the same summary and action sequence.</li>
+  <li><span class="ok">Action audit:</span> zero invalid actions across the three seeded runs.</li>
+  <li><span class="ok">Leaderboard:</span> the top three entries are the three new runs, each with a real cause instead of <code>Unknown</code>.</li>
+  <li><span class="ok">Local LLM:</span> three turns of real Ollama decisions, no schema fallback.</li>
+</ul>
+
+<h2>How to run it yourself</h2>
+<pre><code># Fast, repeatable run with deterministic content
+python playtest/smart_playtest.py --no-llm --seed 20260605 --turns 500 --label nightly
+
+# Stop successfully once depth 3 is reached
+python playtest/smart_playtest.py --no-llm --seed 20260605 --max-depth 3
+
+# Full suite
+scripts/check.sh</code></pre>
+<p>Outputs land in <code>playtest/telemetry/</code> as <code>smart_&lt;seed&gt;_&lt;label&gt;.jsonl</code> and <code>smart_summary_&lt;seed&gt;_&lt;label&gt;.json</code>.</p>
+
+<h2>ELI5 words</h2>
+<div class="grid two">
+  <div class="card">
+    <h3>BFS</h3>
+    <p>“Breadth-first search.” Imagine dropping a pebble in water and checking every ring before moving outward. The robot uses that to find the shortest route to stairs or an unseen tile.</p>
+  </div>
+  <div class="card">
+    <h3>Seed</h3>
+    <p>A recipe number for randomness. The same seed gives the same dungeon, monsters, and rolls, so a bug can be reproduced instead of shrugged at.</p>
+  </div>
+  <div class="card">
+    <h3>Telemetry</h3>
+    <p>The robot’s diary. One line per turn: where it was, what it did, why, and what the stats looked like.</p>
+  </div>
+  <div class="card">
+    <h3>Death cause</h3>
+    <p>The answer to “what killed me?” Instead of <code>Unknown</code>, the leaderboard now says “Killed by Stone Troll at depth 4” or “Starvation.”</p>
+  </div>
+</div>
+
+<h2>What I deliberately left alone</h2>
+<ul>
+  <li><strong>No rebalancing.</strong> Depth-2 difficulty was not changed; the harness is now good enough to measure it later.</li>
+  <li><strong>No big architecture rewrite.</strong> The monolith split is still a separate, phased project.</li>
+  <li><strong>No cleaning of historical leaderboard entries.</strong> The 17 old <code>Unknown</code> causes are left as history; new runs record causes correctly.</li>
+  <li><strong>No claim that the LLM is required.</strong> The nightly runs are deliberately LLM-free and deterministic; the local LLM was smoke-tested separately.</li>
+</ul>
+
+<h2>Where everything lives</h2>
+<ul>
+  <li><a href="../playtest/smart_playtest.py">playtest/smart_playtest.py</a> — the agent and runner.</li>
+  <li><a href="../tests/test_smart_playtest_smoke.py">tests/test_smart_playtest_smoke.py</a> — 200-turn smoke test.</li>
+  <li><a href="../playtest/README.md">playtest/README.md</a> — usage and result table.</li>
+  <li><a href="../plans/improvement_plan.md">plans/improvement_plan.md</a> — W1/W3/W5 marked complete.</li>
+  <li><a href="../logs/night_fixup_2026-11-07.md">logs/night_fixup_2026-11-07.md</a> — local journal (kept out of git).</li>
+</ul>
+
+<div class="footer">
+  <p><strong>Commit trail:</strong> <code>1e22a63</code> made the suite green and cleaned the repo; <code>26cf493</code> added the deterministic agent, death-cause telemetry, and the 200-turn smoke test.</p>
+  <p>Report generated on 2026-11-07. Sleep well — the robot kept playing.</p>
+</div>
+
+</main>
+</body>
+</html>
