@@ -8,6 +8,7 @@ import numpy as np
 from unittest.mock import patch, MagicMock
 import sys
 import os
+import random
 
 # Add the parent directory to the path to import darkdelve
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -202,6 +203,9 @@ class TestDungeonMapAnalysis(unittest.TestCase):
     
     def setUp(self):
         """Set up test fixtures"""
+        # Layout analysis must not depend on test order or ambient RNG state.
+        random.seed(1337)
+        np.random.seed(1337)
         self.config = CONFIG
         self.generator = DungeonGenerator(self.config)
         

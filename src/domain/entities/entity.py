@@ -1,3 +1,10 @@
+"""Legacy component-based entity base class.
+
+The canonical runtime Entity lives in ``core_entities.py``. This ABC backs the
+parallel Player/Mob/Item component model and is not interchangeable with the
+runtime Entity used by ``darkdelve``.
+"""
+
 from abc import ABC, abstractmethod
 from typing import Any, Dict, List, Optional
 from uuid import uuid4

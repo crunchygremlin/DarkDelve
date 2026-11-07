@@ -1,6 +1,6 @@
 # DarkDelve Improvement Plan
 
-**Status:** In progress — Workstreams 1–5 complete; W4 Phases A–B complete
+**Status:** In progress — Workstreams 1–5 complete; W4 Phases A–C complete
 **Date:** 2026-11-07
 **Baseline commit:** `23bffc7` (branch `master`)
 **Scope selected:** test/CI trust, docs refresh, repo hygiene, architecture, playtest agent
@@ -357,14 +357,20 @@ Phase B moved `Item`, `MobTemplate`, `MobRoster`, and `LevelTheme` to
 `src/domain/entities/core_entities.py`, again with re-exports from `darkdelve.py`.
 Field order, item glyph/equipment behaviour, and the LLM roster coercion are pinned by
 `tests/test_phase_b_characterization.py`. `darkdelve.py` dropped from 4,260 to 4,069
-lines. The modular `src/domain/entities/item.py` and `mob.py` remain separate models;
-Phase C still has to reconcile them rather than aliasing them.
+lines.
+
+Phase C moved the runtime `Inventory` and `Entity` into the same module, with
+re-exports; `tests/test_phase_c_characterization.py` pins field order, equipment, weight,
+movement, effect parsing, and use/drop behaviour. `darkdelve.py` dropped from 4,069 to
+3,693 lines. The component-based model in `entity.py`, `item.py`, `mob.py`, and
+`player.py` is deliberately kept as a separate legacy boundary rather than aliased: its
+inventory/equipment representation differs, so a bridge or removal belongs in Phase F.
 
 ### Target
 
 `darkdelve.py` under 1,500 lines after Phases A–D; under 800 after Phase F, with `Game`
-reduced to orchestration. After Phase B, 4,069 lines remain; `Game`, `Entity`, and the
-generation systems are still in the monolith, which is what Phases C–F address.
+reduced to orchestration. After Phase C, 3,693 lines remain; `Game` and the generation
+systems are still in the monolith, which is what Phases D–F address.
 
 ---
 
@@ -460,5 +466,5 @@ suite is green, otherwise refactor regressions are indistinguishable from the ex
 
 ## 10. Open questions
 
-None outstanding. D1 and D3 are decided; W1–W3 and W5 are complete, and W4 Phases A–B
-are complete. Remaining work is W4 Phases C–F, then a data-driven floor-2 balance plan.
+None outstanding. D1 and D3 are decided; W1–W3 and W5 are complete, and W4 Phases A–C
+are complete. Remaining work is W4 Phases D–F, then a data-driven floor-2 balance plan.
