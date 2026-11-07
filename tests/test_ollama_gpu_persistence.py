@@ -193,17 +193,10 @@ class TestEmbeddedOllamaKeepAlive:
 
     def test_default_keep_alive_is_2h(self):
         """Default keep_alive should be '2h'."""
-        # Import here to avoid loading the entire darkdelve module
-        import importlib
-        # We test the constructor signature indirectly by verifying
-        # the attribute exists after construction with default args
-        # Since EmbeddedOllama calls _find_or_install_ollama which may fail,
-        # we mock it
-        with patch('subprocess.Popen'):
-            # Cannot easily import EmbeddedOllama without full darkdelve
-            # This test validates the design contract — the actual test
-            # runs against the real class in integration tests
-            pass
+        import darkdelve
+
+        ollama = darkdelve.EmbeddedOllama()
+        assert ollama.keep_alive == "2h"
 
     def test_config_keep_alive_read_from_yaml(self):
         """Game config should read keep_alive from llm section."""

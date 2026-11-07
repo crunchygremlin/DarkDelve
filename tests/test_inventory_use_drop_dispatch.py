@@ -12,9 +12,10 @@ inner `if self.player and self.player.inventory:` block -- so they were unreacha
 from the top-level key chain. Pressing D/U did nothing; only RETURN (equip) worked.
 
 This test asserts that pressing U consumes/uses the selected item and pressing D
-drops it, and that the D/U handlers sit at the correct indentation (siblings of the
-RETURN elif, NOT nested inside the `if self.player` block).
+drops it, and that the D/U handlers are structural siblings of the RETURN elif
+(checked with the AST, not source line numbers).
 """
+import ast
 import os
 import sys
 import unittest
@@ -42,10 +43,6 @@ def make_scripted_queue(events):
         return [key(tcod.event.KeySym.ESCAPE)]
 
     return _wait_for_events
-
-
-def leading_spaces(line):
-    return len(line) - len(line.lstrip(" "))
 
 
 DARKDELVE_PATH = os.path.join(
@@ -108,31 +105,44 @@ class TestInventoryUseDropDispatch(unittest.TestCase):
 
         self.assertTrue(weapon.equipped, "RETURN key should equip the selected weapon")
 
-    # ---- STATIC INDENTATION CHECK: lock the fix in place ----
-    def test_d_and_u_handlers_at_correct_indentation(self):
+    # ---- STRUCTURAL CHECK: D/U are siblings of the RETURN elif ----
+    def test_d_and_u_handlers_are_top_level_siblings_of_return(self):
         with open(DARKDELVE_PATH) as f:
-            lines = f.readlines()
-        # 1-based line numbers (post-fix positions)
-        l_return = lines[3480]   # 3481: elif event.sym in (RETURN, KP_ENTER)
-        l_ifplayer = lines[3481]  # 3482: if self.player and self.player.inventory
-        l_drop = lines[3491]      # 3492: elif event.sym == tcod.event.KeySym.D
-        l_use = lines[3508]       # 3509: elif event.sym == tcod.event.KeySym.U
+            tree = ast.parse(f.read())
 
-        ind_return = leading_spaces(l_return)
-        ind_ifplayer = leading_spaces(l_ifplayer)
-        ind_drop = leading_spaces(l_drop)
-        ind_use = leading_spaces(l_use)
+        game_cls = next(
+            node for node in tree.body
+            if isinstance(node, ast.ClassDef) and node.name == "Game"
+        )
+        show_inventory = next(
+            node for node in game_cls.body
+            if isinstance(node, ast.FunctionDef) and node.name == "show_inventory"
+        )
 
-        # D/U must be siblings of the RETURN elif (same indent), and must NOT be
-        # nested inside the inner `if self.player...` block (which is deeper).
-        self.assertEqual(ind_drop, ind_return,
-                         "KeySym.D handler must be a sibling of the RETURN elif")
-        self.assertEqual(ind_use, ind_return,
-                         "KeySym.U handler must be a sibling of the RETURN elif")
-        self.assertLess(ind_drop, ind_ifplayer,
-                        "KeySym.D handler must NOT be nested in the `if self.player` block")
-        self.assertLess(ind_use, ind_ifplayer,
-                        "KeySym.U handler must NOT be nested in the `if self.player` block")
+        def keys_in(test):
+            return {
+                node.attr
+                for node in ast.walk(test)
+                if isinstance(node, ast.Attribute)
+                and isinstance(node.value, ast.Attribute)
+                and node.value.attr == "KeySym"
+            }
+
+        def handler(key):
+            matches = [
+                node for node in ast.walk(show_inventory)
+                if isinstance(node, ast.If) and key in keys_in(node.test)
+            ]
+            self.assertEqual(len(matches), 1, f"expected exactly one {key} handler")
+            return matches[0]
+
+        return_handler = handler("RETURN")
+        for key in ("D", "U"):
+            self.assertEqual(
+                handler(key).col_offset,
+                return_handler.col_offset,
+                f"KeySym.{key} must be a sibling of the RETURN elif, not nested",
+            )
 
 
 if __name__ == "__main__":

@@ -107,12 +107,15 @@ def heuristic(a: Tuple[int, int], b: Tuple[int, int]) -> int:
 class EmbeddedOllama:
     """Manages local Ollama instance as child process"""
     
-    def __init__(self, model: str = "qwen2.5-coder:7b-instruct"):
+    def __init__(self, model: str = "qwen2.5-coder:7b-instruct", keep_alive: Optional[str] = "2h"):
         self.model = model
         self.process: Optional[subprocess.Popen] = None
         self.base_url = "http://127.0.0.1:11434"
         self.ollama_path = self._find_or_install_ollama()
+        self.keep_alive = keep_alive
         self._started = False
+        self._model_loaded = False
+        self._available: Optional[bool] = None
     
     def _find_or_install_ollama(self) -> str:
         # Check vendor directory for bundled binary
@@ -143,6 +146,7 @@ class EmbeddedOllama:
     
     def start(self) -> bool:
         if self._started:
+            self._available = True
             return True
         
         try:
@@ -152,9 +156,11 @@ class EmbeddedOllama:
                 stderr=subprocess.DEVNULL,
                 start_new_session=True
             )
-            return self._wait_ready(timeout=30)
+            self._available = self._wait_ready(timeout=30)
+            return self._available
         except Exception as e:
             print(f"Failed to start Ollama: {e}")
+            self._available = False
             return False
     
     def _wait_ready(self, timeout: int = 30) -> bool:
@@ -176,6 +182,7 @@ class EmbeddedOllama:
             if resp.status_code == 200:
                 models = [m.get('name', '') for m in resp.json().get('models', [])]
                 if any(self.model in m for m in models):
+                    self._available = True
                     return True
             
             # Pull model
@@ -185,12 +192,18 @@ class EmbeddedOllama:
                 json={"name": self.model},
                 timeout=300
             )
-            return resp.status_code == 200
+            self._available = resp.status_code == 200
+            return self._available
         except Exception as e:
             print(f"Model check failed: {e}")
+            self._available = False
             return False
     
     def generate(self, prompt: str, **kwargs) -> str:
+        # Fast-fail: once startup or a generation has failed, do not make every
+        # caller wait for another network timeout. Fallbacks are deterministic.
+        if self._available is False:
+            return ""
         try:
             payload = {
                 "model": self.model,
@@ -200,15 +213,21 @@ class EmbeddedOllama:
                 "top_p": kwargs.get("top_p", 0.9),
                 "num_predict": kwargs.get("num_predict", 1024),
             }
+            keep_alive = kwargs.get("keep_alive", self.keep_alive)
+            if keep_alive is not None:
+                payload["keep_alive"] = keep_alive
             resp = requests.post(
                 f"{self.base_url}/api/generate",
                 json=payload,
                 timeout=kwargs.get("timeout", 30)
             )
             if resp.status_code == 200:
+                self._model_loaded = True
+                self._available = True
                 return resp.json().get('response', '').strip()
         except Exception as e:
             print(f"Generation error: {e}")
+            self._available = False
         return ""
     
     def generate_json(self, prompt: str, **kwargs) -> Optional[dict]:
@@ -224,11 +243,34 @@ class EmbeddedOllama:
             pass
         return None
     
+    def purge(self) -> bool:
+        """Unload the model from memory, freeing the GPU."""
+        if not self._started or not self._model_loaded:
+            return True
+        try:
+            resp = requests.post(
+                f"{self.base_url}/api/generate",
+                json={"model": self.model, "prompt": "", "keep_alive": "0"},
+                timeout=10,
+            )
+            if resp.status_code == 200:
+                self._model_loaded = False
+                return True
+            return False
+        except Exception:
+            return False
+
     def stop(self):
+        self.purge()
         if self.process:
             self.process.terminate()
-            self.process.wait(timeout=5)
+            try:
+                self.process.wait(timeout=5)
+            except Exception:
+                pass
             self._started = False
+            self._model_loaded = False
+            self._available = False
 
 # =============================================================================
 # CONTENT CACHE (SQLite)
@@ -2535,7 +2577,10 @@ class Game:
         self.dungeon_generator = DungeonGenerator(self.config)
         
         # Initialize Ollama
-        self.ollama = EmbeddedOllama(self.config['llm']['model'])
+        self.ollama = EmbeddedOllama(
+            self.config['llm']['model'],
+            keep_alive=self.config['llm'].get('keep_alive', '2h'),
+        )
         if not self.ollama.start():
             self.add_message("Warning: Could not start Ollama. Using fallback content.")
         elif self.config['llm'].get('auto_pull_model', True):

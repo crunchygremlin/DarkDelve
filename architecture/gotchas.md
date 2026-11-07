@@ -428,11 +428,11 @@ The default tileset `dejavu10x10_gs_tc.png` does not have proper glyphs for cert
 
 ### Affected Code
 - `config/game.yaml`: Updated to use `proper_ascii_tileset.png`
-- `generate_proper_tileset.py`: Custom tileset generation script
+- `tools/generate_proper_tileset.py` (moved from the project root): Custom tileset generation script
 - `test_player_visibility.py`: Player visibility testing script
 
 ### Changes Made
-1. Created `generate_proper_tileset.py` to generate a proper ASCII tileset
+1. Created `generate_proper_tileset.py` (now at `tools/`) to generate a proper ASCII tileset
 2. Updated `config/game.yaml` to use `proper_ascii_tileset.png` instead of `dejavu10x10_gs_tc.png`
 3. Created `test_player_visibility.py` to verify the fix works correctly with proper player positioning
 4. Created `test_tileset_directly.py` to analyze tileset content directly

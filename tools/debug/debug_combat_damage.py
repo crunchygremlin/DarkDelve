@@ -7,7 +7,7 @@ Tests: player creation, weapon equip, monster spawn, attack resolution, damage a
 import sys
 import os
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from darkdelve import (
     Game, Entity, CombatResolver, CombatEvent, HitResult, COLORS,

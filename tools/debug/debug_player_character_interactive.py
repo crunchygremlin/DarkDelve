@@ -6,7 +6,7 @@ Shows you the character data and rendered output, then asks for confirmation.
 
 import sys
 import os
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import tcod
 import numpy as np

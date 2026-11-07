@@ -57,10 +57,17 @@ import unittest
 import sys
 import os
 import time
+import random
+
+import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from darkdelve import Game, COLORS
+
+
+# Fixed seed so every test starts from the same dungeon and monster layout.
+PLAYTEST_SEED = 20260605
 
 
 class ManualPlaytest:
@@ -203,15 +210,25 @@ class TestManualPlaytestMonsterMovement(unittest.TestCase):
             print(f"  {m['char']} {m['name']} at {m['position']}, dist={m['distance']}")
 
     def setUp(self):
-        """Heal/revive the player before each test to prevent cascading death issues."""
+        """Reset to the same fresh dungeon before every test.
+
+        Seeding and regenerating the level makes the tests independent of
+        execution order without starting a second Ollama process.
+        """
+        self._random_state = random.getstate()
+        self._np_random_state = np.random.get_state()
+        random.seed(PLAYTEST_SEED)
+        np.random.seed(PLAYTEST_SEED)
+
         g = self.__class__.pt.game
-        if g.player is None or not g.player.is_alive:
-            # Player was killed or removed; reinitialize the game entirely
-            # This also resets monster positions to a fresh dungeon state
-            g.initialize()
-        else:
-            # Player is alive; heal to full
-            g.player.hp = g.player.max_hp
+        g.new_game()
+        g.player.hp = g.player.max_hp
+        self.__class__.pt.turn_count = 0
+
+    def tearDown(self):
+        """Restore the global RNG state so this test does not affect others."""
+        random.setstate(self._random_state)
+        np.random.set_state(self._np_random_state)
 
     def test_01_player_can_move(self):
         """Verify the player can move with WASD keys."""

@@ -11,7 +11,7 @@ import numpy as np
 from unittest.mock import patch
 
 # Add the project root to the path so we can import darkdelve
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from darkdelve import UI
 
@@ -23,7 +23,7 @@ def create_debug_ui():
         'display': {
             'screen_width': 80,
             'screen_height': 24,
-            'tileset': 'new_tileset.png'
+            'tileset': 'proper_ascii_tileset.png'
         },
         'dungeon': {
             'width': 80,

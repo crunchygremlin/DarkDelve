@@ -19,7 +19,7 @@ class TestTileRendering(unittest.TestCase):
             'display': {
                 'screen_width': 80,
                 'screen_height': 24,
-                'tileset': 'new_tileset.png'
+                'tileset': 'proper_ascii_tileset.png'
             },
             'dungeon': {
                 'width': 80,

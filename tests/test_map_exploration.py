@@ -126,6 +126,10 @@ def test_player_stays_on_walkable_tiles():
     
     # Get current position
     x, y = game.player.x, game.player.y
+    occupied = {
+        (e.x, e.y) for e in game.entities
+        if e is not game.player and getattr(e, "blocks", False)
+    }
     
     # Try to move in all directions
     for dx, dy in [(0, -1), (1, 0), (0, 1), (-1, 0)]:
@@ -134,8 +138,8 @@ def test_player_stays_on_walkable_tiles():
         # Check if target is within bounds
         if 0 <= new_x < game.dungeon_map.shape[0] and 0 <= new_y < game.dungeon_map.shape[1]:
             is_wall = game.dungeon_map[new_x, new_y]
-            if not is_wall:
-                # Should be able to move to floor
+            if not is_wall and (new_x, new_y) not in occupied:
+                # A free floor tile must be walkable.
                 can_move = game.player.move_to(new_x, new_y, game.dungeon_map, game.entities)
                 assert can_move, f"Should be able to move to ({new_x}, {new_y})"
 

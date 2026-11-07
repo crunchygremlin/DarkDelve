@@ -6,7 +6,7 @@ Shows detailed information about what character is being rendered and why.
 
 import sys
 import os
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import tcod
 import numpy as np
