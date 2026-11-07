@@ -59,7 +59,7 @@ class CombatDamageLog:
         """
         # Map HitResult to event_type string
         # Deferred import to avoid circular dependencies
-        from darkdelve import HitResult
+        from src.domain.value_objects.core_types import HitResult
         
         if event.result == HitResult.CRITICAL:
             event_type = "critical"

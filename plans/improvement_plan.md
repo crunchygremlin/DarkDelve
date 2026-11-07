@@ -1,6 +1,6 @@
 # DarkDelve Improvement Plan
 
-**Status:** In progress — Workstreams 1, 3, and 5 complete
+**Status:** In progress — Workstreams 1–5 complete; W4 Phase A complete
 **Date:** 2026-11-07
 **Baseline commit:** `23bffc7` (branch `master`)
 **Scope selected:** test/CI trust, docs refresh, repo hygiene, architecture, playtest agent
@@ -257,6 +257,11 @@ Tasks:
 5. Refresh `playtest/README.md` to mention `playtest/smart_playtest.py` and its
    `--turns` / headless mode once the agent work lands.
 
+**Status:** complete. README and both guides now describe d10/DV, cite
+`COMBAT_CONFIG`, and label the monolith-vs-modular formula drift. Line-number
+references in the edited docs are replaced with symbols. The acceptance grep
+returns nothing.
+
 Acceptance: `grep -rn "d20\|Armor Class\|Base AC\|power//2" README.md docs/` returns nothing;
 every referenced symbol exists.
 
@@ -333,15 +338,26 @@ a facade that re-exports the moved names, so imports and save files keep working
   must pick one canonical model (likely the monolith's, which is richer) and adapt the
   services, or explicitly keep two models with mappers. Do not pretend the existing stubs
   are drop-in replacements.
-- **Import direction.** Add `tests/test_architecture_boundaries.py` asserting no module
-  under `src/` imports `darkdelve`. Today that holds (25 imports go one way); keep it that
-  way.
+- **Import direction.** Add `tests/test_architecture_boundaries.py` asserting no new
+  module under `src/` imports `darkdelve`. It allowlists the three pre-existing Phase B/C
+  cycles (`floor1_spawner.py`, `map_builder.py`, `mcp_integration.py`); new imports fail
+  the test. `combat_damage_log.py` was moved onto `core_types.py`.
 - **One phase per commit/PR**, full suite green, no behaviour diffs in snapshots.
+
+**Status:** Phase A complete. `HitResult`, `ItemType`, `EquipmentSlot`, `MobTier`,
+`SkillType`, `CombatEvent`, and `CombatLog` moved to
+`src/domain/value_objects/core_types.py`; `darkdelve.py` imports and re-exports
+them. Seeded level/combat snapshots and an architecture-boundary test were added.
+`darkdelve.py` dropped from 4,380 to 4,260 lines. Three pre-existing
+`src/ -> darkdelve` imports remain explicitly allowlisted for Phases B/C:
+`floor1_spawner.py`, `map_builder.py`, and `mcp_integration.py`; the
+`combat_damage_log.py` import was moved to the new module.
 
 ### Target
 
 `darkdelve.py` under 1,500 lines after Phases A–D; under 800 after Phase F, with `Game`
-reduced to orchestration.
+reduced to orchestration. Phase A is the first step: 4,260 lines remain, with the
+large `Game`, `Entity`, and generation systems still in place.
 
 ---
 
@@ -391,6 +407,12 @@ a/d for 20+ turns). The agent now commits to a retreat direction for up to four
 turns and avoids immediate reversal. A second soak removed the long oscillations,
 reduced depth-2 deaths from five to three, and reached depth 6.
 
+A 30-seed soak (20260601–20260630) confirmed the fix: 22 deaths with real causes,
+8 max-turn survivors, no crashes, and no invalid actions. Depths were 9 at depth
+2, 8 at depth 3, 9 at depth 4, 2 at depth 5, and 2 at depth 6; the longest A→B→A
+streak was 1. The remaining depth-2 cluster is a balance question for the next
+plan, not a harness bug.
+
 ---
 
 ## 8. Sequencing and rough effort
@@ -431,5 +453,5 @@ suite is green, otherwise refactor regressions are indistinguishable from the ex
 
 ## 10. Open questions
 
-None outstanding. D1 and D3 are decided; W1, W3, and W5 are complete. Remaining work is
-W2 docs and W4 architecture.
+None outstanding. D1 and D3 are decided; W1–W3 and W5 are complete, and W4 Phase A is
+complete. Remaining work is W4 Phases B–F, then a data-driven floor-2 balance plan.
