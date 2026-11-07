@@ -377,11 +377,12 @@ For those who want to dive into the code:
 | System | Key File(s) | Key Classes |
 |--------|------------|-------------|
 | Game Loop | `darkdelve.py` | `Game.main_loop()` |
-| Energy System | `darkdelve.py` | `EnergySystem` |
+| Energy System | `src/domain/services/energy_system.py` | `EnergySystem` |
 | Entities | `src/domain/entities/core_entities.py` | `Entity`, `Inventory`, `Item`, `MobTemplate`, `MobRoster`, `LevelTheme` |
 | Movement | `src/domain/entities/core_entities.py` | `Entity.move_to()`, `Entity.move_towards()` |
-| FOV | `darkdelve.py` | `FOVSystem` |
-| Combat | `darkdelve.py` | `CombatResolver` |
+| Pathfinding | `src/domain/services/navigation.py` | `find_path()`, `tunnel_between()` |
+| FOV | `src/domain/services/fov_system.py` | `FOVSystem` |
+| Combat | `src/domain/services/combat_resolver.py` | `CombatResolver` |
 | Agent System | `src/domain/agents/` | `Agent`, `RandomAgent`, `AgentTurnProcessor` |
 | Agent State | `src/domain/agents/state.py` | `AgentGameState`, `EntityState` |
 | Agent Actions | `src/domain/agents/actions.py` | `AgentAction`, `ActionType` |
@@ -390,4 +391,4 @@ For those who want to dive into the code:
 
 ---
 
-*Combat references verified on 2026-11-07 against commit `c1255a0`; the entity file map includes the Phase C extraction.*
+*Combat references verified on 2026-11-07; the file map includes the Phase C entity and Phase D system extractions.*

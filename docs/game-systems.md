@@ -9,17 +9,17 @@ Quick reference for all major game systems. Update this when systems change.
 | System | Location | Key Class/Function | Purpose |
 |--------|----------|-------------------|---------|
 | Game Loop | `darkdelve.py` | `Game.main_loop()` | Drives the entire game; processes player + monster turns |
-| Energy/Turn Scheduler | `darkdelve.py` | `EnergySystem` | Determines who acts and when |
-| Entity System | `darkdelve.py` | `Entity` | Base class for all game objects (player, mobs, items) |
+| Energy/Turn Scheduler | `src/domain/services/energy_system.py` | `EnergySystem` | Determines who acts and when |
+| Entity System | `src/domain/entities/core_entities.py` | `Entity` | Base class for all game objects (player, mobs, items) |
 | Map/Dungeon | `darkdelve.py` | `dungeon_map` (np.ndarray) | 2D grid; `True`=wall, `False`=floor |
-| FOV | `darkdelve.py` | `FOVSystem` | Computes visible tiles from player position |
+| FOV | `src/domain/services/fov_system.py` | `FOVSystem` | Computes visible tiles from player position |
 | Content Generation | `darkdelve.py` | `ContentGenerator` | LLM-powered theme/monster/item generation |
 
 ## Combat
 
 | Component | Location | Purpose |
 |-----------|----------|---------|
-| Combat Resolver | `darkdelve.py` | `CombatResolver.resolve_attack()` | Monolith attack path |
+| Combat Resolver | `src/domain/services/combat_resolver.py` | `CombatResolver.resolve_attack()` | Monolith attack path |
 | Combat Config | `src/domain/value_objects/combat_config.py` | `COMBAT_CONFIG` | Single source of combat constants |
 | Combat Event | `src/domain/value_objects/core_types.py` | `CombatEvent` | Result object for attacks (re-exported by `darkdelve.py`) |
 | Hit Results | `src/domain/value_objects/core_types.py` | `HitResult` enum | HIT, MISS, CRITICAL, CRITICAL_FAIL |
@@ -55,10 +55,12 @@ truth.
 
 | Function | Location | Behavior |
 |----------|----------|----------|
-| `Entity.move_to()` | `darkdelve.py` | Absolute position move with collision check |
-| `Entity.move()` | `darkdelve.py` | Delta move (legacy) |
-| `Entity.move_towards()` | `darkdelve.py` | One step toward target (Chebyshev) |
+| `Entity.move_to()` | `src/domain/entities/core_entities.py` | Absolute position move with collision check |
+| `Entity.move()` | `src/domain/entities/core_entities.py` | Delta move (legacy) |
+| `Entity.move_towards()` | `src/domain/entities/core_entities.py` | One step toward target (Chebyshev) |
 | `Entity.can_move_to()` | collision check | Bounds + wall + blocker check |
+| `find_path()` | `src/domain/services/navigation.py` | A* path around walls and blocking entities |
+| `tunnel_between()` | `src/domain/services/navigation.py` | Carves an L-shaped corridor between rooms |
 
 ## Agent AI System
 
@@ -189,4 +191,4 @@ Distance: Chebyshev (max of abs dx, abs dy) for movement
 
 ---
 
-*Combat and architecture references verified on 2026-11-07 against commit `abfb048`.*
+*Combat and architecture references verified on 2026-11-07; W4 Phase D moved the runtime systems to `src/domain/services/`.*

@@ -12,7 +12,7 @@ The DarkDelve Map System is a comprehensive roguelike dungeon generation and ren
 
 **Key Methods:**
 - `generate_level(depth, branch, theme)` - Main entry point for level creation
-- `tunnel_between(start, end)` - Creates connecting passages between rooms
+- `tunnel_between(start, end)` - Creates connecting passages between rooms (`src/domain/services/navigation.py`)
 
 **Data Structures:**
 - `dungeon_map: np.ndarray` - Boolean array where `True` = wall, `False` = floor
@@ -26,7 +26,7 @@ The DarkDelve Map System is a comprehensive roguelike dungeon generation and ren
 
 **IMPORTANT:** Map starts as all walls (ones), rooms/corridors are carved as floors (zeros)
 
-### 2. Field of View System (`darkdelve.py:FOVSystem`)
+### 2. Field of View System (`src/domain/services/fov_system.py:FOVSystem`)
 
 **Purpose:** Computes visible tiles from a given position using raycasting.
 
@@ -50,7 +50,7 @@ The DarkDelve Map System is a comprehensive roguelike dungeon generation and ren
 - Clamps to map bounds
 - Applies offset for screen coordinates
 
-### 4. Entity Movement (`darkdelve.py:Entity`)
+### 4. Entity Movement (`src/domain/entities/core_entities.py:Entity`)
 
 **Purpose:** Handles entity movement and collision detection.
 
@@ -64,7 +64,7 @@ The DarkDelve Map System is a comprehensive roguelike dungeon generation and ren
 - Checks entity positions for blocking entities
 - Returns `True` if movement successful, `False` otherwise
 
-### 5. Pathfinding (`darkdelve.py:find_path`)
+### 5. Pathfinding (`src/domain/services/navigation.py:find_path`)
 
 **Purpose:** A* pathfinding for AI movement.
 
@@ -121,7 +121,7 @@ Entities have:
 - `FOVSystem` provides visibility data to perception service
 
 ### With Combat System
-- `CombatResolver` handles attack resolution
+- `CombatResolver` handles attack resolution (`src/domain/services/combat_resolver.py`)
 - `CombatLog` tracks combat events
 
 ### With Inventory System

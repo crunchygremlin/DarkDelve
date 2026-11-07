@@ -43,6 +43,10 @@ from src.domain.value_objects.core_types import (
 from src.domain.entities.core_entities import (
     Entity, Inventory, Item, LevelTheme, MobRoster, MobTemplate,
 )
+from src.domain.services.combat_resolver import CombatResolver
+from src.domain.services.energy_system import EnergySystem
+from src.domain.services.fov_system import FOVSystem
+from src.domain.services.navigation import find_path, heuristic, tunnel_between
 from src.shared.utils.dice import parse_dice
 from src.domain.value_objects.damage_caps import clamp_monster_damage, clamp_player_damage
 
@@ -102,9 +106,6 @@ CONFIG = load_config()
 
 def clamp(value: int, min_val: int, max_val: int) -> int:
     return max(min_val, min(value, max_val))
-
-def heuristic(a: Tuple[int, int], b: Tuple[int, int]) -> int:
-    return abs(a[0] - b[0]) + abs(a[1] - b[1])
 
 # =============================================================================
 # EMBEDDED OLLAMA MANAGEMENT
@@ -381,134 +382,8 @@ def get_symbol(symbol_type: str) -> dict:
 # =============================================================================
 
 # =============================================================================
-# COMBAT SYSTEM
-# =============================================================================
-
-class CombatResolver:
-    @staticmethod
-    def resolve_attack(attacker, defender, weapon_dice="1d6", max_range=1) -> CombatEvent:
-        # Range guard: melee attacks only work at adjacent distance
-        distance = abs(attacker.x - defender.x) + abs(attacker.y - defender.y)
-        if distance > max_range:
-            return CombatEvent(turn=0, attacker_name=attacker.name, defender_name=defender.name,
-                             to_hit_bonus=attacker.to_hit_bonus,
-                             target_ac=defender.defense_value, target_dv=defender.defense_value,
-                             d20_roll=0, d10_roll=0,
-                             total_roll=0,
-                             result=HitResult.MISS, damage=0, out_of_range=True)
-
-        d10 = random.randint(1, COMBAT_CONFIG.DIE_SIDES)
-        # Defensive reflex (mirrors existing resolve_attack @ darkdelve.py:992)
-        stats = getattr(attacker, 'stats', None)
-        if stats is None:
-            reflex_atk = 0
-        elif hasattr(stats, 'get_modifier'):
-            reflex_atk = stats.get_modifier('dexterity')
-        else:
-            reflex_atk = (stats.get('dex', 10) - 10) // 2
-        base = attacker.power // 2
-        atk_total = d10 + reflex_atk + base + attacker.to_hit_bonus
-        dv = defender.defense_value
-        if d10 == COMBAT_CONFIG.DIE_SIDES:
-            result = HitResult.CRITICAL
-        elif d10 == 1:
-            result = HitResult.CRITICAL_FAIL
-        elif atk_total >= dv:
-            result = HitResult.HIT
-        else:
-            result = HitResult.MISS
-        damage = 0
-        if result in (HitResult.HIT, HitResult.CRITICAL):
-            num, size, mod = parse_dice(weapon_dice)
-            damage = sum(random.randint(1, size) for _ in range(num)) + mod + (attacker.power // 2) + attacker.damage_bonus
-            if result == HitResult.CRITICAL:
-                damage *= 2
-            av = defender.armor_value
-            if result == HitResult.CRITICAL and COMBAT_CONFIG.CRIT_IGNORES_AV:
-                av = 0
-            damage = max(COMBAT_CONFIG.MIN_DMG, damage - av)
-            if hasattr(defender, 'max_hp') and defender.max_hp > 0:
-                defender_is_player = getattr(defender, 'inventory', None) is not None and hasattr(defender, 'xp')
-                attacker_is_player = getattr(attacker, 'inventory', None) is not None and hasattr(attacker, 'xp')
-                if defender_is_player:
-                    damage = clamp_monster_damage(damage, defender.max_hp)
-                elif attacker_is_player:
-                    damage = clamp_player_damage(damage, defender.max_hp)
-        return CombatEvent(turn=0, attacker_name=attacker.name, defender_name=defender.name,
-                         to_hit_bonus=attacker.to_hit_bonus,
-                         target_ac=dv, target_dv=dv,
-                         d20_roll=d10, d10_roll=d10,
-                         total_roll=atk_total, result=result, damage=damage)
-
-# =============================================================================
-# ENERGY-BASED TURN SYSTEM
-# =============================================================================
-
-class EnergySystem:
-    def __init__(self):
-        self.entities: List[Dict] = []  # {entity, energy, speed}
-        self.turn_count = 0
-    
-    def add_entity(self, entity: Entity, speed: int = None, initial_energy: int = 0):
-        if speed is None:
-            speed = entity.speed
-        self.entities.append({"entity": entity, "energy": initial_energy, "speed": speed})
-    
-    def remove_entity(self, entity: Entity):
-        self.entities = [e for e in self.entities if e["entity"] is not entity]
-    
-    def next_actor(self, skip_entity=None) -> Optional[Entity]:
-        actors = [e for e in self.entities if e["energy"] >= 100 and e["entity"].is_alive and e["entity"] is not skip_entity]
-        if not actors:
-            return None
-        # Pick the fastest actor among those eligible.
-        # Speed determines turn order: faster actors always go first.
-        # When speeds are equal, pick randomly to ensure fairness.
-        # Energy is only an eligibility threshold (>= 100 to act).
-        # This creates natural speed-based turn frequency:
-        # - Player (speed=100) acts every frame (gains 100, spends 100)
-        # - Minion (speed=50) acts every 2 frames (gains 50/frame, needs 100)
-        max_speed = max(e["speed"] for e in actors)
-        top_actors = [e for e in actors if e["speed"] == max_speed]
-        actor = random.choice(top_actors)
-        actor["energy"] -= 100
-        return actor["entity"]
-
-    def tick_energy(self) -> None:
-        """Increment energy for all entities once per game tick.
-
-        Energy accumulates without cap. Faster actors build up energy
-        faster and get more turns. When an actor is picked, 100 energy
-        is deducted. This naturally creates speed-based turn frequency:
-        - Player (speed=100): gains 100/frame, acts every frame
-        - Minion (speed=50): gains 50/frame, acts every 2 frames
-        """
-        for e in self.entities:
-            e["energy"] += e["speed"]
-    
-    def get_player_turn_fraction(self, player: Entity) -> float:
-        for e in self.entities:
-            if e["entity"] is player:
-                return e["energy"] / 100.0
-        return 0.0
-
-# =============================================================================
 # DUNGEON GENERATION
 # =============================================================================
-
-def tunnel_between(start: Tuple[int, int], end: Tuple[int, int]):
-    x1, y1 = start
-    x2, y2 = end
-    if random.random() < 0.5:
-        for x in range(min(x1, x2), max(x1, x2) + 1):
-            yield x, y1
-        for y in range(min(y1, y2), max(y1, y2) + 1):
-            yield x2, y
-    else:
-        for y in range(min(y1, y2), max(y1, y2) + 1):
-            yield x1, y
-        for x in range(min(x1, x2), max(x1, x2) + 1):
-            yield x, y2
 
 class DungeonGenerator:
     def __init__(self, config: dict):
@@ -567,90 +442,6 @@ class DungeonGenerator:
             stair_up = (rooms[0][4], rooms[0][5])
         
         return dungeon_map, entities, player_start, stair_down, stair_up, rooms
-        
-        # =============================================================================
-# PATHFINDING
-# =============================================================================
-
-def find_path(start: Tuple[int, int], goal: Tuple[int, int], dungeon_map: np.ndarray, entities: List[Entity]) -> List[Tuple[int, int]]:
-    from heapq import heappush, heappop
-    
-    blocked = set()
-    for e in entities:
-        if e.blocks and e.is_alive:
-            blocked.add((e.x, e.y))
-    
-    open_set = [(0, start)]
-    came_from = {}
-    g_score = {start: 0}
-    f_score = {start: heuristic(start, goal)}
-    
-    while open_set:
-        current = heappop(open_set)[1]
-        
-        if current == goal:
-            path = [current]
-            while current in came_from:
-                current = came_from[current]
-                path.append(current)
-            return list(reversed(path))
-        
-        for dx, dy in [(0, 1), (1, 0), (0, -1), (-1, 0), (1, 1), (-1, -1), (1, -1), (-1, 1)]:
-            neighbor = (current[0] + dx, current[1] + dy)
-            
-            if not (0 <= neighbor[0] < dungeon_map.shape[0] and 0 <= neighbor[1] < dungeon_map.shape[1]):
-                continue
-            if dungeon_map[neighbor[0], neighbor[1]]:  # Wall = blocked, skip
-                continue
-            if neighbor in blocked and neighbor != goal:
-                continue
-            
-            tentative_g = g_score[current] + (1.414 if abs(dx) + abs(dy) == 2 else 1)
-            
-            if neighbor not in g_score or tentative_g < g_score[neighbor]:
-                came_from[neighbor] = current
-                g_score[neighbor] = tentative_g
-                f = tentative_g + heuristic(neighbor, goal)
-                f_score[neighbor] = f
-                heappush(open_set, (f, neighbor))
-    
-    return [start]
-
-# =============================================================================
-# FOV SYSTEM
-# =============================================================================
-
-class FOVSystem:
-    def __init__(self, radius: int = 8):
-        self.radius = radius
-        self.explored = None
-    
-    def compute(self, dungeon_map: np.ndarray, player_x: int, player_y: int) -> np.ndarray:
-        # Initialize our explored fog-of-war tracking array if it doesn't exist
-        if self.explored is None or self.explored.shape != dungeon_map.shape:
-            self.explored = np.zeros(dungeon_map.shape, dtype=bool)
-        
-        # DarkDelve dungeon maps are indexed as dungeon_map[x, y].
-        # True means blocked/wall, False means walkable/floor. tcod expects
-        # transparency arrays in the same [x, y] order, so invert the map directly.
-        transparency_array = ~dungeon_map
-        
-        # dungeon_map.shape is (num_x, num_y) — first index is x, second is y.
-        num_x, num_y = dungeon_map.shape
-        safe_x = max(0, min(int(player_x), num_x - 1))
-        safe_y = max(0, min(int(player_y), num_y - 1))
-        
-        # tcod's pov argument is (row, column) = (x, y) for our array layout.
-        fov = tcod.map.compute_fov(
-            transparency=transparency_array,
-            pov=(safe_x, safe_y),
-            radius=self.radius,
-            algorithm=tcod.constants.FOV_BASIC
-        )
-        
-        self.explored |= fov
-        return fov
-
 
 # =============================================================================
 # CONTENT GENERATION (LLM)
