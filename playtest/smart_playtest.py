@@ -40,7 +40,8 @@ DEFAULT_SEED = 20260605
 class SmartExplorationAgent(PlayerAgent):
     """Priority policy: survive -> fight -> loot -> descend -> explore."""
 
-    def __init__(self, game=None, safe_action: str = "e", max_depth: int | None = None):
+    def __init__(self, game=None, safe_action: str = "e", max_depth: int | None = None,
+                 seed: int = DEFAULT_SEED):
         super().__init__()
         self.game = game
         self.safe_action = safe_action
@@ -48,7 +49,10 @@ class SmartExplorationAgent(PlayerAgent):
         self.history = []
         self.turn_count = 0
         self.last_pos = None
+        self.last_action = None
         self.stuck_count = 0
+        self.retreat_direction = None
+        self.retreat_turns = 0
         self.explored_positions: set[tuple[int, int]] = set()
         self.level_key = None
         self.level_start_turn = 0
@@ -57,7 +61,7 @@ class SmartExplorationAgent(PlayerAgent):
         self.action_counts: Counter[str] = Counter()
         self.notes: list[str] = []
         self._failed_uses: set[str] = set()
-        self._rng = random.Random(DEFAULT_SEED)
+        self._rng = random.Random(seed)
 
     # ------------------------------------------------------------------ state
     def _start_level_if_needed(self) -> None:
@@ -68,7 +72,10 @@ class SmartExplorationAgent(PlayerAgent):
         self.level_key = key
         self.explored_positions = {(game.player.x, game.player.y)}
         self.last_pos = (game.player.x, game.player.y)
+        self.last_action = None
         self.stuck_count = 0
+        self.retreat_direction = None
+        self.retreat_turns = 0
         self._failed_uses = set()
         self.level_start_turn = self.turn_count
         self.level_kills = game.state.kills
@@ -187,17 +194,47 @@ class SmartExplorationAgent(PlayerAgent):
         game = self.game
         player = game.player
         enemies = self._adjacent_enemies()
+        if not enemies:
+            self.retreat_direction = None
+            self.retreat_turns = 0
+            return None
+
+        candidates: list[tuple[str, int]] = []
         for action, dx, dy in DIRECTIONS:
             nx, ny = player.x + dx, player.y + dy
             if not self._walkable(nx, ny):
                 continue
-            adjacent_to_enemy = any(
-                abs(entity.x - nx) + abs(entity.y - ny) <= 1
+            distance = min(
+                abs(entity.x - nx) + abs(entity.y - ny)
                 for entity in enemies
             )
-            if not adjacent_to_enemy:
-                return action
-        return None
+            candidates.append((action, distance))
+        if not candidates:
+            self.retreat_direction = None
+            self.retreat_turns = 0
+            return None
+
+        # Commit to one retreat direction for a few turns. Alternating
+        # opposite moves (w/s or a/d) keeps the player in the same danger
+        # pocket and bypasses the normal stuck detector.
+        if self.retreat_direction and self.retreat_turns < 4:
+            for action, distance in candidates:
+                if action == self.retreat_direction and distance >= 2:
+                    self.retreat_turns += 1
+                    return self.retreat_direction
+
+        reverse = {"w": "s", "s": "w", "a": "d", "d": "a"}.get(self.last_action)
+        candidates.sort(key=lambda item: (item[1], item[0] != reverse), reverse=True)
+        action, distance = candidates[0]
+        if distance <= 1:
+            # Every free tile is still adjacent; fighting is better than
+            # spending turns shuffling in place.
+            self.retreat_direction = None
+            self.retreat_turns = 0
+            return None
+        self.retreat_direction = action
+        self.retreat_turns = 1
+        return action
 
     def _stairs_step(self) -> str | None:
         stairs = getattr(self.game, "stair_down_pos", None)
@@ -242,6 +279,7 @@ class SmartExplorationAgent(PlayerAgent):
         )
         self.record_turn(decision)
         self.action_counts[action] += 1
+        self.last_action = action
         return decision
 
     def decide(self, map_text="", stats=None, history=None, instruction_text=None) -> PlayerDecision:
@@ -253,6 +291,9 @@ class SmartExplorationAgent(PlayerAgent):
         player = game.player
         self._start_level_if_needed()
         self.explored_positions.add((player.x, player.y))
+        if player.hp > max(1, int(player.max_hp * 0.3)):
+            self.retreat_direction = None
+            self.retreat_turns = 0
 
         if self.max_depth and game.state.depth >= self.max_depth:
             self.stop_requested = True
@@ -263,6 +304,8 @@ class SmartExplorationAgent(PlayerAgent):
         self._equip_upgrades()
         consumable = self._use_consumable()
         if consumable:
+            self.retreat_direction = None
+            self.retreat_turns = 0
             return self._decision("survive", consumable, self.safe_action, "consumable")
 
         enemies = self._adjacent_enemies()
@@ -276,6 +319,8 @@ class SmartExplorationAgent(PlayerAgent):
             return self._decision(
                 "fight", f"Attacking {target.name} ({target.hp} hp)", action, "combat"
             )
+        self.retreat_direction = None
+        self.retreat_turns = 0
 
         # Loot the tile we are standing on before leaving it.
         for entity in game.entities:
@@ -314,8 +359,10 @@ class SmartExplorationAgent(PlayerAgent):
 def _summary(game, result, seed: int, elapsed: float, agent: SmartExplorationAgent) -> dict:
     player = game.player
     alive = bool(player and player.is_alive)
-    status = "died" if not alive else result.status
-    return {
+    status = result.status
+    if not alive and status in {"exit", "max_turns"}:
+        status = "died"
+    summary = {
         "status": status,
         "seed": seed,
         "run_id": game.state.run_id,
@@ -331,6 +378,9 @@ def _summary(game, result, seed: int, elapsed: float, agent: SmartExplorationAge
         "elapsed_seconds": round(elapsed, 2),
         "action_counts": dict(agent.action_counts),
     }
+    if status in {"crash", "error"}:
+        summary["error_message"] = getattr(result, "error_message", "")
+    return summary
 
 
 def run_smart_playtest(
@@ -358,7 +408,7 @@ def run_smart_playtest(
         game = darkdelve.Game()
         game.initialize()
 
-    agent = SmartExplorationAgent(game=game, max_depth=max_depth)
+    agent = SmartExplorationAgent(game=game, max_depth=max_depth, seed=seed)
     suffix = f"_{label}" if label else ""
     telemetry_path = Path(telemetry_dir) / f"smart_{seed}{suffix}.jsonl"
     config = PlaytestConfig(
@@ -420,4 +470,4 @@ if __name__ == "__main__":
         telemetry_dir=args.telemetry_dir,
         label=args.label,
     )
-    sys.exit(0 if summary["status"] in {"max_turns", "exit", "max_depth"} else 1)
+    sys.exit(0 if summary["status"] in {"max_turns", "exit", "max_depth", "died"} else 1)

@@ -195,11 +195,16 @@ class MCPPlaytester:
     ) -> Dict[str, Any]:
         """Build one telemetry entry for a player turn."""
 
+        player = getattr(self.game, "player", None)
         return {
             "event_type": "turn",
             "timestamp": utc_now(),
             "turn_number": turn_number,
             "stats": frame.stats,
+            "player_position": {
+                "x": getattr(player, "x", None),
+                "y": getattr(player, "y", None),
+            },
             "action": decision.action,
             "macro_goal": decision.macro_goal,
             "reasoning": decision.reasoning,

@@ -183,10 +183,14 @@ Crash or non-zero-exit records use `event_type: "crash"` and include:
 - `stderr_tail`
 - `error_message` when an exception interrupted the loop
 
+A normal player death uses `event_type: "death"` with `status: "died"`. The
+smart runner treats `exit`, `max_turns`, `max_depth`, and `died` as successful
+outcomes (exit code 0); only `crash` and `error` return a non-zero exit code.
+
 In-process runs return a JSON summary with `status`, `turns`, `stderr_tail`,
 `error_message`, `final_frame`, and `telemetry_entries`. Normal successful
-endpoints are `exit` and `max_turns`; `error` means the in-process loop raised an
-exception.
+endpoints are `exit`, `max_turns`, `max_depth`, and `died`; `error` means the
+in-process loop raised an exception.
 
 ## Built-in personas
 
@@ -221,6 +225,8 @@ Each run writes turn telemetry to
 `playtest/telemetry/smart_<seed>_<label>.jsonl` and a one-object summary to
 `playtest/telemetry/smart_summary_<seed>_<label>.json`. The summary contains
 status, depth, turns, kills, HP, nutrition, action counts, and `death_cause`.
+Turn events include `player_position` plus depth, HP, and nutrition in `stats`,
+so a run can be audited without parsing the rendered frame.
 
 Example results from the first night of runs:
 
@@ -232,3 +238,9 @@ Example results from the first night of runs:
 
 For comparison, the previous greedy agent died on depth 2 at turn 71, and the
 leaderboard recorded `Unknown` because death causes were never set.
+
+A 10-seed soak (`20260601`–`20260610`) produced nine deaths with real causes and
+one max-turn run, with no crashes. It exposed a low-HP retreat oscillation; after
+committing to a retreat direction, a second soak removed the long loops, reduced
+depth-2 deaths from five to three, and reached depth 6. Soak telemetry and
+summaries stay under `playtest/telemetry/` (ignored by git).

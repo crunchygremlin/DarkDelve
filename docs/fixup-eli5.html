@@ -175,6 +175,24 @@
 </div>
 <p class="muted">A separate max-depth run stopped alive at depth 3, turn 126, with 21 kills and 29/43 HP. A 3-turn local-LLM smoke test (<code>qwen2.5-coder:7b-instruct</code>) also completed with valid actions and no fallback.</p>
 
+<h2>Morning follow-up: 10-seed soak</h2>
+<p>After the night report, I ran ten seeds end to end. The first soak found no crashes and every death had a real cause, but it exposed a harness bug: at low HP the robot could shuffle back and forth between two tiles for 20+ turns.</p>
+<div class="grid three">
+  <div class="card">
+    <h3>First soak</h3>
+    <p>9 deaths, 1 max-turn run; depth-2 deaths: 5 of 10. Long retreat loops were present.</p>
+  </div>
+  <div class="card">
+    <h3>Fix</h3>
+    <p>The robot now commits to one retreat direction for up to four turns and avoids immediately reversing.</p>
+  </div>
+  <div class="card">
+    <h3>Second soak</h3>
+    <p>8 deaths, 2 max-turn runs; depth-2 deaths: 3 of 10; best depth: 6. Long loops gone, no crashes.</p>
+  </div>
+</div>
+<p>The soak runs are kept in ignored telemetry rather than written into the leaderboard. Both soaks produced valid actions only, and every death reported a cause.</p>
+
 <h2>Bugs and rough edges fixed</h2>
 <div class="grid three">
   <div class="card">
@@ -261,7 +279,7 @@ scripts/check.sh</code></pre>
 </ul>
 
 <div class="footer">
-  <p><strong>Commit trail:</strong> <code>1e22a63</code> made the suite green and cleaned the repo; <code>26cf493</code> added the deterministic agent, death-cause telemetry, and the 200-turn smoke test.</p>
+  <p><strong>Commit trail:</strong> <code>1e22a63</code> made the suite green and cleaned the repo; <code>26cf493</code> added the deterministic agent, death-cause telemetry, and the 200-turn smoke test. The morning follow-up with the 10-seed soak and retreat fix is in the latest commit.</p>
   <p>Report generated on 2026-11-07. Sleep well — the robot kept playing.</p>
 </div>
 

@@ -385,6 +385,12 @@ and every run reports a cause of death. No balance numbers change in this workst
 `Killed by Goblin Overlord`, `Killed by Stone Troll`, and `Killed by Dragon Wyrm`; the
 200-turn smoke test passes; a 3-turn local-LLM smoke run also completed.
 
+A 10-seed soak (20260601–20260610) produced nine deaths with real causes and one
+max-turn run, with no crashes. It also exposed low-HP retreat oscillation (w/s or
+a/d for 20+ turns). The agent now commits to a retreat direction for up to four
+turns and avoids immediate reversal. A second soak removed the long oscillations,
+reduced depth-2 deaths from five to three, and reached depth 6.
+
 ---
 
 ## 8. Sequencing and rough effort
