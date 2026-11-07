@@ -77,6 +77,9 @@ class InstructionBus:
     path: Path = DEFAULT_INSTRUCTION_PATH
     default_target: str = "all"
 
+    def __post_init__(self) -> None:
+        self.path = Path(self.path)
+
     def load(self) -> PlaytestInstructions:
         """Load the current instruction payload from disk."""
 

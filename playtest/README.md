@@ -195,3 +195,40 @@ exception.
   cases while avoiding obviously suicidal actions.
 - `Boundary Pushing Explorer`: probes map edges, unusual items, stairs, inventory
   interactions, and repeated action patterns that may reveal state bugs.
+
+## Deterministic smart playtest
+
+`playtest/smart_playtest.py` is a no-LLM exploration agent for fast, seeded runs.
+It uses BFS over walkable tiles, fights adjacent enemies, loots its own tile,
+uses healing/food from the inventory, equips upgrades, and descends when the
+stairs are reachable. It resets its explored set when the depth changes.
+
+Run a reproducible 500-turn game with deterministic content fallbacks:
+
+```bash
+python playtest/smart_playtest.py --no-llm --seed 20260605 --turns 500 --label nightly
+```
+
+Useful options:
+
+- `--seed N` — seed Python and NumPy before the game is created.
+- `--turns N` — safety cap on player turns.
+- `--max-depth N` — stop successfully once depth N is reached.
+- `--no-llm` — skip Ollama content generation; fastest and fully repeatable.
+- `--label NAME` — suffix for the telemetry and summary filenames.
+
+Each run writes turn telemetry to
+`playtest/telemetry/smart_<seed>_<label>.jsonl` and a one-object summary to
+`playtest/telemetry/smart_summary_<seed>_<label>.json`. The summary contains
+status, depth, turns, kills, HP, nutrition, action counts, and `death_cause`.
+
+Example results from the first night of runs:
+
+| Seed | Depth | Turns | Kills | Cause |
+|---|---:|---:|---:|---|
+| 20260605 | 3 | 139 | 23 | Killed by Goblin Overlord at depth 3 |
+| 20260606 | 4 | 305 | 24 | Killed by Stone Troll at depth 4 |
+| 20260607 | 4 | 383 | 35 | Killed by Dragon Wyrm at depth 4 |
+
+For comparison, the previous greedy agent died on depth 2 at turn 71, and the
+leaderboard recorded `Unknown` because death causes were never set.

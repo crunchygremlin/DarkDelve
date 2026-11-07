@@ -3645,6 +3645,8 @@ class Game:
             defender.hp -= event.damage
             if defender.hp <= 0:
                 defender.hp = 0
+                if defender is self.player:
+                    self.state.on_death(f"Killed by {attacker.name} at depth {self.state.depth}")
                 self.on_kill(attacker, defender)
     
     def add_combat_message(self, event: CombatEvent, attacker: Entity, defender: Entity, perspective: str):
@@ -3881,7 +3883,11 @@ class Game:
         if self.dm_enabled:
             self.dm_agent.record_run_outcome("died")
         self.add_message("*** YOU DIED ***")
-        self.state.on_death("Unknown")
+        if self.state.death_cause is None:
+            if self.player is not None and self.player.nutrition <= 0:
+                self.state.on_death("Starvation")
+            else:
+                self.state.on_death("Unknown")
         self.highscores.add(self.state)
         self.save_system.delete(self.state.run_id)
         self.render()

@@ -1,6 +1,6 @@
 # DarkDelve Improvement Plan
 
-**Status:** In progress — Workstreams 1 and 3 complete
+**Status:** In progress — Workstreams 1, 3, and 5 complete
 **Date:** 2026-11-07
 **Baseline commit:** `23bffc7` (branch `master`)
 **Scope selected:** test/CI trust, docs refresh, repo hygiene, architecture, playtest agent
@@ -295,11 +295,11 @@ These were tracked; removals used `git rm` (not just `rm`).
 6. **Untrack generated state — done** per D2: `cache/content.db`, `logs/*.json`, and the
    telemetry/debug JSON files were removed from the index with `git rm --cached`; they
    remain on disk and are ignored. `highscores.json` stays tracked.
-7. **Commit the useful untracked work:** `playtest/smart_playtest.py` after W5; either fix or
-   delete `playtest/repro_inventory_use_drop.py`, whose hardcoded L3481–3509 checks are the
-   same stale-line bug as §1.2.
+7. **Commit the useful untracked work — done:** the smart agent and smoke test are
+   committed with W5; the stale `playtest/repro_inventory_use_drop.py` was deleted (the
+   behavioural regression test in `tests/` covers it).
 
-**Status:** items 1–6 complete; item 7 remains until after W5.
+**Status:** items 1–7 complete.
 
 Acceptance: once this change is committed, `git status --porcelain` stays empty through a
 launch/quit (`git check-ignore` confirms runtime outputs are ignored); root-level
@@ -381,6 +381,10 @@ ends, so floor-2 changes can be made on evidence later.
 **Acceptance:** three consecutive seeded runs reach at least depth 2, one reaches depth 3,
 and every run reports a cause of death. No balance numbers change in this workstream.
 
+**Status:** complete. Seeds 20260605/20260606/20260607 died on depths 3/4/4 with causes
+`Killed by Goblin Overlord`, `Killed by Stone Troll`, and `Killed by Dragon Wyrm`; the
+200-turn smoke test passes; a 3-turn local-LLM smoke run also completed.
+
 ---
 
 ## 8. Sequencing and rough effort
@@ -421,5 +425,5 @@ suite is green, otherwise refactor regressions are indistinguishable from the ex
 
 ## 10. Open questions
 
-None outstanding. D1 and D3 are decided; W1 and W3 (items 1–6) are complete. Remaining
-work is W2 docs, W4 architecture, and W5 playtest agent.
+None outstanding. D1 and D3 are decided; W1, W3, and W5 are complete. Remaining work is
+W2 docs and W4 architecture.

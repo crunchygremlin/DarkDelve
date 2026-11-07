@@ -136,9 +136,10 @@ class MCPPlaytester:
             error_message = f"{str(exc)}\n\nTraceback:\n{traceback.format_exc()}"
 
         finally:
-            if status in {"crash", "error"}:
+            if status in {"crash", "error", "died"}:
+                event_type = {"crash": "crash", "error": "error", "died": "death"}[status]
                 crash_entry = self._event_entry(
-                    "crash" if status == "crash" else "error",
+                    event_type,
                     status,
                     None,
                     final_frame,
@@ -160,6 +161,8 @@ class MCPPlaytester:
     def _should_continue(self, turn_number: int) -> bool:
         """Return whether another player turn should be processed."""
 
+        if getattr(self.agent, "stop_requested", False) is True:
+            return False
         if self.config.max_turns is not None and turn_number >= self.config.max_turns:
             return False
         if not getattr(self.game, "running", False):
@@ -170,12 +173,16 @@ class MCPPlaytester:
     def _final_status(self, turn_number: int) -> str:
         """Classify the final run status after the loop exits."""
 
+        if getattr(self.agent, "stop_requested", False) is True:
+            return "max_depth"
         if self.config.max_turns is not None and turn_number >= self.config.max_turns:
             return "max_turns"
         if not getattr(self.game, "running", False):
             player = getattr(self.game, "player", None)
-            if player is None or not getattr(player, "is_alive", False):
+            if player is None:
                 return "crash"
+            if not getattr(player, "is_alive", False):
+                return "died"
             return "exit"
         return "exit"
 
