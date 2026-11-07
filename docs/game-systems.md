@@ -8,37 +8,56 @@ Quick reference for all major game systems. Update this when systems change.
 
 | System | Location | Key Class/Function | Purpose |
 |--------|----------|-------------------|---------|
-| Game Loop | `darkdelve.py:2112` | `Game.main_loop()` | Drives the entire game; processes player + monster turns |
-| Energy/Turn Scheduler | `darkdelve.py:829` | `EnergySystem` | Determines who acts and when |
-| Entity System | `darkdelve.py:637` | `Entity` | Base class for all game objects (player, mobs, items) |
+| Game Loop | `darkdelve.py` | `Game.main_loop()` | Drives the entire game; processes player + monster turns |
+| Energy/Turn Scheduler | `darkdelve.py` | `EnergySystem` | Determines who acts and when |
+| Entity System | `darkdelve.py` | `Entity` | Base class for all game objects (player, mobs, items) |
 | Map/Dungeon | `darkdelve.py` | `dungeon_map` (np.ndarray) | 2D grid; `True`=wall, `False`=floor |
-| FOV | `darkdelve.py:993` | `FOVSystem` | Computes visible tiles from player position |
-| Content Generation | `darkdelve.py:1029` | `ContentGenerator` | LLM-powered theme/monster/item generation |
+| FOV | `darkdelve.py` | `FOVSystem` | Computes visible tiles from player position |
+| Content Generation | `darkdelve.py` | `ContentGenerator` | LLM-powered theme/monster/item generation |
 
 ## Combat
 
 | Component | Location | Purpose |
 |-----------|----------|---------|
-| Combat Resolver | `darkdelve.py:756` | `CombatResolver.resolve_attack()` | d20-based attack resolution |
-| Combat Event | `darkdelve.py` | `CombatEvent` | Result object for attacks |
-| Hit Results | `darkdelve.py` | `HitResult` enum | HIT, MISS, CRITICAL, CRITICAL_FAIL |
-| Combat Log | `darkdelve.py` | `CombatLog` | Records all combat events |
+| Combat Resolver | `darkdelve.py` | `CombatResolver.resolve_attack()` | Monolith attack path |
+| Combat Config | `src/domain/value_objects/combat_config.py` | `COMBAT_CONFIG` | Single source of combat constants |
+| Combat Event | `src/domain/value_objects/core_types.py` | `CombatEvent` | Result object for attacks (re-exported by `darkdelve.py`) |
+| Hit Results | `src/domain/value_objects/core_types.py` | `HitResult` enum | HIT, MISS, CRITICAL, CRITICAL_FAIL |
+| Combat Log | `src/domain/value_objects/core_types.py` | `CombatLog` | Records all combat events |
 
 ### Combat Formula
+
+Two combat paths currently coexist. Do not treat either as the universal
+formula; the monolith and the modular services are the known drift.
+
+```text
+Monolith path (CombatResolver.resolve_attack):
+  attack = d10 + dex modifier + half of raw power + weapon to-hit
+  DV     = BASE_DV + dex modifier + int(defense * DEFENSE_COMPRESSION) + dodge
+  damage = weapon dice + half of raw power + damage bonus - armor value (min 1)
+  natural 10 = critical; natural 1 = critical fail
+
+Modular Fuzion path (src/domain/services/combat_factors.py):
+  attack = d10 + reflex + min(power, POWER_CAP) // POWER_ATTACK_DIVISOR
+           + to-hit + weapon mastery + level
+  DV     = BASE_DV + reflex + int(min(defense, DEFENSE_CAP) * DEFENSE_COMPRESSION)
+           + dodge + skill/level terms
+  damage = weapon dice + half of raw power + damage bonus - armor value (min 1)
 ```
-to_hit = d20 + power//2 + dex_mod + to_hit_bonus
-damage = weapon_dice + power//2 + damage_bonus
-AC = 10 + defense + equipment_bonus
-Range: melee only (distance ≤ 1)
-```
+
+The constants live in `combat_config.py`: `DIE_SIDES=10`, `BASE_DV=6`,
+`DEFENSE_COMPRESSION=0.2`, `POWER_CAP=40`, `DEFENSE_CAP=30`, and
+`POWER_ATTACK_DIVISOR=4`. The monolith path still uses half of raw power and
+does not apply `POWER_CAP`; that is the current drift, not a second source of
+truth.
 
 ## Movement
 
 | Function | Location | Behavior |
 |----------|----------|----------|
-| `Entity.move_to()` | `darkdelve.py:703` | Absolute position move with collision check |
-| `Entity.move()` | `darkdelve.py:713` | Delta move (legacy) |
-| `Entity.move_towards()` | `darkdelve.py:731` | One step toward target (Chebyshev) |
+| `Entity.move_to()` | `darkdelve.py` | Absolute position move with collision check |
+| `Entity.move()` | `darkdelve.py` | Delta move (legacy) |
+| `Entity.move_towards()` | `darkdelve.py` | One step toward target (Chebyshev) |
 | `Entity.can_move_to()` | collision check | Bounds + wall + blocker check |
 
 ## Agent AI System
@@ -46,11 +65,11 @@ Range: melee only (distance ≤ 1)
 | Component | Location | Purpose |
 |-----------|----------|---------|
 | Agent Base | `src/domain/agents/base.py` | `Agent`, `PerceptionResult` |
-| RandomAgent | `src/domain/agents/llm_agent.py:258` | `RandomAgent` — default monster AI |
-| LLMAgent | `src/domain/agents/llm_agent.py:41` | LLM-powered decisions (optional) |
-| CommanderAgent | `src/domain/agents/commander_agent.py:38` | Boss AI with tactical orders |
-| Agent Manager | `src/domain/agents/commander_agent.py:160` | `AgentManager` — tracks all agents |
-| Turn Processor | `src/domain/agents/integration.py:36` | `AgentTurnProcessor` — executes agent actions |
+| RandomAgent | `src/domain/agents/llm_agent.py` | `RandomAgent` — default monster AI |
+| LLMAgent | `src/domain/agents/llm_agent.py` | LLM-powered decisions (optional) |
+| CommanderAgent | `src/domain/agents/commander_agent.py` | Boss AI with tactical orders |
+| Agent Manager | `src/domain/agents/commander_agent.py` | `AgentManager` — tracks all agents |
+| Turn Processor | `src/domain/agents/integration.py` | `AgentTurnProcessor` — executes agent actions |
 | Actions | `src/domain/agents/actions.py` | `AgentAction`, `ActionType`, `ActionResult` |
 | State | `src/domain/agents/state.py` | `AgentGameState`, `EntityState`, `ItemState` |
 
@@ -154,7 +173,7 @@ Distance: Chebyshev (max of abs dx, abs dy) for movement
 | Default speed | 100 | Energy gained per tick |
 | FOV radius | 8 | Player vision range |
 | Melee range | 1 | Attack only at adjacent tiles |
-| Base AC | 10 | Armor class without defense |
+| Base DV | 6 | Defense Value before reflex, defense, and dodge |
 | Max nutrition | 2000 | Full hunger bar |
 | XP to level 1→2 | 100 | Level up threshold |
 
@@ -167,3 +186,7 @@ Distance: Chebyshev (max of abs dx, abs dy) for movement
 - **Player position in perception**: `PerceptionResult` now includes `player_position` so monsters can navigate toward the player even when outside FOV
 - **Alternative step finding**: `_execute_movement()` tries perpendicular directions when blocked by non-enemies
 - **Agent system setup**: Tests now properly initialize `AgentTurnProcessor` and register `RandomAgent` instances
+
+---
+
+*Combat and architecture references verified on 2026-11-07 against commit `abfb048`.*

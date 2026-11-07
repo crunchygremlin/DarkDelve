@@ -193,6 +193,23 @@
 </div>
 <p>The soak runs are kept in ignored telemetry rather than written into the leaderboard. Both soaks produced valid actions only, and every death reported a cause.</p>
 
+<h2>30-seed confirmation and cleanup</h2>
+<div class="grid three">
+  <div class="card">
+    <h3>30 seeds</h3>
+    <p>22 deaths with real causes, 8 max-turn survivors, no crashes, no invalid actions. Best depth: 6; no retreat loop longer than one step back.</p>
+  </div>
+  <div class="card">
+    <h3>Docs fixed</h3>
+    <p>The guides now explain d10 + DV, cite the combat config, and clearly label the monolith/modular formula drift.</p>
+  </div>
+  <div class="card">
+    <h3>Phase A</h3>
+    <p>Seven shared value objects moved into the domain layer and re-exported. Seeded snapshots and an import-boundary test protect the move.</p>
+  </div>
+</div>
+<p>Nine of the 30 runs still ended on depth 2. That is now a balance signal rather than a harness bug, so I left the numbers alone for a separate, data-driven pass.</p>
+
 <h2>Bugs and rough edges fixed</h2>
 <div class="grid three">
   <div class="card">
@@ -279,7 +296,7 @@ scripts/check.sh</code></pre>
 </ul>
 
 <div class="footer">
-  <p><strong>Commit trail:</strong> <code>1e22a63</code> made the suite green and cleaned the repo; <code>26cf493</code> added the deterministic agent, death-cause telemetry, and the 200-turn smoke test. The morning follow-up with the 10-seed soak and retreat fix is in the latest commit.</p>
+  <p><strong>Commit trail:</strong> <code>1e22a63</code> made the suite green and cleaned the repo; <code>26cf493</code> added the deterministic agent, death-cause telemetry, and the 200-turn smoke test. The morning follow-up with the 10-seed soak, retreat fix, 30-seed confirmation, docs pass, and Phase A extraction is in the latest commits.</p>
   <p>Report generated on 2026-11-07. Sleep well — the robot kept playing.</p>
 </div>
 

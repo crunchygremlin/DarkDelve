@@ -66,7 +66,7 @@ python build.py
 - **Cleric**: Healing, turn undead, divine strike
 
 ### Systems
-- **Combat**: d20-based with AC, critical hits, damage dice
+- **Combat**: d10 attack rolls against Defense Value (DV), critical hits, damage dice
 - **Identification**: Potions/scrolls unidentified until used or identified
 - **Hunger**: Nutrition decreases each turn; starvation causes damage
 - **Permadeath**: Death deletes save; high score recorded
@@ -117,3 +117,7 @@ The build script creates a standalone executable with:
 ## License
 
 MIT License - See LICENSE file for details.
+
+---
+
+*Combat and architecture references verified on 2026-11-07 against commit `abfb048`.*

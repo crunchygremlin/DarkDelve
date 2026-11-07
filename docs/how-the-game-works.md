@@ -109,7 +109,7 @@ Everything in the game is an **Entity** — the player, monsters, items, even du
 | `power` | Attack strength; affects damage | All entities |
 | `defense` | Reduces incoming damage | All entities |
 | `speed` | How fast energy regenerates; determines turn frequency | All entities |
-| `armor_class` | Difficulty to hit; = 10 + defense + equipment | Player mainly |
+| `defense_value` | Difficulty to hit; base 6 + dexterity + compressed defense + dodge | Player mainly |
 | `to_hit_bonus` | Added to attack rolls | Player mainly |
 | `intel_tier` | Intelligence level (affects AI complexity) | Monsters |
 | `level` / `xp` | Character progression | Player |
@@ -217,34 +217,44 @@ The FOV array is also used by the agent system to determine what monsters can "s
 
 ### Attack Resolution
 
-Combat uses a D&D-style d20 system:
+Combat uses a d10 against a target's Defense Value (DV). Two paths currently
+coexist: the monolith's `CombatResolver.resolve_attack()` and the modular
+Fuzion path in `src/domain/services/combat_factors.py`. The constants below
+come from `src/domain/value_objects/combat_config.py`.
 
-```
+```text
+Monolith path:
 1. Check range: melee attacks only work at adjacent distance (distance ≤ 1)
-2. Roll d20
-3. Calculate total: d20 + power//2 + dex_mod + to_hit_bonus
-4. Compare against target's armor_class (AC)
+2. Roll d10
+3. Total = d10 + dexterity modifier + half of raw power + weapon to-hit
+4. DV = BASE_DV + dexterity modifier
+       + int(defense * DEFENSE_COMPRESSION) + dodge
 5. Determine result:
-   - Natural 20 → CRITICAL HIT (double damage)
+   - Natural 10 → CRITICAL (double damage)
    - Natural 1 → CRITICAL FAIL (automatic miss)
-   - total ≥ AC → HIT
-   - total < AC → MISS
-6. If HIT: roll weapon dice + power//2 + damage_bonus
-7. If CRITICAL: double the damage
+   - total ≥ DV → HIT
+   - total < DV → MISS
+6. If HIT: weapon dice + half of raw power + damage bonus - armor value
+7. If CRITICAL: double the damage before subtracting armor value
 ```
 
-### Damage Formula
+### Modular Path and Known Drift
 
-```
-damage = roll(weapon_dice) + power//2 + damage_bonus
-critical_damage = damage * 2
+The Fuzion path uses the same d10 and base DV, but caps power and defense and
+divides the capped power by `POWER_ATTACK_DIVISOR`:
+
+```text
+attack = d10 + reflex + min(power, POWER_CAP) // POWER_ATTACK_DIVISOR
+         + to-hit + weapon mastery + level
+DV     = BASE_DV + reflex + int(min(defense, DEFENSE_CAP) * DEFENSE_COMPRESSION)
+         + dodge + skill/level terms
+damage = weapon dice + half of raw power + damage bonus - armor value (min 1)
 ```
 
-### Armor Class
-
-```
-AC = 10 + defense + equipment_bonus
-```
+The monolith path still uses half of raw power and does not apply `POWER_CAP`.
+That is a real split in combat math, not a documentation shortcut. `Entity.defense_value`
+exposes the base DV; `combat_factors.calculate_defense_value()` adds the modular
+skill and level terms on top.
 
 ### Range Guard
 
@@ -377,3 +387,7 @@ For those who want to dive into the code:
 | Agent Actions | `src/domain/agents/actions.py` | `AgentAction`, `ActionType` |
 | Perception | `src/domain/agents/base.py` | `PerceptionResult` |
 | Behavior Trees | `src/domain/services/behavior_script_service.py` | `BehaviorScriptService` |
+
+---
+
+*Combat and architecture references verified on 2026-11-07 against commit `abfb048`.*
