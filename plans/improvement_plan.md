@@ -1,6 +1,6 @@
 # DarkDelve Improvement Plan
 
-**Status:** In progress — Workstreams 1–5 complete; W4 Phase A complete
+**Status:** In progress — Workstreams 1–5 complete; W4 Phases A–B complete
 **Date:** 2026-11-07
 **Baseline commit:** `23bffc7` (branch `master`)
 **Scope selected:** test/CI trust, docs refresh, repo hygiene, architecture, playtest agent
@@ -353,11 +353,18 @@ them. Seeded level/combat snapshots and an architecture-boundary test were added
 `floor1_spawner.py`, `map_builder.py`, and `mcp_integration.py`; the
 `combat_damage_log.py` import was moved to the new module.
 
+Phase B moved `Item`, `MobTemplate`, `MobRoster`, and `LevelTheme` to
+`src/domain/entities/core_entities.py`, again with re-exports from `darkdelve.py`.
+Field order, item glyph/equipment behaviour, and the LLM roster coercion are pinned by
+`tests/test_phase_b_characterization.py`. `darkdelve.py` dropped from 4,260 to 4,069
+lines. The modular `src/domain/entities/item.py` and `mob.py` remain separate models;
+Phase C still has to reconcile them rather than aliasing them.
+
 ### Target
 
 `darkdelve.py` under 1,500 lines after Phases A–D; under 800 after Phase F, with `Game`
-reduced to orchestration. Phase A is the first step: 4,260 lines remain, with the
-large `Game`, `Entity`, and generation systems still in place.
+reduced to orchestration. After Phase B, 4,069 lines remain; `Game`, `Entity`, and the
+generation systems are still in the monolith, which is what Phases C–F address.
 
 ---
 
@@ -453,5 +460,5 @@ suite is green, otherwise refactor regressions are indistinguishable from the ex
 
 ## 10. Open questions
 
-None outstanding. D1 and D3 are decided; W1–W3 and W5 are complete, and W4 Phase A is
-complete. Remaining work is W4 Phases B–F, then a data-driven floor-2 balance plan.
+None outstanding. D1 and D3 are decided; W1–W3 and W5 are complete, and W4 Phases A–B
+are complete. Remaining work is W4 Phases C–F, then a data-driven floor-2 balance plan.

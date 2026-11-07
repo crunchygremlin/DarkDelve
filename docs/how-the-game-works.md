@@ -378,7 +378,7 @@ For those who want to dive into the code:
 |--------|------------|-------------|
 | Game Loop | `darkdelve.py` | `Game.main_loop()` |
 | Energy System | `darkdelve.py` | `EnergySystem` |
-| Entities | `darkdelve.py` | `Entity`, `MobTemplate` |
+| Entities | `darkdelve.py`; `src/domain/entities/core_entities.py` | `Entity`; `Item`, `MobTemplate`, `MobRoster`, `LevelTheme` |
 | Movement | `darkdelve.py` | `Entity.move_to()`, `Entity.move_towards()` |
 | FOV | `darkdelve.py` | `FOVSystem` |
 | Combat | `darkdelve.py` | `CombatResolver` |
@@ -390,4 +390,4 @@ For those who want to dive into the code:
 
 ---
 
-*Combat and architecture references verified on 2026-11-07 against commit `abfb048`.*
+*Combat references verified on 2026-11-07 against commit `c1255a0`; the entity file map includes the Phase B extraction.*

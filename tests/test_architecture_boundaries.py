@@ -5,7 +5,7 @@ from pathlib import Path
 
 
 # These modules still need monolith-only types or lazily construct Game. They are
-# Phase B/C blockers, not an endorsement of new src/ -> darkdelve imports.
+# Phase C blockers, not an endorsement of new src/ -> darkdelve imports.
 KNOWN_CYCLES = {
     "application/services/floor1_spawner.py",
     "domain/services/map_builder.py",
