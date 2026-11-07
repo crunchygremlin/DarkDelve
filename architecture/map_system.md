@@ -6,7 +6,7 @@ The DarkDelve Map System is a comprehensive roguelike dungeon generation and ren
 
 ## System Components
 
-### 1. Dungeon Generation (`darkdelve.py:DungeonGenerator`)
+### 1. Dungeon Generation (`src/application/services/dungeon_generator.py:DungeonGenerator`)
 
 **Purpose:** Generates procedurally-created dungeon levels using room-and-corridor algorithm.
 

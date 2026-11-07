@@ -13,7 +13,7 @@ Quick reference for all major game systems. Update this when systems change.
 | Entity System | `src/domain/entities/core_entities.py` | `Entity` | Base class for all game objects (player, mobs, items) |
 | Map/Dungeon | `darkdelve.py` | `dungeon_map` (np.ndarray) | 2D grid; `True`=wall, `False`=floor |
 | FOV | `src/domain/services/fov_system.py` | `FOVSystem` | Computes visible tiles from player position |
-| Content Generation | `darkdelve.py` | `ContentGenerator` | LLM-powered theme/monster/item generation |
+| Content Generation | `src/application/services/content_generator.py` | `ContentGenerator` | LLM-powered theme/monster/item generation |
 
 ## Combat
 
@@ -128,8 +128,9 @@ AgentGameState → agent.perceive() → PerceptionResult → agent.decide() → 
 
 | Component | Location | Purpose |
 |-----------|----------|---------|
-| Dungeon Generator | `darkdelve.py` | `DungeonGenerator` — procedural rooms + corridors |
+| Dungeon Generator | `src/application/services/dungeon_generator.py` | `DungeonGenerator` — procedural rooms + corridors |
 | Level Design Service | `src/domain/services/level_design_service.py` | Higher-level level theming |
+| Content Cache | `src/infrastructure/content_cache.py` | `ContentCache` — SQLite prompt-hash cache |
 | Content DB | `cache/content.db` | Cached LLM-generated content |
 
 ## Player Systems
@@ -191,4 +192,4 @@ Distance: Chebyshev (max of abs dx, abs dy) for movement
 
 ---
 
-*Combat and architecture references verified on 2026-11-07; W4 Phase D moved the runtime systems to `src/domain/services/`.*
+*Combat and architecture references verified on 2026-11-07; W4 Phases D–E moved the runtime and generation systems into `src/`.*

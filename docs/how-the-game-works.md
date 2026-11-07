@@ -383,6 +383,9 @@ For those who want to dive into the code:
 | Pathfinding | `src/domain/services/navigation.py` | `find_path()`, `tunnel_between()` |
 | FOV | `src/domain/services/fov_system.py` | `FOVSystem` |
 | Combat | `src/domain/services/combat_resolver.py` | `CombatResolver` |
+| Dungeon Generation | `src/application/services/dungeon_generator.py` | `DungeonGenerator` |
+| Content Generation | `src/application/services/content_generator.py` | `ContentGenerator`, `create_default_items()`, `create_depth_default_roster()` |
+| Content Cache | `src/infrastructure/content_cache.py` | `ContentCache` |
 | Agent System | `src/domain/agents/` | `Agent`, `RandomAgent`, `AgentTurnProcessor` |
 | Agent State | `src/domain/agents/state.py` | `AgentGameState`, `EntityState` |
 | Agent Actions | `src/domain/agents/actions.py` | `AgentAction`, `ActionType` |
@@ -391,4 +394,4 @@ For those who want to dive into the code:
 
 ---
 
-*Combat references verified on 2026-11-07; the file map includes the Phase C entity and Phase D system extractions.*
+*Combat references verified on 2026-11-07; the file map includes the Phase C entity and Phase D–E system extractions.*

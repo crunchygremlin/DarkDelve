@@ -1,6 +1,6 @@
 # DarkDelve Improvement Plan
 
-**Status:** In progress — Workstreams 1–5 complete; W4 Phases A–D complete
+**Status:** In progress — Workstreams 1–5 complete; W4 Phases A–E complete
 **Date:** 2026-11-07
 **Baseline commit:** `23bffc7` (branch `master`)
 **Scope selected:** test/CI trust, docs refresh, repo hygiene, architecture, playtest agent
@@ -374,12 +374,19 @@ balance-sensitive half-power combat math, speed priority, FOV explored accumulat
 both corridor carving orders, and blocked/unreachable path handling. The seeded level
 and combat snapshots are unchanged. `darkdelve.py` dropped from 3,693 to 3,484 lines.
 
+Phase E moved `ContentCache` to `src/infrastructure/content_cache.py`, `DungeonGenerator`
+to `src/application/services/dungeon_generator.py`, and `ContentGenerator` plus its
+coercion helpers and deterministic fallback factories to
+`src/application/services/content_generator.py`; `darkdelve.py` re-exports every public
+name. `tests/test_phase_e_characterization.py` pins facade identity, prompt-hash cache
+misses and use counts, cached LLM reads, cache writes, and invalid-cache recovery. The
+seeded dungeon snapshot is unchanged. `darkdelve.py` dropped from 3,484 to 2,993 lines.
+
 ### Target
 
-The original target was under 1,500 lines after Phases A–D. The extraction reached 3,484,
-so that estimate was too optimistic: `Game`, the dungeon/content generators, and
-`ContentCache` still dominate the monolith. The under-800 target remains, with Phases E–F
-carrying the remaining work.
+The original target was under 1,500 lines after Phases A–D. The extraction reached 2,993
+after Phase E, so that estimate was too optimistic. `Game` is now the dominant remaining
+block. The under-800 target remains for Phase F.
 
 ---
 
@@ -475,5 +482,5 @@ suite is green, otherwise refactor regressions are indistinguishable from the ex
 
 ## 10. Open questions
 
-None outstanding. D1 and D3 are decided; W1–W3 and W5 are complete, and W4 Phases A–D
-are complete. Remaining work is W4 Phases E–F, then a data-driven floor-2 balance plan.
+None outstanding. D1 and D3 are decided; W1–W3 and W5 are complete, and W4 Phases A–E
+are complete. Remaining work is W4 Phase F, then a data-driven floor-2 balance plan.
