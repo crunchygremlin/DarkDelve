@@ -64,10 +64,15 @@ stats, never sets a win flag, and the Warden is frozen.
 | Lever | Location | Rule |
 |---|---|---|
 | Theme + mood | `src/domain/value_objects/entity_memory.py` | set once per run by the LLM; mood follows depth (cynical → desperate → hopeful), `hostile`/`freed` are terminal |
-| Clues | `src/domain/agents/dungeon_master_agent.py` → `Game._place_clue_directives` | ≤3 per floor, ≤80 chars, display-only (notes/murals/barks) |
-| Pressure | `Game._generate_standard_level` | `threat_bias` nudges monster bands; capped by `POWER_CAP`/`DEFENSE_CAP` |
+| Clues | `src/domain/agents/dungeon_master_agent.py` → `Game._place_clue_directives` | ≤3 per floor, ≤80 chars, placed and persisted — but **never rendered**: nothing reads `note_text`/`bark_text`/`clue_murals`, and `_shown_murals` is unused |
+| Pressure | `Game._generate_standard_level` | `threat_bias` is computed and passed, but clamped to **no effect**: `band_max` can never exceed `POWER_CAP`, so every bias value yields identical bands |
 | Difficulty feedback | `Game._compute_difficulty_adjustment` | 0.8–1.3 from kill ratio/damage, fed to the evolution prompt as guidance |
 | Endgame | `src/application/services/endgame_service.py` | leave → entity becomes hostile; free → serene; memory persists |
+
+Both levers above are inert as shipped — the pressure number cannot move a band and
+the clues are never displayed — so the DM's only live effects today are the theme
+and mood text. Repairing them is a prerequisite for any economy built on top of
+them (see the design doc's §3 "Verified gaps in the levers").
 
 Currently the DM has a **voice** and a **theme** but no aid budget and no
 strength gate: it cannot spend to help a struggling player, and nothing checks

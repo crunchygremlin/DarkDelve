@@ -65,8 +65,8 @@ progress.
 |---|---|---|
 | Run theme + mood | `set_run_theme`, `update_mood` (`entity_memory.py`) | LLM sets theme/mood once per run; mood is deterministic by depth: cynical < 0.6, desperate ≥ 0.6, hopeful ≥ 0.85; `hostile` forces `insane_hostile`, `freed` forces `serene` |
 | Theme injection | `game.py:393-394`, `build_evolution_prompt:680` | theme/mood go into level prompts and the evolution prompt |
-| Clues | `generate_clue_directives`, `game.py:533-560` | ≤3 per floor, ≤80 chars, notes/murals/barks; **display-only**, persisted to memory |
-| Pressure | `game.py:413` | `threat_bias = 1 + 0.25·(depth/max_depth)·(1.5 if hostile else 1)`; nudges monster HP/power/defense bands |
+| Clues | `generate_clue_directives:591`, `game.py:533-564` | ≤3 per floor, ≤80 chars; notes become a `?` entity with `is_clue`/`note_text`, murals fill `clue_murals`, barks attach to a mob. Persisted and telemetered — but **nothing reads them back** (see below). |
+| Pressure | `game.py:413` → `generate_monster_roster` → `depth_power_band` | `threat_bias = 1 + 0.25·(depth/max_depth)·(1.5 if hostile else 1)` is computed and passed, but it **cannot change anything** (see below). |
 | Band caps | `depth_scaling.py:19-33` | bands clamp at `POWER_CAP=40`, `DEFENSE_CAP=30` |
 | Difficulty number | `_compute_difficulty_adjustment:1832` | 1.3 / 1.1 / 1.0 / 0.8 from kill ratio + damage; feeds the **prompt text** only |
 | Deterministic difficulty service | `dynamic_difficulty_service.py` | 0.5–2.0 spawn/health/damage/DV/AV/attack modifiers from 50% of player stats; floor-1 spawner/generator accept it (default no-change) |
@@ -78,6 +78,34 @@ progress.
 
 So the *voice* and the *theme* are built. The **economy**, the **crystal events**,
 the **per-floor negotiation** and the **"are you strong enough?" question** are not.
+
+### Verified gaps in the levers
+
+Both of the levers a crystal would pay into are inert today. Checked against code,
+not assumed:
+
+- **Pressure is a no-op.** `threat_bias` reaches `depth_power_band` only as
+  `band_max = min(band_max, int(POWER_CAP * max(1.0, bias)))`. Since `band_max` can
+  never exceed `POWER_CAP`, multiplying the cap by anything ≥ 1.0 leaves the clamp
+  unchanged. Measured at depths 1/2/5/10/20/26 with bias 1.0, 1.1, 1.375, 1.5 and
+  2.5: **identical bands in every case** (e.g. depth 10 is always `P(33, 40) D(16, 22)`).
+  `generate_monster_roster`'s prompt never mentions the bias either, and its cache
+  key `monsters_{theme}_{depth}` ignores it. `hostile` therefore changes nothing
+  about monster strength.
+- **Clues are write-only.** `_spawn_clue` creates the entities and attributes, but no
+  code path reads `note_text`, `bark_text` or `clue_murals`; `_shown_murals` is
+  initialised at `game.py:120` and never consumed. The display loop described in
+  `plans/entity_story_design.md:352-366` was never implemented. A note is a `?` on
+  the floor that says nothing when you step on it.
+- **The band never models this game's player.** `depth_power_band` assumes
+  `PLAYER_BASE_POWER = 10`, but the Warrior starts at power 5 and only gains +2 per
+  level, so even the floor-2 band (9–17) starts above a fresh character. This is the
+  other half of the balance problem `plans/balance_pass_1.md` measured.
+
+Consequence for this design: a crystal that "pays the existing levers" would pay
+into two no-ops. Making the levers real is a prerequisite, not a nice-to-have — and
+it is cheap (a display hook, and a bias that raises the *floor* or the band before
+the cap bites).
 
 ## 4. What's missing
 
@@ -92,6 +120,8 @@ the **per-floor negotiation** and the **"are you strong enough?" question** are 
 5. No validator. The LLM's difficulty output is prose, not a checked plan.
 6. No trade-off. Aid can't be spent on `safety` vs `growth`, so the "temper vs
    carry" tension doesn't exist in the mechanics.
+7. Two levers are inert. Pressure is a no-op and clues are never displayed, so the
+   crystal's payoff has nowhere to land until they are repaired.
 
 ## 5. Rules (the contract)
 
@@ -260,6 +290,7 @@ reveals the machinery:
 
 | Piece | File | Note |
 |---|---|---|
+| **lever repair (prerequisite)** | `game.py` + `depth_scaling.py` | render notes on step, murals when adjacent, barks on sight; make `threat_bias` move the band ceiling at depths where `char_power < POWER_CAP` |
 | `FloorPlan`, `Spend`, `Purse` | `src/domain/value_objects/floor_plan.py` | pure dataclasses, no I/O |
 | `DMFloorDirector` | `src/domain/services/dm_floor_director.py` | build prompt, call agent, validate, return `FloorPlan` |
 | validator | same file | whitelist + arithmetic + R5/R9 check; unit-testable without the LLM |
@@ -286,6 +317,10 @@ reveals the machinery:
 - purse clamps at 4 with a siphon; pressure never drops below 0
 - a run that skips every den still gets base aid every floor
 - an under-band player's den has ≤3 guards and none above the band
+- `threat_bias` 1.0 vs 1.5 produce different band ceilings at a depth where
+  `char_power < POWER_CAP` (they are identical today)
+- a note is readable when stepped on, a mural when adjacent, a bark when its mob is
+  in FOV (none of these display today)
 
 ## 13. Non-goals
 
