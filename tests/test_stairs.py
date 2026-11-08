@@ -81,8 +81,12 @@ class TestStairs:
             assert game.state.depth == initial_depth - 1, f"Depth should decrease by 1 when using stairs up, from {initial_depth} to {initial_depth - 1}"
         else:
             assert game.state.depth == 1, "Should be at depth 1"
-            assert any("escape the dungeon" in msg for msg in game.message_log), "Should have victory message"
-        assert any("climb back up" in msg for msg in game.message_log) or any("escape the dungeon" in msg for msg in game.message_log), "Should have a climb back up or victory message"
+            # Leaving at the entrance is an unfinished run, not a victory: the
+            # win condition is the Warden at depth 26.
+            assert game.state.death_cause is None, "Leaving early must not record a victory"
+            assert not any("VICTORY" in msg for msg in game.message_log), "Leaving early must not claim victory"
+            assert any("unfinished" in msg for msg in game.message_log), "Should say the run is unfinished"
+        assert any("climb back up" in msg for msg in game.message_log) or any("surface" in msg for msg in game.message_log), "Should have a climb back up or surface message"
 
     def test_use_stairs_up_off_stairs_does_not_change_depth(self):
         """Test that calling use_stairs_up() while NOT on stairs does NOT change depth."""

@@ -231,8 +231,13 @@ surviving it), and `dungeon` (`width`, `height`, `max_rooms`, `room_min_size`,
 silently ignored.
 
 An observation contains the rendered ASCII `frame`, parsed `stats`, player
-position and HP, inventory, recent messages, `legal_actions`, plus depth, kills,
-and `status` (`running`, `died`, `max_turns`, `exit`, `closed`). `frame_colors`
+position and HP, inventory, recent messages, `legal_actions`, plus `depth`,
+`kills`, `goal` (the run's win condition), `victory` (boolean), and `status`
+(`running`, `died`, `max_turns`, `victory`, `exit`, `closed`). The goal is to
+kill the Warden of the Abyss at depth 26: `victory` is the terminal status for
+that, while `exit` means the player left the dungeon with the run unfinished
+(walking out of the entrance is not a win and does not record one).
+`frame_colors`
 carries the palette the text frame drops: one row per frame row with six hex
 characters (`rrggbb`) per cell, so the colour of `frame[y][x]` is
 `frame_colors[y][6 * x:6 * x + 6]`. Remembered floor and lit floor share the

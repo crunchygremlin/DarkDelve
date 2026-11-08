@@ -55,7 +55,7 @@ SCENARIO_KEYS = (
 DUNGEON_KEYS = ("width", "height", "max_rooms", "room_min_size", "room_max_size")
 DEFAULT_SEED = 20260605
 
-TERMINAL_STATUSES = {"died", "max_turns", "exit", "closed"}
+TERMINAL_STATUSES = {"died", "max_turns", "exit", "victory", "closed"}
 
 
 class SessionFinished(RuntimeError):
@@ -298,6 +298,8 @@ class PlaytestSession:
             self.status = "died"
         elif self.turn >= self.scenario.max_turns:
             self.status = "max_turns"
+        elif getattr(self._game.state, "death_cause", None) == "Victory":
+            self.status = "victory"
         elif not getattr(self._game, "running", True):
             self.status = "exit"
 
@@ -334,6 +336,8 @@ class PlaytestSession:
             "scenario": self.scenario.to_dict(),
             "depth": getattr(state, "depth", None),
             "branch": getattr(state, "branch", "main"),
+            "goal": getattr(game, "objective_text", lambda: "")(),
+            "victory": getattr(state, "death_cause", None) == "Victory",
             "kills": getattr(state, "kills", 0),
             "death_cause": getattr(state, "death_cause", None),
             "stats": dict(self._stats),

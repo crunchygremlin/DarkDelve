@@ -15,8 +15,15 @@ def compute_monster_damage_cap(player_max_hp: int) -> int:
 
 
 def compute_player_damage_floor(monster_max_hp: int) -> int:
-    """Player damage to monster is floored so any monster dies in ≤4 hits (min 1)."""
-    return max(1, (monster_max_hp + 3) // 4)
+    """Player damage to monster is floored so any monster dies in ≤2 hits (min 1).
+
+    Monsters hit the player ~90% of the time from depth 3 on (their attack bonus
+    grows with depth while the player's DV is near-static), and one monster needs
+    five capped hits to kill the player. A four-hit kill therefore loses any fight
+    against two adjacent monsters no matter how the player is built; two hits
+    leaves the room to fight more than one at a time.
+    """
+    return max(1, (monster_max_hp + 1) // 2)
 
 
 def clamp_monster_damage(raw_damage: int, player_max_hp: int) -> int:
@@ -26,6 +33,6 @@ def clamp_monster_damage(raw_damage: int, player_max_hp: int) -> int:
 
 
 def clamp_player_damage(raw_damage: int, monster_max_hp: int) -> int:
-    """Clamp player→monster damage to the floor (ensures ≤4 hits to kill)."""
+    """Clamp player→monster damage to the floor (ensures ≤2 hits to kill)."""
     floor = compute_player_damage_floor(monster_max_hp)
     return max(raw_damage, floor)

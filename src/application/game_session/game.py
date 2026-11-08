@@ -231,6 +231,12 @@ class Game:
         self.turn = 0
         self.state.turn = 0
         self.add_message("Welcome to DarkDelve! Press ESC for menu.")
+        self.add_message(f"Objective: {self.objective_text()}")
+
+    def objective_text(self) -> str:
+        """Return the run's win condition for the HUD, message log, and API."""
+
+        return f"Slay {FINAL_CHALLENGE.name} at depth {FINAL_CHALLENGE.depth}."
     
     def create_player(self):
         class_config = self.config['classes'][self.state.player_class]
@@ -676,9 +682,10 @@ class Game:
         self._final_defeated = True
         from src.domain.value_objects.final_challenge import FINAL_CHALLENGE
         self.state.flags.add(FINAL_CHALLENGE.save_flag)
-        mem = self.dm_agent.get_entity_memory()
-        mem.final_challenge_beaten = True
-        mem.persist(self.dm_agent._entity_memory_path)
+        if self.dm_enabled and self.dm_agent is not None:
+            mem = self.dm_agent.get_entity_memory()
+            mem.final_challenge_beaten = True
+            mem.persist(self.dm_agent._entity_memory_path)
         self.add_message("The Warden falls. The way to the entity is open.")
         self._trigger_endgame()
     
@@ -689,14 +696,22 @@ class Game:
         options = EndgameService.present_options()
         # Console: show menu; automated playtest: read self.endgame_choice ("A"/"B"/"leave"/"free")
         choice = getattr(self, 'endgame_choice', None) or self._prompt_endgame_console(options)
+        memory = (
+            self.dm_agent.get_entity_memory()
+            if self.dm_enabled and self.dm_agent is not None
+            else EntityMemory()
+        )
         result = EndgameService.resolve_choice("free" if choice in ("B", "free") else "leave",
-                                                self.dm_agent.get_entity_memory())
-        self.dm_agent.get_entity_memory().persist(self.dm_agent._entity_memory_path)
+                                                memory)
+        if self.dm_enabled and self.dm_agent is not None:
+            memory.persist(self.dm_agent._entity_memory_path)
         EntityStoryTelemetry.emit_endgame_choice(result.choice, result.set_hostile, result.freed)
-        # Wipe run-specific state, KEEP entity memory (already on disk)
-        self.save_system.delete(self.state.run_id)
-        self.add_message("The entity's fate is sealed. The dungeon resets...")
-        self._restart_run()
+        if result.freed:
+            self.add_message("You free the entity. The dungeon exhales and goes still.")
+        else:
+            self.add_message("You leave the entity bound. It will remember.")
+        # Killing the Warden is the goal; the run ends in victory, not a restart.
+        self.victory()
     
     def _prompt_endgame_console(self, options: dict) -> str:
         """Console prompt for endgame choice (blocking)."""
@@ -1328,6 +1343,10 @@ class Game:
             self.player.level += 1
             self.player.xp_to_next = int(self.player.xp_to_next * 1.5)
             self.player.skill_points += 1
+            # Monster DV rises with depth while power was frozen at its starting
+            # value, so hit chance fell away floor by floor. Grow the attack
+            # stat that DV is compared against (see depth_scaling.PLAYER_POWER_PER_DEPTH).
+            self.player.power += 2
             self.player.max_hp += self.config['classes'][self.state.player_class]['hp_per_level']
             self.player.hp = self.player.max_hp
             self.add_message(f"Level up! You are now level {self.player.level}!")
@@ -1362,8 +1381,13 @@ class Game:
                 self.generate_level(self.state.depth - 1, self.state.branch)
                 self.add_message("You climb back up...")
             else:
-                self.add_message("You escape the dungeon! Victory!")
-                self.victory()
+                # Walking out of the entrance is not a win: the goal is the
+                # Warden at the bottom. Leaving records an unfinished run.
+                self.add_message(
+                    "You climb back to the surface. The dungeon is unfinished — "
+                    f"{self.objective_text()}"
+                )
+                self.running = False
     
     def show_inventory(self):
         self.showing_inventory = True
@@ -1511,7 +1535,9 @@ class Game:
     def victory(self):
         if self.dm_enabled:
             self.dm_agent.record_run_outcome("escaped")
-        self.add_message("*** VICTORY! You escaped the dungeon! ***")
+        self.add_message(
+            "*** VICTORY! The Warden of the Abyss is slain. The dungeon's hold is broken. ***"
+        )
         self.state.on_death("Victory")
         self.highscores.add(self.state)
         self.save_system.delete(self.state.run_id)

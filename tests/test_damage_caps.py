@@ -43,19 +43,19 @@ class TestMonsterDamageCap(unittest.TestCase):
 
 
 class TestPlayerDamageFloor(unittest.TestCase):
-    """Test that player damage is floored so monsters die in ≤4 hits."""
+    """Test that player damage is floored so monsters die in ≤2 hits."""
 
     def test_floor_for_hp_15(self):
-        """Monster with 15 HP should have floor of 4 (ceiling division)."""
-        self.assertEqual(compute_player_damage_floor(15), 4)
+        """Monster with 15 HP should have floor of 8 (half, rounded up)."""
+        self.assertEqual(compute_player_damage_floor(15), 8)
 
     def test_floor_for_hp_6(self):
-        """Monster with 6 HP should have floor of 2 (ceiling division)."""
-        self.assertEqual(compute_player_damage_floor(6), 2)
+        """Monster with 6 HP should have floor of 3."""
+        self.assertEqual(compute_player_damage_floor(6), 3)
 
     def test_floor_for_hp_3(self):
-        """Monster with 3 HP should have floor of 1 (min)."""
-        self.assertEqual(compute_player_damage_floor(3), 1)
+        """Monster with 3 HP should have floor of 2."""
+        self.assertEqual(compute_player_damage_floor(3), 2)
 
     def test_floor_minimum_1(self):
         """Floor should never be less than 1."""
@@ -63,18 +63,18 @@ class TestPlayerDamageFloor(unittest.TestCase):
 
     def test_clamp_floor_boosts_low_damage(self):
         """Damage below floor should be boosted to floor."""
-        self.assertEqual(clamp_player_damage(1, 15), 4)
+        self.assertEqual(clamp_player_damage(1, 15), 8)
 
     def test_clamp_floor_passes_high_damage(self):
         """Damage above floor should pass through."""
         self.assertEqual(clamp_player_damage(10, 15), 10)
 
-    def test_four_hits_kills(self):
-        """With floor damage, any monster should die in ≤4 hits."""
+    def test_two_hits_kill(self):
+        """With floor damage, any monster should die in ≤2 hits."""
         for hp in [3, 6, 8, 10, 12, 15, 20, 30, 50, 100]:
             floor = compute_player_damage_floor(hp)
             hits_needed = (hp + floor - 1) // floor  # ceiling division
-            self.assertLessEqual(hits_needed, 4, f"HP={hp}, floor={floor}, hits={hits_needed}")
+            self.assertLessEqual(hits_needed, 2, f"HP={hp}, floor={floor}, hits={hits_needed}")
 
 
 class TestFloor1Balance(unittest.TestCase):
@@ -87,13 +87,13 @@ class TestFloor1Balance(unittest.TestCase):
         # Floor 1 max monster power is 3, well under cap of 20
         self.assertGreaterEqual(cap, 3)
 
-    def test_player_kills_floor1_in_four_hits(self):
-        """Player should kill any floor 1 monster in ≤4 hits."""
+    def test_player_kills_floor1_in_two_hits(self):
+        """Player should kill any floor 1 monster in ≤2 hits."""
         floor1_hps = [3, 4, 6, 8, 10, 12, 15]  # From floor1_monsters.yaml
         for hp in floor1_hps:
             floor = compute_player_damage_floor(hp)
-            hits_needed = hp // floor  # floor division
-            self.assertLessEqual(hits_needed, 4, f"HP={hp} needs {hits_needed} hits")
+            hits_needed = (hp + floor - 1) // floor  # ceiling division
+            self.assertLessEqual(hits_needed, 2, f"HP={hp} needs {hits_needed} hits")
 
 
 if __name__ == "__main__":
