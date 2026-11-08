@@ -1387,7 +1387,7 @@ class Game:
             if self._adjacent(actor, target):
                 self.attack(actor, target)
             else:
-                actor.move_towards(target.x, target.y, self.dungeon_map, self.entities)
+                self._advance_toward(actor, target.x, target.y)
             return True
         if action == "hold":
             if self._adjacent(actor, self.player):
@@ -1397,21 +1397,38 @@ class Game:
             side = 1 if action == "flank_right" else -1
             goal = self._flank_goal(self.player, side)
             if goal is not None:
-                actor.move_towards(goal[0], goal[1], self.dungeon_map, self.entities)
+                self._advance_toward(actor, goal[0], goal[1])
             if self._adjacent(actor, self.player):
                 self.attack(actor, self.player)
             return True
         if action == "regroup":
             leader = self._entity_by_id(bark.speaker_id)
             if leader is not None and not self._adjacent(actor, leader):
-                actor.move_towards(leader.x, leader.y, self.dungeon_map, self.entities)
+                self._advance_toward(actor, leader.x, leader.y)
             return True
         if action == "withdraw":
             goal = bark.target_position or getattr(actor, "home_position", None)
             if goal:
-                actor.move_towards(goal[0], goal[1], self.dungeon_map, self.entities)
+                self._advance_toward(actor, goal[0], goal[1])
             return True
         return False
+
+    def _advance_toward(self, actor, target_x: int, target_y: int) -> bool:
+        """Step toward a tile, sidestepping a body in the way (a squad queues up)."""
+        before = (actor.x, actor.y)
+        actor.move_towards(target_x, target_y, self.dungeon_map, self.entities)
+        if (actor.x, actor.y) != before:
+            return True
+        dx = max(-1, min(1, target_x - actor.x))
+        dy = max(-1, min(1, target_y - actor.y))
+        if abs(target_x - actor.x) >= abs(target_y - actor.y):
+            sidesteps = [(0, 1), (0, -1)]
+        else:
+            sidesteps = [(1, 0), (-1, 0)]
+        return any(
+            actor.move_to(actor.x + ox, actor.y + oy, self.dungeon_map, self.entities)
+            for ox, oy in sidesteps
+        )
 
     def _flank_goal(self, target, side: int):
         """A walkable tile two squares to one side of the target."""

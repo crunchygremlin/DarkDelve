@@ -4,10 +4,13 @@ import numpy as np
 
 from src.domain.services.bark_channel import BarkChannel
 from src.domain.value_objects.bark import Bark
+from darkdelve import Game
 
 
 class _Mob:
     """Minimal entity: position, id, health, no perception component."""
+
+    blocks = True
 
     def __init__(self, entity_id, x, y, hp=10):
         self.id = entity_id
@@ -32,6 +35,24 @@ class _Mob:
 def _floor(width=30, height=20):
     """DarkDelve maps use True for walls."""
     return np.zeros((width, height), dtype=bool)
+
+
+class _StubGame:
+    """Just enough Game for the order executor: real methods, stub attack."""
+
+    _entity_by_id = Game._entity_by_id
+    _adjacent = Game._adjacent
+    _flank_goal = Game._flank_goal
+    _advance_toward = Game._advance_toward
+
+    def __init__(self, player, entities):
+        self.player = player
+        self.entities = entities
+        self.dungeon_map = _floor()
+        self.attacks = []
+
+    def attack(self, attacker, defender):
+        self.attacks.append((attacker.id, defender.id))
 
 
 def test_bark_requires_earshot():
@@ -98,32 +119,28 @@ def test_bark_never_leaks_unseen_player():
 
 def test_squad_obeys_an_order_to_advance():
     """The live loop's order executor actually moves a subordinate."""
-    from darkdelve import Game
-
     player = _Mob("P", 10, 10)
     mob = _Mob("S", 4, 10)
-
-    class _EnoughOfGame:
-        _entity_by_id = Game._entity_by_id
-        _adjacent = Game._adjacent
-        _flank_goal = Game._flank_goal
-
-        def __init__(self):
-            self.player = player
-            self.entities = [player, mob]
-            self.dungeon_map = _floor()
-            self.attacks = []
-
-        def attack(self, attacker, defender):
-            self.attacks.append((attacker.id, defender.id))
-
-    stub = _EnoughOfGame()
+    stub = _StubGame(player, [player, mob])
 
     handled = Game._obey_order(stub, mob, Bark("L", "ka", target_position=(10, 10)))
 
     assert handled is True
     assert (mob.x, mob.y) == (5, 10), "an advance order must close one tile"
     assert stub.attacks == [], "no attack at range"
+
+
+def test_blocked_grunt_steps_around_its_leader():
+    """A squad queued behind its leader must not freeze in a corridor."""
+    player = _Mob("P", 10, 10)
+    leader = _Mob("L", 6, 10)
+    mob = _Mob("S", 7, 10)  # directly behind the leader, same row
+    stub = _StubGame(player, [player, leader, mob])
+
+    Game._obey_order(stub, mob, Bark("L", "ka", target_position=(10, 10)))
+
+    assert (mob.x, mob.y) != (7, 10), "the grunt must find a way past its leader"
+    assert stub.attacks == []
 
 
 def test_killing_the_leader_silences_the_squad():
