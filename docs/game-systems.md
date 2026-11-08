@@ -93,10 +93,12 @@ a bonus. The Guardian wins if you leave; the Prisoner wins if you kill the Guard
 the delver comes alone because a crowd would force the Guardian to abandon
 containment. Barks are specified as a **combat command channel** — leaders issue
 orders, subordinates report back, the chain of command routes both, and the player
-decodes the vocabulary by watching what follows each bark (`SkillSet.language`, which
-exists and is unread today, shortcuts it). Design and build order:
-[`plans/prisoner_guardian_design.md`](../plans/prisoner_guardian_design.md) — **not
-implemented**.
+decodes the vocabulary by watching what follows each bark (`SkillSet.language`
+shortcuts it, gated per tongue). The story text pack (the **prison** module), bark
+routing and the codex are implemented (`story_module.py` / `story/prison.py`,
+`bark.py` / `bark_channel.py`, `bark_codex.py`); the Guardian ledger, stones and
+strength gate are not. Design and build order:
+[`plans/prisoner_guardian_design.md`](../plans/prisoner_guardian_design.md).
 
 That proposal also has the prisoner **expecting the player to die** — it bets small
 on hopeful candidates rather than building a champion — and funds its purse from

@@ -1,7 +1,8 @@
 # The Prisoner and the Guardian — story layer design
 
-**Status:** design. Nothing here is built. The text pack, the ledger and the
-`StoryModule` interface are specified below; §8 gives the order to build them in.
+**Status:** partly built. Step 1 (story text pack), step 3 (barks) and step 4
+(codex and language) are implemented; steps 2 and 5–7 remain design. §8 tracks
+which is which, and §9 lists the shipped tests.
 Companion docs: [`plans/dm_dual_role_design.md`](plans/dm_dual_role_design.md)
 (both-sides DM, purse, crystals, strength gate) and
 [`plans/entity_story_design.md`](plans/entity_story_design.md) (what exists today).
@@ -199,11 +200,14 @@ meaning:
   path blocked) is not counted, so a coincidence can briefly mislead the player —
   fair, and memorable.
 - **Language.** `SkillSet.language` already exists (`INT + CHA`, computed in
-  `player_profile_service.py`) and nothing reads it. Use it as a shortcut gated per
-  tongue (`LevelTheme.monster_theme`: goblin / undead / demon / beast / abyssal):
-  ≥ 4.0 translates the words immediately; 2.0–4.0 reveals only the *category* ("an
-  order", "a report"); below that, tokens only. Knowing goblin does not help with
-  the Warden's servants.
+  `player_profile_service.py`) and nothing read it. `BarkCodex` takes it as a 0–10
+  rating — `(INT + CHA) / 5`, so a 10/10 delver is exactly 4.0 — and uses it as a
+  shortcut gated per tongue (`TONGUE_DIFFICULTY`, keyed off
+  `LevelTheme.monster_theme`: goblin 4.0 / beast 4.0 / demon 5.0 / undead 5.0 /
+  elemental 6.0 / abyssal 7.0). At or above the tongue's difficulty the words
+  translate immediately; 2.0–4.0 reveals only the *category* ("an order", "a
+  report"); below that, tokens only. Knowing goblin does not help with the Warden's
+  servants.
 - Codex state belongs to the run, not the disk. Cross-run retention is a later option.
 
 ### 5.5 Fairness rules
@@ -308,13 +312,19 @@ one above it passes.
 
 1. **Story text pack** — `StoryModule` + `prison`, with `objective_text`, victory
    and death strings read from it. No new mechanics; the game simply gains its voice
-   and stops depending on the model for it.
+   and stops depending on the model for it. **Built** —
+   `src/domain/value_objects/story_module.py`, `src/domain/story/prison.py`,
+   `Game.objective_text/victory/game_over`.
 2. **Clue display** — notes, murals and the existing clue barks rendered. Small and
    self-contained; it makes the inert clue lever real.
 3. **Barks** — routing, earshot, the token renderer, and squads that obey. This is
    the largest step and the only one that changes combat; keep it out of the story
-   work so neither blocks the other.
+   work so neither blocks the other. **Built** — `src/domain/value_objects/bark.py`,
+   `src/domain/services/bark_channel.py`, `Game._run_barks/_take_bark_turn`.
 4. **Codex and language** — empirical decoding plus the `SkillSet.language` gate.
+   **Built** — `src/domain/value_objects/bark_codex.py`.
+
+Steps 1, 3 and 4 are implemented; 2 and 5–7 are not.
 5. **The ledger** — `GuardianLedger`, and `threat_bias` replaced by `pressure` in the
    band calculation. Floors get measurably easier as containment rises, and the test
    proves bands differ at pressure 1.0 vs 0.2 where `char_power < POWER_CAP`.

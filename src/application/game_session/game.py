@@ -37,6 +37,10 @@ from src.domain.value_objects.clue_directive import ClueDirective
 from src.domain.value_objects.core_types import (
     CombatEvent, CombatLog, EquipmentSlot, HitResult, ItemType, MobTier,
 )
+from src.domain.services.bark_channel import BarkChannel, line_clear
+from src.domain.story.prison import PRISON
+from src.domain.value_objects.bark import Bark, tongue_for_theme
+from src.domain.value_objects.bark_codex import BarkCodex
 from src.domain.value_objects.depth_scaling import monster_theme_for_depth
 from src.domain.value_objects.entity_memory import EntityMemory
 from src.domain.value_objects.final_challenge import FINAL_CHALLENGE
@@ -118,6 +122,11 @@ class Game:
         # Entity story attributes
         self.clue_murals: Dict[Tuple[int, int], str] = {}
         self._shown_murals: Set[Tuple[int, int]] = set()
+        # Story layer: words live in the module, systems stay story-blind.
+        self.story = PRISON
+        # The garrison's command channel (barks) and the player's codex.
+        self.bark_channel = BarkChannel()
+        self.bark_codex: Optional[BarkCodex] = None
         self._final_challenge_entity: Optional[Entity] = None
         self._final_defeated: bool = False
     
@@ -236,7 +245,7 @@ class Game:
     def objective_text(self) -> str:
         """Return the run's win condition for the HUD, message log, and API."""
 
-        return f"Slay {FINAL_CHALLENGE.name} at depth {FINAL_CHALLENGE.depth}."
+        return self.story.objective_text
     
     def create_player(self):
         class_config = self.config['classes'][self.state.player_class]
@@ -382,6 +391,7 @@ class Game:
         self.fov = self.fov_system.compute(self.dungeon_map, self.player.x, self.player.y)
         self.explored = self.fov_system.explored.copy()
         
+        self._setup_bark_squads()
         self.add_message("You enter the dungeon entrance. The air smells of damp stone and something rotten.")
     
     def _generate_standard_level(self, depth: int, branch: str):
@@ -513,6 +523,8 @@ class Game:
             initial_energy = 100 if entity is self.player else 0
             self.energy_system.add_entity(entity, initial_energy=initial_energy)
         
+        self._setup_bark_squads()
+
         # Place clues (display-only, never mutates player)
         if self.dm_enabled:
             self._place_clue_directives(depth, branch)
@@ -809,20 +821,24 @@ class Game:
 
                     actors_processed += 1
                 else:
-                    # Monster turn - use agent system if available, otherwise default AI
-                    agent = self.agent_manager.get_agent_for_entity(actor)
-                    if agent and self.turn_processor:
-                        # Use AgentTurnProcessor for agent-controlled entities
-                        self.turn_processor.process_actor_turn(actor, agent)
-                    else:
-                        # Fall back to default AI
-                        self.monster_turn(actor)
+                    # Monster turn - a squad order takes priority over own AI.
+                    if not self._take_bark_turn(actor):
+                        agent = self.agent_manager.get_agent_for_entity(actor)
+                        if agent and self.turn_processor:
+                            # Use AgentTurnProcessor for agent-controlled entities
+                            self.turn_processor.process_actor_turn(actor, agent)
+                        else:
+                            # Fall back to default AI
+                            self.monster_turn(actor)
                     actor.tick_effects()
                     actors_processed += 1
 
             # Render after all monster turns so the player can see movement
             if render_to_stdout and actors_processed > 0:
                 self.renderer.present()
+
+            # The garrison talks: leaders bark orders, scouts report back.
+            self._run_barks()
 
             # Process LLM responses (for DM LLM integration)
             if self.dm_enabled:
@@ -1208,6 +1224,208 @@ class Game:
             if max(abs(entity.x - self.player.x), abs(entity.y - self.player.y)) <= 1:
                 self.attack(entity, self.player)
 
+    # -- barks: the garrison's command channel ---------------------------
+
+    def _setup_bark_squads(self) -> None:
+        """Give every commander the nearby mobs as a chain of command."""
+        self.bark_channel = BarkChannel()
+        if getattr(self, "bark_codex", None) is None:
+            self.bark_codex = BarkCodex(language=self._player_language())
+        leaders = [
+            e for e in self.entities
+            if e is not self.player
+            and getattr(e, "is_commander", False)
+            and not getattr(e, "is_final_challenge", False)
+        ]
+        for leader in leaders:
+            members = [
+                e.id for e in self.entities
+                if e is not self.player and e is not leader
+                and not getattr(e, "is_commander", False)
+                and getattr(e, "item", None) is None
+                and getattr(e, "is_alive", False)
+                and abs(e.x - leader.x) <= 5 and abs(e.y - leader.y) <= 5
+            ]
+            if members:
+                self.bark_channel.register_chain(leader.id, members)
+
+    def _player_language(self) -> float:
+        """0-10 language rating: (INT + CHA) / 5, the scale tongues are gated on."""
+        stats = getattr(self.player, "stats", None) or {}
+        try:
+            return (int(stats.get("int", 10)) + int(stats.get("cha", 10))) / 5.0
+        except (TypeError, ValueError):
+            return 0.0
+
+    def _bark_tongue(self) -> str:
+        """The tongue this floor's garrison barks in."""
+        theme = getattr(self.current_theme, "monster_theme", "") if self.current_theme else ""
+        return tongue_for_theme(theme)
+
+    def _entity_by_id(self, entity_id: Optional[str]):
+        if not entity_id:
+            return None
+        for entity in self.entities:
+            if getattr(entity, "id", None) == entity_id:
+                return entity
+        return None
+
+    def _entity_sees_player(self, entity) -> bool:
+        """Whether an entity has the player in sight (range, then walls)."""
+        if entity is None or self.player is None:
+            return False
+        distance = max(abs(entity.x - self.player.x), abs(entity.y - self.player.y))
+        if distance > self.bark_channel.earshot:
+            return False
+        return line_clear(entity.x, entity.y, self.player.x, self.player.y, self.dungeon_map)
+
+    def _player_sees(self, entity) -> bool:
+        """Whether the player can watch this entity right now."""
+        if entity is None or self.fov is None or self.player is None:
+            return False
+        distance = max(abs(entity.x - self.player.x), abs(entity.y - self.player.y))
+        if distance > self.bark_channel.earshot:
+            return False
+        try:
+            return bool(self.fov[entity.x, entity.y])
+        except (IndexError, TypeError, ValueError):
+            return False
+
+    def _leader_bark(self, leader, tongue: str) -> Optional[Bark]:
+        """The order this leader barks this turn, if anything changed."""
+        previous = self.bark_channel.last_order_of(leader.id)
+        if self._entity_sees_player(leader):
+            distance = max(abs(leader.x - self.player.x), abs(leader.y - self.player.y))
+            if leader.hp * 2 < leader.max_hp:
+                bark = Bark(leader.id, "ul", tongue, target_position=leader.home_position)
+            elif distance <= 1:
+                bark = Bark(leader.id, "tu", tongue, target_id=self.player.id,
+                            target_position=(self.player.x, self.player.y))
+            elif distance <= 6:
+                bark = Bark(leader.id, "ka", tongue, target_id=self.player.id,
+                            target_position=(self.player.x, self.player.y))
+            else:
+                return None
+        else:
+            fact = self.bark_channel.fact_for(leader.id)
+            if fact is None or fact.target_position is None:
+                return None
+            bark = Bark(leader.id, "ka", tongue, target_position=fact.target_position)
+        if previous is not None and previous.action == bark.action:
+            return None  # orders hold until replaced; a quiet leader is not a bug
+        return bark
+
+    def _run_barks(self) -> None:
+        """Issue this turn's orders and reports, and let the player hear them."""
+        channel = getattr(self, "bark_channel", None)
+        if channel is None or self.player is None:
+            return
+        channel.tick()
+        channel.prune(
+            entity.id for entity in self.entities if getattr(entity, "is_alive", False)
+        )
+        tongue = self._bark_tongue()
+        for leader_id in channel.leader_ids():
+            leader = self._entity_by_id(leader_id)
+            if leader is None or not getattr(leader, "is_alive", False):
+                continue
+            bark = self._leader_bark(leader, tongue)
+            if bark is not None:
+                listeners = channel.route(bark, self.entities, self.dungeon_map)
+                applied = channel.issue_order(bark, listeners)
+                watched = any(self._player_sees(self._entity_by_id(sid)) for sid in applied)
+                self._log_bark(bark, watched)
+            # One scout reports contact up the chain while the leader is blind.
+            if channel.fact_for(leader_id) is not None or self._entity_sees_player(leader):
+                continue
+            for member_id in channel.squad_of(leader_id):
+                member = self._entity_by_id(member_id)
+                if member is None or not self._entity_sees_player(member):
+                    continue
+                contact = Bark(member.id, "tik", tongue,
+                               target_id=self.player.id,
+                               target_position=(self.player.x, self.player.y))
+                if channel.report(contact, leader_id, speaker_can_see=True):
+                    self._log_bark(contact, self._player_sees(member))
+                break
+
+    def _log_bark(self, bark: Bark, observed: bool) -> None:
+        """Render a bark the player can hear, and count earned observations."""
+        speaker = self._entity_by_id(bark.speaker_id)
+        channel = getattr(self, "bark_channel", None)
+        codex = getattr(self, "bark_codex", None)
+        if speaker is None or channel is None or codex is None:
+            return
+        if not channel.in_earshot(speaker, self.player, self.dungeon_map):
+            return
+        rendered = codex.render(bark)
+        codex.hear(bark, bark.action if observed else None)
+        self.add_message(f"{speaker.name} barks: {rendered}.")
+        for line in codex.pop_announcements():
+            self.add_message(line)
+
+    def _take_bark_turn(self, actor) -> bool:
+        """Give a squad order priority over the actor's own AI."""
+        channel = getattr(self, "bark_channel", None)
+        if channel is None or actor is self.player:
+            return False
+        bark = channel.order_for(getattr(actor, "id", ""))
+        if bark is None:
+            return False
+        if not self._obey_order(actor, bark):
+            return False
+        actor.last_bark_token = bark.token
+        actor.last_bark_action = bark.action
+        return True
+
+    def _obey_order(self, actor, bark: Bark) -> bool:
+        """Execute one order; False only for an action the vocabulary lacks."""
+        action = bark.action
+        if action in ("advance", "take"):
+            target = self._entity_by_id(bark.target_id) if bark.target_id else None
+            target = target or self.player
+            if self._adjacent(actor, target):
+                self.attack(actor, target)
+            else:
+                actor.move_towards(target.x, target.y, self.dungeon_map, self.entities)
+            return True
+        if action == "hold":
+            if self._adjacent(actor, self.player):
+                self.attack(actor, self.player)
+            return True
+        if action in ("flank_left", "flank_right"):
+            side = 1 if action == "flank_right" else -1
+            goal = self._flank_goal(self.player, side)
+            if goal is not None:
+                actor.move_towards(goal[0], goal[1], self.dungeon_map, self.entities)
+            if self._adjacent(actor, self.player):
+                self.attack(actor, self.player)
+            return True
+        if action == "regroup":
+            leader = self._entity_by_id(bark.speaker_id)
+            if leader is not None and not self._adjacent(actor, leader):
+                actor.move_towards(leader.x, leader.y, self.dungeon_map, self.entities)
+            return True
+        if action == "withdraw":
+            goal = bark.target_position or getattr(actor, "home_position", None)
+            if goal:
+                actor.move_towards(goal[0], goal[1], self.dungeon_map, self.entities)
+            return True
+        return False
+
+    def _flank_goal(self, target, side: int):
+        """A walkable tile two squares to one side of the target."""
+        for goal in ((target.x + side * 2, target.y), (target.x, target.y + side * 2)):
+            try:
+                if not bool(self.dungeon_map[goal[0], goal[1]]):
+                    return goal
+            except (IndexError, TypeError, ValueError):
+                continue
+        return None
+
+    def _adjacent(self, actor, target) -> bool:
+        return max(abs(actor.x - target.x), abs(actor.y - target.y)) <= 1
+
     def monster_turn(self, entity: Entity):
         if not entity.is_alive:
             return
@@ -1520,7 +1738,7 @@ class Game:
     def game_over(self):
         if self.dm_enabled:
             self.dm_agent.record_run_outcome("died")
-        self.add_message("*** YOU DIED ***")
+        self.add_message(self.story.death_text)
         if self.state.death_cause is None:
             if self.player is not None and self.player.nutrition <= 0:
                 self.state.on_death("Starvation")
@@ -1535,9 +1753,7 @@ class Game:
     def victory(self):
         if self.dm_enabled:
             self.dm_agent.record_run_outcome("escaped")
-        self.add_message(
-            "*** VICTORY! The Warden of the Abyss is slain. The dungeon's hold is broken. ***"
-        )
+        self.add_message(self.story.victory_text)
         self.state.on_death("Victory")
         self.highscores.add(self.state)
         self.save_system.delete(self.state.run_id)
