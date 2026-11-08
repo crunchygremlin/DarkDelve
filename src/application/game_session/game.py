@@ -971,9 +971,11 @@ class Game:
 
         self.renderer.clear()
         self.ui.render_dungeon(self.dungeon_map, self.fov, self.explored, self.player)
-        self.ui.render_entities(self.entities, self.fov, self.player)
+        # Stairs before entities so the player glyph stays on top when standing
+        # on a stair tile (see tests/test_stairs.py).
         self.ui.render_stairs(self.dungeon_map, self.fov, self.explored, self.player,
                               stair_down_pos=self.stair_down_pos, stair_up_pos=self.stair_up_pos)
+        self.ui.render_entities(self.entities, self.fov, self.player)
         self.ui.render_ui(self.player, self.state, self.combat_log, self.turn, self)
 
     def render_frame_text(self) -> str:
