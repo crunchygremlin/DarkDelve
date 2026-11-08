@@ -192,6 +192,49 @@ In-process runs return a JSON summary with `status`, `turns`, `stderr_tail`,
 endpoints are `exit`, `max_turns`, `max_depth`, and `died`; `error` means the
 in-process loop raised an exception.
 
+## Remote playtest API
+
+[`playtest/tester_api.py`](tester_api.py) exposes one in-process game as a small
+JSON HTTP API, so an external model or script can drive turns itself and choose
+the scenario instead of handing the player role to a local model. It uses only
+the standard library and shares the same `render_frame_text()` /
+`main_loop(action=...)` stepping as the in-process playtester.
+
+```bash
+python playtest/tester_api.py --host 127.0.0.1 --port 8765
+```
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` | `/health` | server and active-session state |
+| `GET` | `/scenario-schema` | allowed scenario keys and actions |
+| `POST` | `/sessions` | start a scenario, return the first observation |
+| `GET` | `/sessions/<id>` | current observation |
+| `GET` | `/sessions/<id>/telemetry?limit=50` | per-turn history |
+| `POST` | `/sessions/<id>/actions` | apply one action |
+| `DELETE` | `/sessions/<id>` | close the session and free the game |
+
+```bash
+curl -s -X POST localhost:8765/sessions \
+  -d '{"seed": 20260605, "player_class": "rogue", "max_turns": 50}'
+curl -s -X POST localhost:8765/sessions/<id>/actions -d '{"action": "d"}'
+curl -s -X DELETE localhost:8765/sessions/<id>
+```
+
+Scenario keys: `seed`, `player_class` (`warrior`, `mage`, `rogue`, `cleric`),
+`llm` (boolean, enables local Ollama content and Dungeon Master generation;
+off by default so a run never touches the GPU), `max_turns`, and `dungeon`
+(`width`, `height`, `max_rooms`, `room_min_size`, `room_max_size`). Unknown keys
+are rejected with the allowed list rather than silently ignored.
+
+An observation contains the rendered ASCII `frame`, parsed `stats`, player
+position and HP, inventory, recent messages, `legal_actions`, plus depth, kills,
+and `status` (`running`, `died`, `max_turns`, `exit`, `closed`). Only one
+session runs at a time because the game uses process-global configuration and
+RNG state; a second `POST /sessions` while one is running returns `409`. The
+server has no authentication and binds to localhost by default, so do not
+expose it beyond a trusted network.
+
 ## Built-in personas
 
 - `Default`: cautious survival and exploration.
