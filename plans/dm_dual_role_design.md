@@ -5,6 +5,8 @@ economy, the per-floor resolution and the strength gate in §5–§9 are **desig
 here, not built**.
 Companion: [`plans/entity_story_design.md`](entity_story_design.md) (trapped entity,
 theme, clues, endgame).
+Story layer — the Guardian, why the delver comes alone, the swappable story
+module: [`plans/prisoner_guardian_design.md`](prisoner_guardian_design.md).
 
 ## 0. The idea
 
@@ -21,6 +23,12 @@ at once:
 Both parties are the same model, both have finite resources, and both obey the same
 rules. The LLM **proposes**; deterministic code **disposes**. That is the whole
 design: a fair-minded DM that plays both sides without cheating for either.
+
+The two parties now have a named source of power: the **Prison** is the Guardian's
+denial budget, and the **Prisoner** is what it contains. A siphon moves power from
+denial into containment, so the "−1 pressure" cost in §7 is derived from one
+guardian ledger rather than set by hand — see
+[`plans/prisoner_guardian_design.md`](prisoner_guardian_design.md) §2.
 
 ## 1. The stance: it expects you to die
 
@@ -117,6 +125,8 @@ the cap bites).
    nothing deliberately eases a struggling player.
 4. No strength gate. Nothing compares the player's condition to the Warden's fixed
    stats, so the entity cannot distinguish "climbing well" from "arriving to die".
+   (The story now gives this a motive: the Prisoner's only way out is a delver who
+   can kill the Guardian, so "not yet strong enough" is its own fear.)
 5. No validator. The LLM's difficulty output is prose, not a checked plan.
 6. No trade-off. Aid can't be spent on `safety` vs `growth`, so the "temper vs
    carry" tension doesn't exist in the mechanics.

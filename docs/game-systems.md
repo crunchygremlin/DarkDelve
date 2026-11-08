@@ -81,6 +81,20 @@ per-floor plan, deterministic validator) is in
 [`plans/dm_dual_role_design.md`](../plans/dm_dual_role_design.md) and is **not
 implemented**.
 
+### The story layer (Guardian and Prisoner)
+
+The fiction sits behind a swappable `StoryModule` so the systems stay story-blind
+(text banks included, so clues and themes work with no model available). The
+reference module is **the prison**: a **Guardian** — the Warden at depth 26 — whose
+power is one pool split between containing the Prisoner and denying the delver,
+and a **Prisoner** that siphons from that pool. One integer therefore drives both
+the next floor's pressure and the prisoner's aid: a stone taken is a transfer, not
+a bonus. The Guardian wins if you leave; the Prisoner wins if you kill the Guardian;
+the delver comes alone because a crowd would force the Guardian to abandon
+containment. Design and build order:
+[`plans/prisoner_guardian_design.md`](../plans/prisoner_guardian_design.md) — **not
+implemented**.
+
 That proposal also has the prisoner **expecting the player to die** — it bets small
 on hopeful candidates rather than building a champion — and funds its purse from
 **siphon crystals**: one per selected floor, locked in a guarded den. Claiming one
