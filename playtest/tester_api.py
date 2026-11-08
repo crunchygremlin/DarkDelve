@@ -49,7 +49,9 @@ ACTIONS: tuple[str, ...] = (
     "m", "up", "down", "enter", "escape",
 )
 PLAYER_CLASSES: tuple[str, ...] = ("warrior", "mage", "rogue", "cleric")
-SCENARIO_KEYS = ("seed", "player_class", "llm", "max_turns", "dungeon")
+SCENARIO_KEYS = (
+    "seed", "player_class", "llm", "max_turns", "start_depth", "tourist", "dungeon"
+)
 DUNGEON_KEYS = ("width", "height", "max_rooms", "room_min_size", "room_max_size")
 DEFAULT_SEED = 20260605
 
@@ -72,6 +74,8 @@ class Scenario:
     player_class: str = "warrior"
     llm: bool = False
     max_turns: int = 500
+    start_depth: int = 1
+    tourist: bool = False
     width: int = 80
     height: int = 43
     max_rooms: int = 12
@@ -112,6 +116,10 @@ class Scenario:
         if not isinstance(llm, bool):
             raise ValueError("llm must be true or false")
         max_turns = _as_int(data.get("max_turns", 500), "max_turns", 1, 20000)
+        start_depth = _as_int(data.get("start_depth", 1), "start_depth", 1, 50)
+        tourist = data.get("tourist", False)
+        if not isinstance(tourist, bool):
+            raise ValueError("tourist must be true or false")
 
         width = _as_int(dungeon.get("width", 80), "dungeon.width", 20, 200)
         height = _as_int(dungeon.get("height", 43), "dungeon.height", 15, 120)
@@ -130,6 +138,8 @@ class Scenario:
             player_class=player_class,
             llm=llm,
             max_turns=max_turns,
+            start_depth=start_depth,
+            tourist=tourist,
             width=width,
             height=height,
             max_rooms=max_rooms,
@@ -145,6 +155,8 @@ class Scenario:
             "player_class": self.player_class,
             "llm": self.llm,
             "max_turns": self.max_turns,
+            "start_depth": self.start_depth,
+            "tourist": self.tourist,
             "dungeon": {
                 "width": self.width,
                 "height": self.height,
@@ -174,6 +186,7 @@ class PlaytestSession:
         self.history: list[dict[str, Any]] = []
         self.cleanup_error = ""
         self._frame = ""
+        self._colors: list[str] = []
         self._stats: dict[str, Any] = {}
         self._previous_globals: dict[tuple[str, str], Any] = {}
         self._game = self._create_game()
@@ -210,20 +223,57 @@ class PlaytestSession:
 
         if self.scenario.llm:
             game.initialize()
-            return game
+        else:
+            # Deterministic content and no local model: nothing touches the GPU.
+            original_start = darkdelve.EmbeddedOllama.start
 
-        # Deterministic content and no local model: nothing touches the GPU.
-        original_start = darkdelve.EmbeddedOllama.start
+            def _no_server(_self: Any) -> bool:
+                return False
 
-        def _no_server(_self: Any) -> bool:
-            return False
+            darkdelve.EmbeddedOllama.start = _no_server
+            try:
+                game.initialize()
+            finally:
+                darkdelve.EmbeddedOllama.start = original_start
 
-        darkdelve.EmbeddedOllama.start = _no_server
-        try:
-            game.initialize()
-        finally:
-            darkdelve.EmbeddedOllama.start = original_start
+        self._prepare_scenario(game)
         return game
+
+    def _prepare_scenario(self, game: Any) -> None:
+        """Descend to the requested floor and install tourist safety."""
+
+        if self.scenario.start_depth > 1:
+            for depth in range(2, self.scenario.start_depth + 1):
+                game.generate_level(depth, "main")
+            game.turn = 0
+            game.state.turn = 0
+
+        if self.scenario.tourist:
+            original_attack = game.attack
+            player = game.player
+
+            def _attack_without_player_damage(
+                attacker: Any,
+                defender: Any,
+                *args: Any,
+                _original: Any = original_attack,
+                _player: Any = player,
+                **kwargs: Any,
+            ) -> Any:
+                # A tourist run is for reading the level, not for surviving it.
+                if defender is _player:
+                    return None
+                return _original(attacker, defender, *args, **kwargs)
+
+            game.attack = _attack_without_player_damage
+            self._top_up_player(game)
+
+    def _top_up_player(self, game: Any) -> None:
+        player = getattr(game, "player", None)
+        if player is None:
+            return
+        player.hp = player.max_hp
+        player.nutrition = player.max_nutrition
 
     def _restore_globals(self) -> None:
         import darkdelve
@@ -236,6 +286,8 @@ class PlaytestSession:
     # ----------------------------------------------------------------- state
     def _capture(self) -> None:
         self._frame = self._game.render_frame_text()
+        color_reader = getattr(self._game, "console_frame_colors", None)
+        self._colors = list(color_reader()) if color_reader else []
         self._stats = extract_stats(self._frame)
 
     def _refresh_status(self) -> None:
@@ -256,6 +308,24 @@ class PlaytestSession:
         state = game.state
         player = game.player
         inventory = getattr(getattr(player, "inventory", None), "items", None) or []
+
+        ui = getattr(game, "ui", None)
+        camera = {
+            "x": int(getattr(ui, "camera_x", 0) or 0),
+            "y": int(getattr(ui, "camera_y", 0) or 0),
+        }
+        player_x = getattr(player, "x", None)
+        player_y = getattr(player, "y", None)
+        player_screen = {
+            "x": None if player_x is None else player_x - camera["x"],
+            "y": None if player_y is None else player_y - camera["y"],
+        }
+        map_shape = getattr(getattr(game, "dungeon_map", None), "shape", None)
+        map_size = (
+            {"width": int(map_shape[0]), "height": int(map_shape[1])}
+            if map_shape is not None
+            else None
+        )
 
         return {
             "session_id": self.session_id,
@@ -281,6 +351,10 @@ class PlaytestSession:
             "messages": list(getattr(game, "message_log", []))[-12:],
             "legal_actions": list(ACTIONS),
             "frame": self._frame,
+            "frame_colors": self._colors,
+            "camera": camera,
+            "player_screen": player_screen,
+            "map_size": map_size,
         }
 
     # ----------------------------------------------------------------- turns
@@ -301,6 +375,8 @@ class PlaytestSession:
             render_to_stdout=False,
             frame_text=self._frame,
         )
+        if self.scenario.tourist:
+            self._top_up_player(self._game)
         self.turn += 1
         self._capture()
         self._refresh_status()
@@ -415,6 +491,18 @@ def scenario_schema() -> dict[str, Any]:
                 "note": "enable local Ollama content and Dungeon Master generation",
             },
             "max_turns": {"type": "integer", "default": 500, "min": 1, "max": 20000},
+            "start_depth": {
+                "type": "integer",
+                "default": 1,
+                "min": 1,
+                "max": 50,
+                "note": "begin on this floor instead of the entrance",
+            },
+            "tourist": {
+                "type": "boolean",
+                "default": False,
+                "note": "the player takes no damage and never starves; for reading levels",
+            },
             "dungeon": {
                 "width": {"type": "integer", "default": 80, "min": 20, "max": 200},
                 "height": {"type": "integer", "default": 43, "min": 15, "max": 120},
@@ -422,6 +510,13 @@ def scenario_schema() -> dict[str, Any]:
                 "room_min_size": {"type": "integer", "default": 6, "min": 3, "max": 30},
                 "room_max_size": {"type": "integer", "default": 14, "min": 3, "max": 40},
             },
+        },
+        "observation": {
+            "frame": "text frame, one character per console cell",
+            "frame_colors": "one row per frame row, six hex characters (rrggbb) per cell",
+            "camera": "world position of the frame's top-left map cell",
+            "player_screen": "player position inside the frame",
+            "map_size": "dungeon dimensions in world cells",
         },
         "endpoints": {
             "GET /health": "server and active-session state",

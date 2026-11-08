@@ -952,13 +952,47 @@ class Game:
 
         return False
 
-    def _console_text(self) -> str:
-        """Return the current renderer console as plain text."""
+    def _active_console(self):
+        """Return the console of the active renderer backend, if it has one."""
 
         # Try both _console (TileRenderer) and _root_console (ConsoleRenderer)
         console = getattr(self.renderer, "_console", None)
         if console is None:
             console = getattr(self.renderer, "_root_console", None)
+        return console
+
+    def console_frame_colors(self) -> List[str]:
+        """Return the frame's per-cell foreground colours as hex rows.
+
+        Row *y* holds six characters per column of row *y* in
+        ``render_frame_text()``, so the colour of ``frames[y][x]`` is
+        ``colors[y][6 * x:6 * x + 6]`` as ``rrggbb``. Text frames otherwise
+        discard colour entirely, which makes lit and remembered tiles
+        indistinguishable to anything reading the frame.
+        """
+
+        console = self._active_console()
+        foreground = getattr(console, "fg", None) if console is not None else None
+        if foreground is None:
+            return []
+
+        rows = []
+        for y in range(console.height):
+            cells = []
+            for x in range(console.width):
+                try:
+                    red, green, blue = (int(value) for value in foreground[y][x][:3])
+                except (TypeError, IndexError, ValueError):
+                    cells.append("000000")
+                    continue
+                cells.append(f"{red:02x}{green:02x}{blue:02x}")
+            rows.append("".join(cells))
+        return rows
+
+    def _console_text(self) -> str:
+        """Return the current renderer console as plain text."""
+
+        console = self._active_console()
         if console is None:
             return ""
 

@@ -139,3 +139,54 @@ def test_http_round_trip(tmp_path, monkeypatch):
         httpd.shutdown()
         httpd.server_close()
         httpd.app.close_current()
+
+
+def test_observation_exposes_colour_and_camera(tmp_path, monkeypatch):
+    session = _session(tmp_path, monkeypatch)
+    try:
+        observed = session.observation()
+        rows = observed["frame"].split("\n")
+        colors = observed["frame_colors"]
+
+        assert len(colors) == len(rows)
+        assert all(len(row) == 6 * len(text) for row, text in zip(colors, rows))
+        assert all(set(row) <= set("0123456789abcdef") for row in colors)
+        assert len({row[:6] for row in colors}) > 1
+
+        camera = observed["camera"]
+        screen = observed["player_screen"]
+        assert screen["x"] == observed["player"]["x"] - camera["x"]
+        assert screen["y"] == observed["player"]["y"] - camera["y"]
+        assert 0 <= screen["x"] < len(rows[0])
+        assert 0 <= screen["y"] < len(rows)
+    finally:
+        session.close()
+
+
+def test_scenario_accepts_start_depth_and_tourist():
+    scenario = Scenario.from_dict({"start_depth": 3, "tourist": True})
+
+    assert scenario.start_depth == 3
+    assert scenario.tourist is True
+    assert scenario.to_dict()["start_depth"] == 3
+    assert scenario.to_dict()["tourist"] is True
+
+    with pytest.raises(ValueError, match="start_depth"):
+        Scenario.from_dict({"start_depth": 0})
+    with pytest.raises(ValueError, match="tourist"):
+        Scenario.from_dict({"tourist": "yes"})
+
+
+def test_session_starts_at_requested_depth_and_survives_as_tourist(tmp_path, monkeypatch):
+    session = _session(tmp_path, monkeypatch, start_depth=3, tourist=True, max_turns=8)
+    try:
+        first = session.observation()
+        assert first["depth"] == 3
+        assert first["turn"] == 0
+
+        for _ in range(6):
+            observed = session.act("e")
+            assert observed["status"] == "running"
+            assert observed["player"]["hp"] == observed["player"]["max_hp"]
+    finally:
+        session.close()

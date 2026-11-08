@@ -223,13 +223,23 @@ curl -s -X DELETE localhost:8765/sessions/<id>
 
 Scenario keys: `seed`, `player_class` (`warrior`, `mage`, `rogue`, `cleric`),
 `llm` (boolean, enables local Ollama content and Dungeon Master generation;
-off by default so a run never touches the GPU), `max_turns`, and `dungeon`
-(`width`, `height`, `max_rooms`, `room_min_size`, `room_max_size`). Unknown keys
-are rejected with the allowed list rather than silently ignored.
+off by default so a run never touches the GPU), `max_turns`, `start_depth`
+(1–50, begin on that floor instead of the entrance), `tourist` (boolean: the
+player takes no damage and never starves, for reading a level rather than
+surviving it), and `dungeon` (`width`, `height`, `max_rooms`, `room_min_size`,
+`room_max_size`). Unknown keys are rejected with the allowed list rather than
+silently ignored.
 
 An observation contains the rendered ASCII `frame`, parsed `stats`, player
 position and HP, inventory, recent messages, `legal_actions`, plus depth, kills,
-and `status` (`running`, `died`, `max_turns`, `exit`, `closed`). Only one
+and `status` (`running`, `died`, `max_turns`, `exit`, `closed`). `frame_colors`
+carries the palette the text frame drops: one row per frame row with six hex
+characters (`rrggbb`) per cell, so the colour of `frame[y][x]` is
+`frame_colors[y][6 * x:6 * x + 6]`. Remembered floor and lit floor share the
+same `.` glyph and differ only here. `camera` is the world position of the
+frame's top-left map cell, `player_screen` is the player inside the frame, and
+`map_size` gives the dungeon's dimensions, because the map scrolls once the
+player moves away from the origin. Only one
 session runs at a time because the game uses process-global configuration and
 RNG state; a second `POST /sessions` while one is running returns `409`. The
 server has no authentication and binds to localhost by default, so do not
