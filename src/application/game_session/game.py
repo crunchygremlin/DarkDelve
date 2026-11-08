@@ -150,6 +150,7 @@ class Game:
         self.ollama = EmbeddedOllama(
             self.config['llm']['model'],
             keep_alive=self.config['llm'].get('keep_alive', '2h'),
+            num_ctx=self.config['llm'].get('num_ctx', 4096),
         )
         if not self.ollama.start():
             self.add_message("Warning: Could not start Ollama. Using fallback content.")
@@ -181,7 +182,14 @@ class Game:
         self.llm_calls_this_turn = 0
         
         if self.dm_enabled:
-            ollama_service = OllamaService(base_url=dm_config.get('ollama_endpoint', 'http://localhost:11434'))
+            # The DM shares the game's model, context, and keep_alive so both
+            # clients ask Ollama for the same resident copy of the model.
+            ollama_service = OllamaService(
+                base_url=dm_config.get('ollama_endpoint', 'http://localhost:11434'),
+                model=dm_config.get('model', self.config['llm']['model']),
+                keep_alive=self.config['llm'].get('keep_alive', '2h'),
+                num_ctx=self.config['llm'].get('num_ctx', 4096),
+            )
             level_design = LevelDesignService(self.llm_logger, ollama_service)
             self.dm_agent = DungeonMasterAgent(ollama_service, level_design, self.llm_logger)
             # Set entity memory path from config if provided

@@ -2,6 +2,7 @@
 
 import json
 import subprocess
+import threading
 import time
 from pathlib import Path
 from typing import Any, Optional
@@ -9,6 +10,13 @@ from typing import Any, Optional
 import requests
 
 from src.shared.exceptions.infrastructure_exceptions import ExternalServiceException
+
+
+# Ollama allocates a separate KV-cache slot for each request it runs at the same
+# time. The game generates content from the main thread, a worker thread, and the
+# dungeon master, so without a gate three requests can land together and grow the
+# cache past the card's VRAM. Every client shares this one lock.
+llm_generation_lock = threading.Lock()
 
 
 class OllamaService:
@@ -20,11 +28,13 @@ class OllamaService:
         base_url: str = "http://127.0.0.1:11434",
         ollama_path: Optional[str] = None,
         keep_alive: Optional[str] = "2h",
+        num_ctx: Optional[int] = 4096,
     ):
         self.model = model
         self.base_url = base_url
         self.ollama_path = ollama_path or "ollama"
         self.keep_alive = keep_alive
+        self.num_ctx = num_ctx
         self._process: Optional[subprocess.Popen] = None
         self._started = False
         self._model_loaded = False
@@ -92,11 +102,15 @@ class OllamaService:
             keep_alive = kwargs.get("keep_alive", self.keep_alive)
             if keep_alive is not None:
                 payload["keep_alive"] = keep_alive
-            resp = requests.post(
-                f"{self.base_url}/api/generate",
-                json=payload,
-                timeout=kwargs.get("timeout", 30)
-            )
+            num_ctx = kwargs.get("num_ctx", self.num_ctx)
+            if num_ctx is not None:
+                payload["num_ctx"] = int(num_ctx)
+            with llm_generation_lock:
+                resp = requests.post(
+                    f"{self.base_url}/api/generate",
+                    json=payload,
+                    timeout=kwargs.get("timeout", 30)
+                )
             if resp.status_code == 200:
                 self._model_loaded = True
                 return resp.json().get('response', '').strip()

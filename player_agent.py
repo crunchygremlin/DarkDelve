@@ -83,6 +83,7 @@ class OllamaConfig:
     model: str = DEFAULT_MODEL
     temperature: float = 0.7
     top_p: float = 0.9
+    num_ctx: int = 4096
     num_predict: int = 512
     timeout: float = 30.0
     retries: int = 2
@@ -93,6 +94,7 @@ class OllamaConfig:
         self.temperature = float(self.temperature)
         self.top_p = float(self.top_p)
         self.num_predict = int(self.num_predict)
+        self.num_ctx = int(self.num_ctx)
         self.timeout = float(self.timeout)
         self.retries = int(self.retries)
         if self.safe_action not in VALID_ACTIONS:
@@ -109,6 +111,7 @@ class OllamaConfig:
             "model",
             "temperature",
             "top_p",
+            "num_ctx",
             "num_predict",
             "timeout",
             "retries",
@@ -249,6 +252,7 @@ class PlayerAgent:
             "format": "json",
             "temperature": self.config.temperature,
             "top_p": self.config.top_p,
+            "num_ctx": self.config.num_ctx,
             "num_predict": self.config.num_predict,
         }
 

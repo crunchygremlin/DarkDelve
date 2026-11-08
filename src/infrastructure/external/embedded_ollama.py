@@ -9,16 +9,23 @@ from typing import Optional
 import requests
 
 from src.infrastructure.configuration.paths import VENDOR_PATH
+from src.infrastructure.external.ollama_service import llm_generation_lock
 
 class EmbeddedOllama:
     """Manages local Ollama instance as child process"""
     
-    def __init__(self, model: str = "qwen2.5-coder:7b-instruct", keep_alive: Optional[str] = "2h"):
+    def __init__(
+        self,
+        model: str = "qwen2.5-coder:7b-instruct",
+        keep_alive: Optional[str] = "2h",
+        num_ctx: Optional[int] = 4096,
+    ):
         self.model = model
         self.process: Optional[subprocess.Popen] = None
         self.base_url = "http://127.0.0.1:11434"
         self.ollama_path = self._find_or_install_ollama()
         self.keep_alive = keep_alive
+        self.num_ctx = num_ctx
         self._started = False
         self._model_loaded = False
         self._available: Optional[bool] = None
@@ -50,8 +57,23 @@ class EmbeddedOllama:
         # Fallback - will fail gracefully
         return "ollama"
     
+    def _server_responding(self) -> bool:
+        try:
+            return requests.get(f"{self.base_url}/api/tags", timeout=1).status_code == 200
+        except Exception:
+            return False
+
     def start(self) -> bool:
         if self._started:
+            self._available = True
+            return True
+        
+        # Reuse a server that is already listening (systemd, a previous game
+        # session, a manual `ollama serve`) instead of spawning a second one.
+        # Spawning anyway forks a process that cannot bind the port, and each
+        # game/seed in a soak run used to do it.
+        if self._server_responding():
+            self._started = True
             self._available = True
             return True
         
@@ -122,11 +144,15 @@ class EmbeddedOllama:
             keep_alive = kwargs.get("keep_alive", self.keep_alive)
             if keep_alive is not None:
                 payload["keep_alive"] = keep_alive
-            resp = requests.post(
-                f"{self.base_url}/api/generate",
-                json=payload,
-                timeout=kwargs.get("timeout", 30)
-            )
+            num_ctx = kwargs.get("num_ctx", self.num_ctx)
+            if num_ctx is not None:
+                payload["num_ctx"] = int(num_ctx)
+            with llm_generation_lock:
+                resp = requests.post(
+                    f"{self.base_url}/api/generate",
+                    json=payload,
+                    timeout=kwargs.get("timeout", 30)
+                )
             if resp.status_code == 200:
                 self._model_loaded = True
                 self._available = True
