@@ -14,8 +14,10 @@ from ollama_playtester import PlaytestConfig, TelemetryStore
 
 
 def test_smart_agent_runs_200_turns_and_writes_telemetry(tmp_path, monkeypatch):
-    monkeypatch.setattr(darkdelve, "CACHE_PATH", tmp_path)
-    monkeypatch.setattr(darkdelve, "HIGHSCORES_PATH", tmp_path / "highscores.json")
+    monkeypatch.setattr("src.application.game_session.game.CACHE_PATH", tmp_path)
+    monkeypatch.setattr(
+        "src.application.game_session.game.HIGHSCORES_PATH", tmp_path / "highscores.json"
+    )
     monkeypatch.setitem(darkdelve.CONFIG["game"], "seed", 1234)
     monkeypatch.setitem(darkdelve.CONFIG["dungeon_master"], "enabled", False)
 

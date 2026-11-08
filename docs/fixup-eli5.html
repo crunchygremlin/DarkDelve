@@ -210,6 +210,24 @@
 </div>
 <p>Nine of the 30 runs still ended on depth 2. That is now a balance signal rather than a harness bug, so I left the numbers alone for a separate, data-driven pass.</p>
 
+<h2>Architecture cleanup: Phase F</h2>
+<p>The last big piece was the <code>Game</code> class itself: 1,840 lines that did level setup, turn order, combat, inventory screens, rendering, and menu handling. Phase F moved it into the application layer and split its supporting pieces out of the single file.</p>
+<div class="grid three">
+  <div class="card">
+    <h3>Game session</h3>
+    <p><code>Game</code>, <code>GameState</code>, and the identification/survival systems now live under <code>src/application/game_session/</code>.</p>
+  </div>
+  <div class="card">
+    <h3>Presentation</h3>
+    <p><code>UI</code>, keyboard input, and the shared color/symbol theme moved under <code>src/presentation/</code>.</p>
+  </div>
+  <div class="card">
+    <h3>Compatibility</h3>
+    <p><code>darkdelve.py</code> stays as the entry point and re-exports every moved name, so existing imports and tests still work.</p>
+  </div>
+</div>
+<p>The entry file dropped from <strong>2,993 lines to 240</strong>. The full 1,370-test suite passed after the move, including seeded dungeon/combat snapshots, inventory dispatch, rendering, entity-story integration, and the 200-turn playtest smoke test.</p>
+
 <h2>Bugs and rough edges fixed</h2>
 <div class="grid three">
   <div class="card">
@@ -281,13 +299,15 @@ scripts/check.sh</code></pre>
 <h2>What I deliberately left alone</h2>
 <ul>
   <li><strong>No rebalancing.</strong> Depth-2 difficulty was not changed; the harness is now good enough to measure it later.</li>
-  <li><strong>No big architecture rewrite.</strong> The monolith split is still a separate, phased project.</li>
+  <li><strong>No big-bang rewrite.</strong> The monolith split stayed phased, with compatibility re-exports at every step.</li>
   <li><strong>No cleaning of historical leaderboard entries.</strong> The 17 old <code>Unknown</code> causes are left as history; new runs record causes correctly.</li>
   <li><strong>No claim that the LLM is required.</strong> The nightly runs are deliberately LLM-free and deterministic; the local LLM was smoke-tested separately.</li>
 </ul>
 
 <h2>Where everything lives</h2>
 <ul>
+  <li><a href="../src/application/game_session/game.py">src/application/game_session/game.py</a> — the runtime game loop and commands.</li>
+  <li><a href="../src/presentation/ui.py">src/presentation/ui.py</a> — HUD and map rendering.</li>
   <li><a href="../playtest/smart_playtest.py">playtest/smart_playtest.py</a> — the agent and runner.</li>
   <li><a href="../tests/test_smart_playtest_smoke.py">tests/test_smart_playtest_smoke.py</a> — 200-turn smoke test.</li>
   <li><a href="../playtest/README.md">playtest/README.md</a> — usage and result table.</li>
@@ -296,7 +316,7 @@ scripts/check.sh</code></pre>
 </ul>
 
 <div class="footer">
-  <p><strong>Commit trail:</strong> <code>1e22a63</code> made the suite green and cleaned the repo; <code>26cf493</code> added the deterministic agent, death-cause telemetry, and the 200-turn smoke test. The morning follow-up with the 10-seed soak, retreat fix, 30-seed confirmation, docs pass, and Phase A extraction is in the latest commits.</p>
+  <p><strong>Commit trail:</strong> <code>1e22a63</code> made the suite green and cleaned the repo; <code>26cf493</code> added the deterministic agent, death-cause telemetry, and the 200-turn smoke test. The follow-up commits added the soak fixes, docs pass, and W4 Phases A–F; Phase F is the latest extraction.</p>
   <p>Report generated on 2026-11-07. Sleep well — the robot kept playing.</p>
 </div>
 

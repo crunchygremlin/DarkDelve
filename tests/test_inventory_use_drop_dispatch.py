@@ -16,6 +16,7 @@ drops it, and that the D/U handlers are structural siblings of the RETURN elif
 (checked with the AST, not source line numbers).
 """
 import ast
+import inspect
 import os
 import sys
 import unittest
@@ -45,9 +46,7 @@ def make_scripted_queue(events):
     return _wait_for_events
 
 
-DARKDELVE_PATH = os.path.join(
-    os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "darkdelve.py"
-)
+GAME_SOURCE_PATH = inspect.getsourcefile(Game)
 
 
 class TestInventoryUseDropDispatch(unittest.TestCase):
@@ -107,7 +106,7 @@ class TestInventoryUseDropDispatch(unittest.TestCase):
 
     # ---- STRUCTURAL CHECK: D/U are siblings of the RETURN elif ----
     def test_d_and_u_handlers_are_top_level_siblings_of_return(self):
-        with open(DARKDELVE_PATH) as f:
+        with open(GAME_SOURCE_PATH) as f:
             tree = ast.parse(f.read())
 
         game_cls = next(

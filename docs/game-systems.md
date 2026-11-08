@@ -8,10 +8,12 @@ Quick reference for all major game systems. Update this when systems change.
 
 | System | Location | Key Class/Function | Purpose |
 |--------|----------|-------------------|---------|
-| Game Loop | `darkdelve.py` | `Game.main_loop()` | Drives the entire game; processes player + monster turns |
+| Game Loop | `src/application/game_session/game.py` | `Game.main_loop()` | Drives the entire game; processes player + monster turns |
 | Energy/Turn Scheduler | `src/domain/services/energy_system.py` | `EnergySystem` | Determines who acts and when |
 | Entity System | `src/domain/entities/core_entities.py` | `Entity` | Base class for all game objects (player, mobs, items) |
-| Map/Dungeon | `darkdelve.py` | `dungeon_map` (np.ndarray) | 2D grid; `True`=wall, `False`=floor |
+| Game State | `src/application/game_session/game_state.py` | `GameState` | Per-run seed, depth, kills, score, and death cause |
+| Map/Dungeon | `src/application/game_session/game.py` | `dungeon_map` (np.ndarray) | 2D grid; `True`=wall, `False`=floor |
+| Rendering / Input | `src/presentation/ui.py`, `src/presentation/input_handler.py` | `UI`, `InputHandler` | HUD/map rendering and keyboard action dispatch |
 | FOV | `src/domain/services/fov_system.py` | `FOVSystem` | Computes visible tiles from player position |
 | Content Generation | `src/application/services/content_generator.py` | `ContentGenerator` | LLM-powered theme/monster/item generation |
 
@@ -192,4 +194,4 @@ Distance: Chebyshev (max of abs dx, abs dy) for movement
 
 ---
 
-*Combat and architecture references verified on 2026-11-07; W4 Phases D–E moved the runtime and generation systems into `src/`.*
+*Combat and architecture references verified on 2026-11-07; W4 Phases D–F moved the runtime, generation, and presentation systems into `src/`.*

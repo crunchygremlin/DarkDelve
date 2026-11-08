@@ -68,7 +68,7 @@ class TestTileRendering(unittest.TestCase):
         ], dtype=bool)
         
         # Mock the colors
-        with patch('darkdelve.COLORS', {
+        with patch('src.presentation.ui.COLORS', {
             'wall': (255, 255, 255),
             'floor': (128, 128, 128)
         }):
@@ -112,7 +112,7 @@ class TestTileRendering(unittest.TestCase):
         ], dtype=bool)
         
         # Mock the colors
-        with patch('darkdelve.COLORS', {
+        with patch('src.presentation.ui.COLORS', {
             'wall': (255, 255, 255),
             'floor': (128, 128, 128)
         }):
@@ -159,7 +159,7 @@ class TestTileRendering(unittest.TestCase):
         ], dtype=bool)
         
         # Mock the colors
-        with patch('darkdelve.COLORS', {
+        with patch('src.presentation.ui.COLORS', {
             'wall': (255, 255, 255),
             'floor': (128, 128, 128)
         }):
@@ -212,7 +212,7 @@ class TestTileRendering(unittest.TestCase):
         ], dtype=bool)
         
         # Mock the colors
-        with patch('darkdelve.COLORS', {
+        with patch('src.presentation.ui.COLORS', {
             'wall': (255, 255, 255),
             'floor': (128, 128, 128)
         }):
@@ -252,7 +252,7 @@ class TestTileRendering(unittest.TestCase):
         fov = np.array([[True]], dtype=bool)
         explored = np.array([[True]], dtype=bool)
         
-        with patch('darkdelve.COLORS', {
+        with patch('src.presentation.ui.COLORS', {
             'wall': (255, 255, 255),
             'floor': (128, 128, 128)
         }):
@@ -304,7 +304,7 @@ class TestTileRendering(unittest.TestCase):
         ]
         
         # Mock the colors
-        with patch('darkdelve.COLORS', {
+        with patch('src.presentation.ui.COLORS', {
             'wall': (255, 255, 255),
             'floor': (128, 128, 128)
         }):
@@ -502,7 +502,7 @@ class TestTileRendering(unittest.TestCase):
         player = MockPlayer()
         
         # Mock the colors
-        with patch('darkdelve.COLORS', {
+        with patch('src.presentation.ui.COLORS', {
             'wall': (255, 255, 255),
             'floor': (128, 128, 128),
             'text': (220, 220, 220),
@@ -561,7 +561,7 @@ class TestTileRendering(unittest.TestCase):
         ], dtype=bool)
         
         # Mock the colors
-        with patch('darkdelve.COLORS', {
+        with patch('src.presentation.ui.COLORS', {
             'wall': (255, 255, 255),
             'floor': (128, 128, 128),
             'text': (220, 220, 220),
@@ -642,7 +642,7 @@ class TestTileRendering(unittest.TestCase):
         state = MockGameState()
         
         # Mock the colors
-        with patch('darkdelve.COLORS', {
+        with patch('src.presentation.ui.COLORS', {
             'wall': (255, 255, 255),
             'floor': (128, 128, 128),
             'text': (220, 220, 220),
@@ -760,7 +760,7 @@ class TestTileRendering(unittest.TestCase):
         state = MockGameState()
         
         # Mock the colors
-        with patch('darkdelve.COLORS', {
+        with patch('src.presentation.ui.COLORS', {
             'wall': (255, 255, 255),
             'floor': (128, 128, 128),
             'text': (220, 220, 220),

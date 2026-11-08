@@ -1,5 +1,6 @@
 """Integration test for Entity Story feature - exercises darkdelve.py path."""
 
+import copy
 import pytest
 import sys
 import os
@@ -25,21 +26,21 @@ class TestEntityStoryIntegration:
         # Create a temp entity memory file to avoid polluting shared cache
         temp_memory_path = str(tmp_path / "entity_memory.json")
         
-        with patch('darkdelve.EmbeddedOllama') as mock_ollama, \
-             patch('darkdelve.ContentCache'), \
-             patch('darkdelve.create_renderer') as mock_renderer, \
-             patch('darkdelve.UI'), \
-             patch('darkdelve.InputHandler'), \
-             patch('darkdelve.DungeonGenerator'), \
-             patch('darkdelve.ContentGenerator'), \
-             patch('darkdelve.AgentManager'), \
-             patch('darkdelve.AgentTurnProcessor'), \
-             patch('darkdelve.llm_worker_func'), \
-             patch('darkdelve.OllamaService'), \
-             patch('darkdelve.LevelDesignService'), \
-             patch('darkdelve.DungeonMasterAgent') as mock_dm_agent_class, \
-             patch('darkdelve.LLMLogger'), \
-             patch('darkdelve.threading.Thread'):
+        with patch('src.application.game_session.game.EmbeddedOllama') as mock_ollama, \
+             patch('src.application.game_session.game.ContentCache'), \
+             patch('src.application.game_session.game.create_renderer') as mock_renderer, \
+             patch('src.application.game_session.game.UI'), \
+             patch('src.application.game_session.game.InputHandler'), \
+             patch('src.application.game_session.game.DungeonGenerator'), \
+             patch('src.application.game_session.game.ContentGenerator'), \
+             patch('src.application.game_session.game.AgentManager'), \
+             patch('src.application.game_session.game.AgentTurnProcessor'), \
+             patch('src.application.game_session.game.llm_worker_func'), \
+             patch('src.application.game_session.game.OllamaService'), \
+             patch('src.application.game_session.game.LevelDesignService'), \
+             patch('src.application.game_session.game.DungeonMasterAgent') as mock_dm_agent_class, \
+             patch('src.application.game_session.game.LLMLogger'), \
+             patch('src.application.game_session.game.threading.Thread'):
             
             # Setup mocks
             mock_ollama_instance = Mock()
@@ -77,7 +78,7 @@ class TestEntityStoryIntegration:
             
             # Mock config - use temp path for entity memory
             import darkdelve
-            original_config = darkdelve.CONFIG.copy()
+            original_config = copy.deepcopy(darkdelve.CONFIG)
             darkdelve.CONFIG['dungeon_master'] = {
                 'enabled': True,
                 'ollama_endpoint': 'http://localhost:11434',
@@ -186,10 +187,12 @@ class TestEntityStoryIntegration:
             game.stair_down_pos = (20, 20)
             game.stair_up_pos = (5, 5)
             
-            yield game
-            
-            # Restore config
-            darkdelve.CONFIG = original_config
+            try:
+                yield game
+            finally:
+                # Game holds this shared config object, so restore it in place.
+                darkdelve.CONFIG.clear()
+                darkdelve.CONFIG.update(original_config)
     
     def test_place_clue_directives_method_exists(self, game):
         """Test that _place_clue_directives method exists and is callable."""

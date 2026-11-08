@@ -1,6 +1,6 @@
 # DarkDelve Improvement Plan
 
-**Status:** In progress — Workstreams 1–5 complete; W4 Phases A–E complete
+**Status:** Complete — Workstreams 1–5 and W4 Phases A–F complete
 **Date:** 2026-11-07
 **Baseline commit:** `23bffc7` (branch `master`)
 **Scope selected:** test/CI trust, docs refresh, repo hygiene, architecture, playtest agent
@@ -382,11 +382,20 @@ name. `tests/test_phase_e_characterization.py` pins facade identity, prompt-hash
 misses and use counts, cached LLM reads, cache writes, and invalid-cache recovery. The
 seeded dungeon snapshot is unchanged. `darkdelve.py` dropped from 3,484 to 2,993 lines.
 
+Phase F moved `Game` to `src/application/game_session/game.py`, `GameState` to
+`src/application/game_session/game_state.py`, the runtime systems to
+`src/application/game_session/systems.py`, `UI`/`InputHandler`/theme to
+`src/presentation/`, and the save/highscore/Ollama/legacy-LLM support modules to their
+infrastructure and application packages; `darkdelve.py` re-exports every public name.
+`tests/test_phase_f_characterization.py` pins facade identity, module ownership, and
+construction with the extracted runtime systems. The seeded level/combat snapshots and
+the inventory dispatch/UI/story/playtest tests are unchanged.
+
 ### Target
 
-The original target was under 1,500 lines after Phases A–D. The extraction reached 2,993
-after Phase E, so that estimate was too optimistic. `Game` is now the dominant remaining
-block. The under-800 target remains for Phase F.
+The original target was under 1,500 lines after Phases A–D, revised to under 800 for
+Phase F. The final facade is 240 lines. `darkdelve.py` dropped from 2,993 to 240 lines
+across Phase F.
 
 ---
 
@@ -482,5 +491,5 @@ suite is green, otherwise refactor regressions are indistinguishable from the ex
 
 ## 10. Open questions
 
-None outstanding. D1 and D3 are decided; W1–W3 and W5 are complete, and W4 Phases A–E
-are complete. Remaining work is W4 Phase F, then a data-driven floor-2 balance plan.
+None outstanding. D1 and D3 are decided; W1–W3, W5, and W4 Phases A–F are complete.
+The remaining follow-up is a data-driven floor-2 balance plan.

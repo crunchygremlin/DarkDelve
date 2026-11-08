@@ -36,7 +36,7 @@ The DarkDelve Map System is a comprehensive roguelike dungeon generation and ren
 
 **Algorithm:** Uses `tcod.map.compute_fov()` with `FOV_BASIC` algorithm
 
-### 3. UI Rendering (`darkdelve.py:UI`)
+### 3. UI Rendering (`src/presentation/ui.py:UI`)
 
 **Purpose:** Renders the dungeon map, entities, and UI elements to the console.
 
@@ -86,7 +86,7 @@ The DarkDelve Map System is a comprehensive roguelike dungeon generation and ren
    └── UI.render_ui() → status panel
 
 3. Player Input
-   └── InputHandler.handle_event()
+   └── src/presentation/input_handler.py:InputHandler.handle_event()
        └── Entity.move_to() with collision check
        └── Update FOV
        └── Render frame

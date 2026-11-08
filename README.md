@@ -93,7 +93,8 @@ Edit `config/game.yaml` to customize:
 
 ```
 DarkDelve/
-├── darkdelve.py          # Main game (single file)
+├── darkdelve.py          # Entry point and compatibility facade
+├── src/                  # Application, domain, infrastructure, presentation
 ├── build.py              # Build script
 ├── config/
 │   └── game.yaml         # All configuration

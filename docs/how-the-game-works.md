@@ -376,7 +376,9 @@ For those who want to dive into the code:
 
 | System | Key File(s) | Key Classes |
 |--------|------------|-------------|
-| Game Loop | `darkdelve.py` | `Game.main_loop()` |
+| Game Loop | `src/application/game_session/game.py` | `Game.main_loop()` |
+| Game State | `src/application/game_session/game_state.py` | `GameState` |
+| Rendering / Input | `src/presentation/ui.py`, `src/presentation/input_handler.py` | `UI`, `InputHandler` |
 | Energy System | `src/domain/services/energy_system.py` | `EnergySystem` |
 | Entities | `src/domain/entities/core_entities.py` | `Entity`, `Inventory`, `Item`, `MobTemplate`, `MobRoster`, `LevelTheme` |
 | Movement | `src/domain/entities/core_entities.py` | `Entity.move_to()`, `Entity.move_towards()` |
@@ -394,4 +396,4 @@ For those who want to dive into the code:
 
 ---
 
-*Combat references verified on 2026-11-07; the file map includes the Phase C entity and Phase D–E system extractions.*
+*Combat references verified on 2026-11-07; the file map includes the Phase C entity and Phase D–F runtime, generation, and presentation extractions.*
