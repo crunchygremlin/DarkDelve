@@ -119,32 +119,118 @@ strategy.
 The tension is not good versus evil. It is **"go home" versus "one more floor"**,
 and both voices belong to something old that has been alone for a very long time.
 
-## 5. Barks: the delivery channel
+## 5. Barks: the command channel
 
-The shipped spec calls a bark "a creature's mutter" — one mob, one line, attached by
-`_spawn_clue` (`game.py:556-563`). The intended design, and the one specified here,
-is **intermob communication**: two of the Guardian's servants talking to each other,
-overheard. It is better than notes and murals on every axis that matters:
+A bark is not story text with a mob attached. It is the **audible surface of the
+order/report channel** that already exists in the agent layer: a leader tells its
+underlings what to do, underlings tell the leader what they see, and the player
+hears the exchange without being told what it means.
 
-- it needs **no player action** to trigger (the notes are currently inert because
-  nothing reads `note_text`; see `plans/dm_dual_role_design.md` §3);
-- it is **ambient**, so it can characterise a floor without stopping the game;
-- it **dramatises the split** instead of explaining it;
-- failure mode is graceful: no mob of the right type in earshot, no bark, no crash.
+Two payoffs from one system: the mobs become genuinely coordinated, and the player
+learns the language by watching what happens after a bark instead of reading a
+tooltip.
 
-Placement: a bark pair is scheduled onto two mobs that share a room, drawn from the
-module's `bark_pairs` for this depth band. When both are in FOV and within earshot,
-print line one, then line two on the following turn. Mark both shown.
+### 5.1 What already exists (verified)
 
-Reference pairs (the whole story can be told with these and nothing else):
-
-| Depth | First speaker | Second speaker |
+| Piece | State | Where |
 |---|---|---|
-| 1–5 | "It's still down there." | "Then stop listening to it." |
-| 6–10 | "The seal's thinner on nine. Ask the sergeant." | "The sergeant's been on nine for a month." |
-| 11–15 | "It knew my name. I never gave it my name." | "You gave it your name when you walked in." |
-| 16–20 | "How much longer do we hold this?" | "Until it stops asking that." |
-| 21–25 | "The Warden hasn't left the cell in years." | "The Warden *is* the cell." |
+| Order / report / alert messages with priority queues | **built** | `agent_communication.py` — `send_order`, `broadcast_order`, `request_orders`, `report_status`, `send_alert`; publishes `order_issued`, `orders_requested`, `status_reported`, `alert_sent` |
+| Command chain registration | **built** | `register_chain(leader_id, subordinate_ids)` |
+| Leader command on the string-topic bus | **built, hardcoded** | `SwarmTemplateService.issue_leader_command` publishes `"leader_command"`, but its only call site passes `command="guard"` |
+| `CommanderOrder.shout` | **built, dead** | a string field never routed or displayed |
+| `has_orders` behaviour condition | **built, never satisfied** | reads `entity_state["orders"]`, which the orchestrator always passes as `[]` |
+| A squad actually obeying orders | **missing** | `CommanderAgent.get_order_for_subordinate` exists; nothing calls it |
+| Audibility, vocabulary, player codex | **missing** | none of it exists |
+
+The plumbing is mostly there; the *coordination* is a stub. The work is routing, an
+audible surface, and a player-side codex — not a new AI.
+
+### 5.2 Vocabulary (closed, so it can be learned)
+
+Thirteen tokens, so a player can learn most of a tongue in one run. Payloads are
+data, never prose.
+
+**Orders — leader → every subordinate in earshot**
+
+| Token | Meaning | Mechanical effect |
+|---|---|---|
+| `ka` | advance | move to contact |
+| `tu` | take *that one* | all attack the bark's `target_id` |
+| `sho` | hold | `HOLD_POSITION` |
+| `ri` / `ra` | flank left / right | approach around the target |
+| `nem` | regroup | return to the leader's tile |
+| `ul` | withdraw | fall back toward `home_position` |
+
+**Reports — subordinate → leader only**
+
+| Token | Meaning | Mechanical effect |
+|---|---|---|
+| `tik` | contact, *that way* | leader learns the player's position for 2 turns |
+| `hok` | wounded | leader may `nem` or `ul` |
+| `dan` | target down | leader clears its focus target |
+| `sos` | need help | leader prioritises the nearest ally |
+| `kem` | way is clear | leader may `ka` |
+| `nul` | nothing here | leader stops searching this room |
+
+### 5.3 Routing
+
+- A bark is heard by any entity within earshot (default 8 tiles) with a clear line.
+  Reuse `PerceptionModifiers.hearing_range` / `ignore_walls_hearing` rather than
+  inventing a second hearing model.
+- One link per turn. `lieutenant → squad leader → squad` is two links, so a report
+  arrives a turn late and that delay is legible in play.
+- `BarkChannel.route()` returns the listeners; only listeners apply the payload. A
+  dead link silences everything below it: kill the sergeant and the pack stops
+  flanking. That is the player's counterplay and it belongs in the log.
+- Reports expire after 2 turns; orders hold until replaced. A squad with no leader
+  falls back to uncoordinated behaviour, which is already the default agent path.
+
+### 5.4 The player's side: a codex, not a tooltip
+
+The bark renders as an untranslated token — `«ka-tuk»` — until the player earns the
+meaning:
+
+- **Observation.** Each heard bark records `(token, role, action actually taken by
+  the listeners within 2 turns)`.
+- **Decode.** After **3 corroborated observations** of the same token→action pair,
+  the token joins the per-run codex and renders as its meaning; one line announces
+  it: `You think «ka-tuk» means: advance.`
+- **Wrong is possible but rare.** A bark whose order was interrupted (listeners dead,
+  path blocked) is not counted, so a coincidence can briefly mislead the player —
+  fair, and memorable.
+- **Language.** `SkillSet.language` already exists (`INT + CHA`, computed in
+  `player_profile_service.py`) and nothing reads it. Use it as a shortcut gated per
+  tongue (`LevelTheme.monster_theme`: goblin / undead / demon / beast / abyssal):
+  ≥ 4.0 translates the words immediately; 2.0–4.0 reveals only the *category* ("an
+  order", "a report"); below that, tokens only. Knowing goblin does not help with
+  the Warden's servants.
+- Codex state belongs to the run, not the disk. Cross-run retention is a later option.
+
+### 5.5 Fairness rules
+
+| # | Rule |
+|---|---|
+| B1 | A bark carries only what its speaker perceived (report) or decided (order). No bark reveals the player's position to an entity that could not see it. |
+| B2 | No bark, no coordination. Removing a speaker removes exactly what that speaker enabled — never a hidden stat. |
+| B3 | The codex decodes from observation or a language check only. The game never explains a token the player has not earned. |
+
+### 5.6 Where the story rides
+
+The garrison's lines are **payload-free barks**: same channel, same token renderer,
+no order attached. They are how the player learns the garrison is losing faith
+without anyone stopping to explain it.
+
+| Depth | Overheard |
+|---|---|
+| 1–5 | "It's still down there." / "Then stop listening to it." |
+| 6–10 | "The seal's thinner on nine. Ask the sergeant." / "The sergeant's been on nine for a month." |
+| 11–15 | "It knew my name. I never gave it my name." / "You gave it your name when you walked in." |
+| 16–20 | "How much longer do we hold this?" / "Until it stops asking that." |
+| 21–25 | "The Warden hasn't left the cell in years." / "The Warden *is* the cell." |
+
+These lines live in the story module (`overheard`); the thirteen tokens and the
+routing do not, because they are mechanics. Same split as §6: stories own words,
+systems own numbers.
 
 ## 6. The story module (swappability)
 
@@ -174,7 +260,7 @@ class StoryModule:
     # text banks — all deterministic, all usable with no model available
     themes: Dict[str, str]            # mood -> one-line dungeon theme
     clue_bank: Dict[str, List[str]]   # depth band -> clues ("early"|"mid"|"deep"|"cell")
-    bark_pairs: Dict[str, List[Tuple[str, str]]]
+    overheard: Dict[str, List[str]]      # depth band -> payload-free garrison lines
     objective_text: str               # "Slay the Warden of the Abyss at depth 26."
     death_text: str
     victory_text: str
@@ -196,8 +282,8 @@ same shape. A test swaps the stub in, generates a floor, and asserts the systems
 behave identically while only the strings change. That proves the abstraction
 without building a second story.
 
-Reference module contents to author: 4 themes, ~6 clues per band, 5 bark pairs,
-3 stone strings, 3 outcome strings. Roughly 50 lines of prose — the entire story
+Reference module contents to author: 4 themes, ~6 clues per band, 5 overheard
+lines, 3 stone strings, 3 outcome strings. Roughly 50 lines of prose — the entire story
 cost of the layer.
 
 ## 7. Where each piece lands
@@ -208,9 +294,11 @@ cost of the layer.
 | Guardian pool, denial → pressure | `GuardianLedger` | `src/domain/value_objects/guardian_ledger.py` |
 | Band shift from pressure | `depth_scaling.depth_power_band` (repair) | `src/domain/value_objects/depth_scaling.py` |
 | Stone placement + claim | `_place_stone_den`, `pickup_item` branch | `src/application/game_session/game.py` |
-| Bark pair scheduling + display | `_place_barks`, `_show_clues` | `src/application/game_session/game.py` |
+| Bark vocabulary + routing + audibility | `Bark`, `BarkKind`, `BarkChannel` | `src/domain/value_objects/bark.py`, `src/domain/services/bark_channel.py` |
+| Player codex + tongue check | `BarkCodex` | `src/domain/value_objects/bark_codex.py` |
+| Bark rendering in the log | `_show_barks` | `src/application/game_session/game.py` |
 | Ledger persistence across floors | `GameState` (`stones_taken`, `containment`) | `state.flags` + a field |
-| Telemetry | `emit_stone_claimed`, `emit_bark_heard` | `src/domain/services/entity_story_telemetry.py` |
+| Telemetry | `emit_stone_claimed`, `emit_bark_heard`, `emit_bark_decoded` | `src/domain/services/entity_story_telemetry.py` |
 | Outcome text | `objective_text`, `victory`, `game_over` | `game.py` |
 
 ## 8. Build order (smallest first)
@@ -221,17 +309,23 @@ one above it passes.
 1. **Story text pack** — `StoryModule` + `prison`, with `objective_text`, victory
    and death strings read from it. No new mechanics; the game simply gains its voice
    and stops depending on the model for it.
-2. **Delivery** — the clue display hook plus bark pairs. This is the prerequisite the
-   dual-role doc already flagged: until text is rendered, every later step pays into
-   silence.
-3. **The ledger** — `GuardianLedger`, and `threat_bias` replaced by `pressure` in the
+2. **Clue display** — notes, murals and the existing clue barks rendered. Small and
+   self-contained; it makes the inert clue lever real.
+3. **Barks** — routing, earshot, the token renderer, and squads that obey. This is
+   the largest step and the only one that changes combat; keep it out of the story
+   work so neither blocks the other.
+4. **Codex and language** — empirical decoding plus the `SkillSet.language` gate.
+5. **The ledger** — `GuardianLedger`, and `threat_bias` replaced by `pressure` in the
    band calculation. Floors get measurably easier as containment rises, and the test
    proves bands differ at pressure 1.0 vs 0.2 where `char_power < POWER_CAP`.
-4. **Stones** — den placement (guarded, telegraphed, scaled to the player), the claim,
+6. **Stones** — den placement (guarded, telegraphed, scaled to the player), the claim,
    and the ledger write. One per floor, recorded in `stones_taken` so re-climbing
    cannot mint a second (the stairs-up path regenerates the floor).
-5. **Strength gate** — the Prisoner's "are you strong enough?" question at depth 25,
+7. **Strength gate** — the Prisoner's "are you strong enough?" question at depth 25,
    gated on `stones_taken` (commitment) rather than purse balance.
+
+Steps 1–2 are text, 3–4 are combat, 5–7 are the economy; none of the three groups
+depends on the others shipping first.
 
 Explicitly out of scope: choice endings, the Prisoner as a fightable entity, a second
 real module, any change to the Warden's stats.
@@ -241,9 +335,9 @@ real module, any change to the Warden's stats.
 - `test_story_module_is_story_blind` — swapping the stub module changes only strings;
   a fixed seed produces the same floor, same roster, same outcome.
 - `test_prison_module_has_all_banks` — every mood has a theme, every band has ≥4
-  clues and ≥2 bark pairs; no field exceeds the 80-char clue cap.
+  clues and ≥2 overheard lines; no field exceeds the 80-char clue cap.
 - `test_no_llm_still_produces_story` — with `ollama.generate` raising, a floor still
-  gets one clue and one bark pair from the banks.
+  gets one clue and one overheard line from the banks.
 - `test_ledger_transfers_not_creates` — `containment + denial == TOTAL` for any
   number of stones; `denial` never falls below 8.
 - `test_pressure_changes_bands_below_cap` — `pressure=1.0` vs `0.2` differ at depth
@@ -252,8 +346,19 @@ real module, any change to the Warden's stats.
   identical with 0 and 8 stones.
 - `test_reclimbing_does_not_mint_stones` — `use_stairs_up` then back down yields one
   stone for that depth, not two.
-- `test_bark_pair_requires_two_listeners` — with one mob in earshot, no bark; with
-  two, both lines print once and never again.
+- `test_bark_requires_earshot` — a leader and a subordinate 12 tiles apart with a
+  wall between do not communicate; 6 tiles with a clear line do.
+- `test_report_reaches_leader_next_turn` — a scout's `tik` gives the leader the
+  player's position only on the following turn, and it expires after 2.
+- `test_killing_the_leader_silences_the_squad` — after the leader dies, underlings
+  receive no orders and fall back to uncoordinated behaviour.
+- `test_codex_decodes_after_three` — two observations leave the token unknown; the
+  third renders the meaning and writes exactly one log line.
+- `test_language_skill_bypasses_codex` — `language = 4.5` on the matching tongue
+  translates immediately; 3.0 reveals category only; a different tongue reveals
+  nothing.
+- `test_bark_never_leaks_unseen_player` — a report from a subordinate that cannot
+  see the player is rejected (B1).
 
 ## 10. Open questions
 
@@ -279,6 +384,9 @@ real module, any change to the Warden's stats.
 | What is the story, why is the delver alone, how is it swapped? | this document |
 | What was originally specified for the entity, theme, clues, endgame? | [`plans/entity_story_design.md`](plans/entity_story_design.md) |
 
-Not previously documented anywhere: that barks were meant to be **intermob
-communication**. The original spec describes a single mob muttering a line; §5 above
-replaces that reading.
+The original spec described a bark as "a creature's mutter" — one mob, one line, a
+story clue. The intent was a **combat command channel**: orders down, reports up, a
+chain of command, a player who decodes the vocabulary by observation, and a
+`language` skill that shortcuts it. That intent was never written down, and the
+shipped code implements neither reading (`bark_text` is a display string; the order
+queues are built but never consumed). §5 above is its first written specification.

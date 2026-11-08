@@ -91,7 +91,10 @@ and a **Prisoner** that siphons from that pool. One integer therefore drives bot
 the next floor's pressure and the prisoner's aid: a stone taken is a transfer, not
 a bonus. The Guardian wins if you leave; the Prisoner wins if you kill the Guardian;
 the delver comes alone because a crowd would force the Guardian to abandon
-containment. Design and build order:
+containment. Barks are specified as a **combat command channel** — leaders issue
+orders, subordinates report back, the chain of command routes both, and the player
+decodes the vocabulary by watching what follows each bark (`SkillSet.language`, which
+exists and is unread today, shortcuts it). Design and build order:
 [`plans/prisoner_guardian_design.md`](../plans/prisoner_guardian_design.md) — **not
 implemented**.
 
