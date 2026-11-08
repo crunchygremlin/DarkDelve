@@ -2,6 +2,7 @@
 
 > Architect DESIGN ONLY. No source edits. Coder implements exactly what is written.
 > Companion spec: [`plans/entity_story_task_description.md`](plans/entity_story_task_description.md:1)
+> Dual-role economy (prison vs prisoner, aid budget, strength gate): [`plans/dm_dual_role_design.md`](plans/dm_dual_role_design.md:1)
 > Builds on [`plans/dm_improvements_design.md`](plans/dm_improvements_design.md:1) (DMGlobalMemory, BehaviorLibrary persistence).
 
 ## 0. Context Map (tight ~256-window)

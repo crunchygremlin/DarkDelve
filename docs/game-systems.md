@@ -53,6 +53,36 @@ The constants live in `combat_config.py`: `DIE_SIDES=10`, `BASE_DV=6`,
 does not apply `POWER_CAP`; that is the current drift, not a second source of
 truth.
 
+## Dungeon Master (dual role)
+
+The local-LLM `DungeonMasterAgent` runs **both sides** of the dungeon: the Prison
+(which wants the player stopped) and the Prisoner (the entity at depth 26, which
+wants the player to arrive able to beat it). It sets the run theme and mood, biases
+monster bands, leaves clues, and keeps cross-run memory. It never writes player
+stats, never sets a win flag, and the Warden is frozen.
+
+| Lever | Location | Rule |
+|---|---|---|
+| Theme + mood | `src/domain/value_objects/entity_memory.py` | set once per run by the LLM; mood follows depth (cynical → desperate → hopeful), `hostile`/`freed` are terminal |
+| Clues | `src/domain/agents/dungeon_master_agent.py` → `Game._place_clue_directives` | ≤3 per floor, ≤80 chars, display-only (notes/murals/barks) |
+| Pressure | `Game._generate_standard_level` | `threat_bias` nudges monster bands; capped by `POWER_CAP`/`DEFENSE_CAP` |
+| Difficulty feedback | `Game._compute_difficulty_adjustment` | 0.8–1.3 from kill ratio/damage, fed to the evolution prompt as guidance |
+| Endgame | `src/application/services/endgame_service.py` | leave → entity becomes hostile; free → serene; memory persists |
+
+Currently the DM has a **voice** and a **theme** but no aid budget and no
+strength gate: it cannot spend to help a struggling player, and nothing checks
+whether the player can beat the Warden. The proposal for that economy (two purses,
+per-floor plan, deterministic validator) is in
+[`plans/dm_dual_role_design.md`](../plans/dm_dual_role_design.md) and is **not
+implemented**.
+
+That proposal also has the prisoner **expecting the player to die** — it bets small
+on hopeful candidates rather than building a champion — and funds its purse from
+**siphon crystals**: one per selected floor, locked in a guarded den. Claiming one
+gives the prisoner two aid points on the *next* floor and costs the prison one
+pressure point, because the crystal was the prison's power. No crystal may change
+the Warden's stats; that rule is what keeps the final fight unwinnable by farming.
+
 ## Movement
 
 | Function | Location | Behavior |
