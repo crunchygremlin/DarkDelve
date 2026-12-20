@@ -12,7 +12,10 @@ playtest runs). The game must not load it (mosan: p_mxvwtrt2_f1b0e1).
   `darkdelve_query`, `darkdelve_topic`, `darkdelve_step_check`, `darkdelve_item`,
   `darkdelve_monster`, `darkdelve_level`, `darkdelve_area`,
   `darkdelve_playtest`, `darkdelve_observe`. Pass `project: "darkdelve"` on
-  every `mosan_*` call.
+  every `mosan_*` call. In a session with both servers, use the `darkdelve__*`
+  tools for DarkDelve writes; bare `mosan__*` tools write to the hub DB
+  (mosan: p_mxvwzutr_e3717f). After editing `mcp/server.js`, start a new session
+  to load new tools (mosan: p_mxvwzute_389436).
 - Graph: architecture docs, plans, docs, Roo rules, Roo modes and the dev-process
   step chain are stored by `mcp/ingest.js` (node-rule rebuild 2026-12-20)
   (mosan: p_mxvt6m4h_1f8010). Each graph node holds one idea, one command, one
