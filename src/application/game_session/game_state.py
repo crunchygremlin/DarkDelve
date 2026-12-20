@@ -21,6 +21,8 @@ class GameState:
     player_name: str = "Adventurer"
     player_class: str = "warrior"
     flags: Set[str] = field(default_factory=set)
+    # Stones siphoned from the Guardian's pool this run (see GuardianLedger).
+    stones_taken: int = 0
     
     def calculate_score(self) -> int:
         base = self.depth * 100 + self.kills * 10 + self.gold_found

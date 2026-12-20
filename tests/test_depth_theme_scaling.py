@@ -40,9 +40,12 @@ class TestDepthPowerBand:
         _, hi_deep = depth_power_band(10, 26, 1.0)
         assert hi_deep > hi_shallow
 
-    def test_threat_bias_raises_ceiling_but_not_past_cap(self):
-        lo, hi = depth_power_band(5, 26, 2.0)
-        assert hi <= POWER_CAP
+    def test_pressure_lowers_band_below_cap(self):
+        lo, hi = depth_power_band(10, 26, 1.0)
+        lo_low, hi_low = depth_power_band(10, 26, 0.2)
+        assert hi_low < hi
+        assert lo_low < lo
+        assert 1 <= lo_low <= hi_low <= POWER_CAP
 
 
 class TestTierMix:
@@ -121,7 +124,7 @@ class TestRosterCoercion:
         } for i in range(8)]
         cg._generate_cached = MagicMock(return_value=cg._parse_fake(fake_mobs))
         # _parse_fake builds a MobRoster the same way parse() does:
-        roster = cg.generate_monster_roster("goblin", 2, threat_bias=1.0)
+        roster = cg.generate_monster_roster("goblin", 2, pressure=1.0)
         band = depth_power_band(2, 26, 1.0)
         for t in roster.mobs.values():
             assert band[0] <= t.power <= band[1], f"power {t.power} outside {band}"
@@ -135,7 +138,7 @@ class TestRosterCoercion:
             "skills": [], "ai_type": "aggressive",
         } for i in range(8)]
         cg._generate_cached = MagicMock(return_value=cg._parse_fake(fake_mobs))
-        roster = cg.generate_monster_roster("goblin", 2, threat_bias=1.0)
+        roster = cg.generate_monster_roster("goblin", 2, pressure=1.0)
         counts = tier_counts_for_depth(2)
         actual = {"minion": 0, "soldier": 0, "elite": 0, "boss": 0}
         for t in roster.mobs.values():

@@ -28,6 +28,10 @@ PRISON = StoryModule(
             "The ward-stone is cold and heavier than it looks. Somewhere above, "
             "a garrison looks up."
         ),
+        forfeit_text=(
+            "The den seals behind you. The ward-stone stays in its cell, and the "
+            "garrison keeps the power you did not take."
+        ),
     ),
     themes={
         "cynical": (

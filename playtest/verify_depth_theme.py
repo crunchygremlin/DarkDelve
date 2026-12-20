@@ -56,10 +56,10 @@ def test_depth_scaling():
     rows = {}
     overall_ok = True
     for d in depths:
-        band = depth_power_band(d)  # max_depth=26, threat_bias=1.0 default
+        band = depth_power_band(d)  # max_depth=26, pressure=1.0 default
         theme = monster_theme_for_depth(d)
         cg = make_forced_fallback_cg()
-        roster = cg.generate_monster_roster(theme, d, threat_bias=1.0)
+        roster = cg.generate_monster_roster(theme, d, pressure=1.0)
         powers = [t.power for t in roster.mobs.values()]
         tiers = {t.tier.name: 0 for t in roster.mobs.values()}
         for t in roster.mobs.values():
@@ -201,7 +201,7 @@ def test_level1_spiders_goblins():
 def test_combat_regression():
     # Build a depth-2 roster and pull a minion (weak) and the boss (strong) template.
     cg = make_forced_fallback_cg()
-    roster = cg.generate_monster_roster("goblin", 2, threat_bias=1.0)
+    roster = cg.generate_monster_roster("goblin", 2, pressure=1.0)
     mobs = list(roster.mobs.values())
     boss = max(mobs, key=lambda t: t.power)
     minion = min(mobs, key=lambda t: t.power)

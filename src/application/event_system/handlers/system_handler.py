@@ -4,7 +4,6 @@ System event handler for processing system-related events.
 from typing import Dict, Any, Optional
 from ..base_event import Event, EventCategory
 from ..event_handler import EventHandler
-from src.application.services.dynamic_difficulty_service import ApplicationDynamicDifficultyService
 
 
 class SystemEventHandler(EventHandler):
@@ -300,43 +299,3 @@ class SystemEventHandler(EventHandler):
         # - Restore game state
 
         return True
-
-
-class SystemHandler:
-    """Handles system-level events including level changes for dynamic difficulty."""
-
-    def __init__(self, event_bus: 'EventBus', dynamic_difficulty_service: Optional['ApplicationDynamicDifficultyService'] = None):
-        self.event_bus = event_bus
-        self.dynamic_difficulty_service = dynamic_difficulty_service
-        self._register_handlers()
-
-    def _register_handlers(self):
-        """Register event handlers for level change events."""
-        from ..event_handler import EventHandler
-        
-        # Create a handler for level change events
-        class LevelChangeHandler(EventHandler):
-            def __init__(self, system_handler_instance):
-                super().__init__("system_handler_level_change", ["level_change"])
-                self.system_handler = system_handler_instance
-            
-            def handle_event(self, event) -> bool:
-                # Expect event.data to have 'old_level' and 'new_level'
-                old_level = event.data.get('old_level')
-                new_level = event.data.get('new_level')
-                if old_level is not None and new_level is not None:
-                    self.system_handler.handle_level_change(old_level, new_level)
-                    return True
-                return False
-        
-        # Register the handler with the event bus
-        level_change_handler = LevelChangeHandler(self)
-        self.event_bus.register_handler(level_change_handler)
-
-    def handle_level_change(self, old_level: int, new_level: int):
-        """Handle level change events by triggering difficulty evaluation."""
-        if self.dynamic_difficulty_service is None:
-            return
-
-        # Delegate to the application service for dynamic difficulty
-        self.dynamic_difficulty_service.handle_level_change(old_level, new_level)

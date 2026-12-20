@@ -6,6 +6,7 @@ import sys
 import threading
 import time
 import traceback
+import uuid
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 import numpy as np
@@ -29,6 +30,8 @@ from src.domain.entities.core_entities import (
 from src.domain.services.behavior_script_service import BehaviorScriptService
 from src.domain.services.combat_resolver import CombatResolver
 from src.domain.services.energy_system import EnergySystem
+from src.domain.services.entity_story_telemetry import EntityStoryTelemetry
+from src.domain.services.floor_plan_director import FloorPlanDirector
 from src.domain.services.fov_system import FOVSystem
 from src.domain.services.level_design_service import LevelDesignService
 from src.domain.services.level_layout_planner import plan_goblin_home_layout
@@ -44,6 +47,11 @@ from src.domain.value_objects.bark_codex import BarkCodex
 from src.domain.value_objects.depth_scaling import monster_theme_for_depth
 from src.domain.value_objects.entity_memory import EntityMemory
 from src.domain.value_objects.final_challenge import FINAL_CHALLENGE
+from src.domain.value_objects.floor_plan import (
+    FloorPlan, item_count_for_floor, scale_spawn_count,
+)
+from src.domain.value_objects.floor_record import FloorRecord
+from src.domain.value_objects.guardian_ledger import GuardianLedger, should_place_stone
 from src.domain.value_objects.llm_logging import LLMLogger
 from src.domain.value_objects.llm_observability import recent_ui_entries
 from src.domain.value_objects.perception import PerceptionStatus
@@ -83,6 +91,7 @@ class Game:
         self.identification = IdentificationSystem()
         self.survival = SurvivalSystem(self.config)
         self.current_theme: Optional[LevelTheme] = None
+        self.floor_plan: Optional[FloorPlan] = None
         self.stair_down_pos: Optional[Tuple[int, int]] = None
         self.stair_up_pos: Optional[Tuple[int, int]] = None
         self.fov: Optional[np.ndarray] = None
@@ -118,6 +127,8 @@ class Game:
         self.llm_response_queue: Optional[queue.Queue] = None
         self.llm_max_calls = 5
         self.llm_calls_this_turn = 0
+        # Per-floor scorecard: what the last floor cost each side of the argument.
+        self.dm_context = self._new_dm_context()
         
         # Entity story attributes
         self.clue_murals: Dict[Tuple[int, int], str] = {}
@@ -234,6 +245,8 @@ class Game:
         self.new_game()
     
     def new_game(self):
+        # A run starts with no floor history; the DM has not seen this delver yet.
+        self.dm_context = self._new_dm_context()
         # Character creation would go here
         self.create_player()
         self.generate_level(1, "main")
@@ -297,6 +310,18 @@ class Game:
         return None
     
     def generate_level(self, depth: int, branch: str):
+        # Close the floor we are leaving before the state moves to the new depth.
+        previous_depth = getattr(self.state, "depth", 0)
+        if depth != previous_depth:
+            # A siphon node is a one-pass offer: walk out and the den seals.
+            self._close_stone_den(previous_depth)
+
+        # Only a descent records: regenerating the same floor, or climbing, is not
+        # a new data point for the DM.
+        if (depth > 1 and previous_depth == depth - 1
+                and getattr(self, "dungeon_map", None) is not None):
+            self._record_level_performance()
+
         self.state.depth = depth
         self.state.branch = branch
         
@@ -305,6 +330,8 @@ class Game:
             self._generate_floor1()
         else:
             self._generate_standard_level(depth, branch)
+
+        self._begin_floor_tracking()
     
     def _generate_floor1(self):
         """Generate floor 1 (dungeon entrance) with specialized layout."""
@@ -330,7 +357,7 @@ class Game:
         self.entities.extend(spawner.spawn_all(floor1_data, None))
         
         # Generate minimal items (most loot is in dens)
-        items = self.content_generator.generate_items("martial", 5)
+        items = self.content_generator.generate_items("martial", 5, depth=1)
         for item in items:
             for _ in range(20):
                 x = random.randint(1, self.dungeon_map.shape[0] - 2)
@@ -396,8 +423,31 @@ class Game:
     
     def _generate_standard_level(self, depth: int, branch: str):
         """Generate standard dungeon level (depth > 1)."""
+        # The Guardian's ledger is the floor's budget; read it before anything is built.
+        stones_taken = getattr(self.state, "stones_taken", 0)
+        if not isinstance(stones_taken, int):
+            stones_taken = 0
+        pressure = GuardianLedger(stones_taken=stones_taken).pressure
+
+        # The DM designs the floor as intent (strategy/tone/goal) before it exists.
+        # FloorPlanDirector validates it and falls back to no change on any failure.
+        self.floor_plan = FloorPlan.standard()
+        if self.dm_enabled:
+            self.floor_plan = FloorPlanDirector(self.dm_agent).plan(
+                depth=depth, branch=branch, pressure=pressure,
+                theme=self.dm_agent.get_theme(), mood=self.dm_agent.get_mood(),
+                stones_taken=stones_taken,
+                player_power=getattr(self.player, "power", 0),
+                last_floor=self._last_floor_context(),
+            )
+            EntityStoryTelemetry.emit_floor_plan(
+                depth, self.floor_plan.strategy, self.floor_plan.tone,
+                self.floor_plan.goal, pressure,
+            )
+            if self.floor_plan.goal:
+                self.add_message(f"Floor goal: {self.floor_plan.goal}")
+
         # Generate theme
-        max_depth = self.config['dungeon']['max_depth']
         self.current_theme = self.content_generator.generate_level_theme(
             depth, branch,
             entity_theme=self.dm_agent.get_theme() if self.dm_enabled else "",
@@ -410,7 +460,6 @@ class Game:
         
         # Emit entity mood telemetry at each depth
         if self.dm_enabled:
-            from src.domain.services.entity_story_telemetry import EntityStoryTelemetry
             EntityStoryTelemetry.emit_entity_mood(depth, self.dm_agent.get_mood(), self.dm_agent.get_theme())
         
         # Generate dungeon
@@ -419,10 +468,10 @@ class Game:
         self.stair_down_pos = stair_down
         self.stair_up_pos = stair_up
         
-        # Generate monsters with threat bias
-        threat_bias = 1.0 + 0.25 * (depth / max_depth) * (1.5 if (self.dm_enabled and self.dm_agent.get_entity_memory().hostile) else 1.0)
+        # Generate monsters inside the Guardian's denial budget: more stones taken
+        # leaves less denial, so the next floor is measurably quieter.
         roster = self.content_generator.generate_monster_roster(
-            self.current_theme.monster_theme, depth, threat_bias=threat_bias)
+            self.current_theme.monster_theme, depth, pressure=pressure)
         
         # Spawn entities
         self.entities = [self.player]
@@ -473,9 +522,10 @@ class Game:
         is_goblin_home = (depth == 2 and self.current_theme.monster_theme == "goblin")
         if is_goblin_home:
             self._populate_goblin_home(rooms, roster, self.stair_up_pos, self.stair_down_pos)
-            scatter_count = random.randint(3, 5)   # home is placed deliberately; light random fill
+            # home is placed deliberately; light random fill
+            scatter_count = scale_spawn_count(random.randint(3, 5), pressure, self.floor_plan)
         else:
-            scatter_count = random.randint(8, 15)
+            scatter_count = scale_spawn_count(random.randint(8, 15), pressure, self.floor_plan)
 
         # Spawn monsters in rooms
         for _ in range(scatter_count):
@@ -488,8 +538,14 @@ class Game:
                     self._spawn_monster(template, x, y)
                     break
         
-        # Generate items
-        items = self.content_generator.generate_items(self.current_theme.loot_theme, 10)
+        # Generate items from the point budget: depth and pressure set the power.
+        items = self.content_generator.generate_items(
+            self.current_theme.loot_theme,
+            item_count_for_floor(10, self.floor_plan),
+            depth=depth,
+            pressure=pressure,
+            power_scale=self.floor_plan.config.item_power_scale,
+        )
         for item in items:
             for _ in range(20):
                 x = random.randint(1, self.dungeon_map.shape[0] - 2)
@@ -506,6 +562,9 @@ class Game:
                     entity.item = item
                     self.entities.append(entity)
                     break
+
+        # A siphon node on selected floors: optional, telegraphed and guarded.
+        self._place_stone_den(rooms, roster, depth)
 
         # Register AI agents for floor 1 monsters
         for entity in self.entities:
@@ -527,7 +586,7 @@ class Game:
 
         # Place clues (display-only, never mutates player)
         if self.dm_enabled:
-            self._place_clue_directives(depth, branch)
+            self._place_clue_directives(depth, branch, self.floor_plan)
         
         # Final challenge at the very bottom
         if depth == FINAL_CHALLENGE.depth and FINAL_CHALLENGE.save_flag not in self.state.flags:
@@ -537,19 +596,62 @@ class Game:
         self.fov_system.explored = None
         self.fov = self.fov_system.compute(self.dungeon_map, self.player.x, self.player.y)
         self.explored = self.fov_system.explored.copy()
+        self._reveal_clues()
     
-    def _place_clue_directives(self, depth: int, branch: str) -> None:
+    def _place_clue_directives(self, depth: int, branch: str,
+                               plan: Optional[FloorPlan] = None) -> None:
         """Place subtle in-world clues (display-only, never mutates player stats/flags)."""
         if not self.dm_enabled:
             return
-        max_clues = self.config.get('entity', {}).get('clue_max_per_level', 3)
-        directives = self.dm_agent.generate_clue_directives(depth, branch, max_clues=max_clues)
+        configured = self.config.get('entity', {}).get('clue_max_per_level', 3)
+        max_clues = plan.config.clue_count if plan is not None else configured
+        directives = self.dm_agent.generate_clue_directives(
+            depth, branch, max_clues=max_clues,
+            floor_goal=plan.goal if plan else "",
+            tone=plan.tone if plan else "",
+        )
+        if not directives:
+            # No model (or a failed call): the story banks still fill the floor.
+            directives = self._story_clue_directives(depth, max_clues)
         for d in directives:
             self._spawn_clue(d)
             self.dm_agent.get_entity_memory().add_clue(d.text)
             self.dm_agent.get_entity_memory().persist(self.dm_agent._entity_memory_path)
-            from src.domain.services.entity_story_telemetry import EntityStoryTelemetry
             EntityStoryTelemetry.emit_clue_placed(depth, d.kind, d.text)
+
+    def _story_clue_directives(self, depth: int, max_clues: int) -> List[ClueDirective]:
+        """Deterministic clues from the story module, used when no model answers."""
+        kinds = ("note", "mural", "bark")
+        return [
+            ClueDirective(kind=kinds[i % len(kinds)], text=text, depth=depth)
+            for i, text in enumerate(self.story.clues_for_depth(depth)[:max_clues])
+        ]
+
+    def _reveal_clues(self) -> None:
+        """Render murals and clue barks the player can see, once each."""
+        fov = self.fov
+        if fov is None:
+            return
+        shape = getattr(fov, "shape", None)
+        if not (isinstance(shape, tuple) and len(shape) == 2):
+            return  # not a FOV array (e.g. a stubbed game in tests)
+        for (mx, my), text in self.clue_murals.items():
+            if (mx, my) in self._shown_murals:
+                continue
+            if shape is not None and (mx >= shape[0] or my >= shape[1]):
+                continue
+            if bool(fov[mx, my]):
+                self.add_message(f"Carving: {text}")
+                self._shown_murals.add((mx, my))
+        for entity in self.entities:
+            text = getattr(entity, "bark_text", None)
+            if not text or getattr(entity, "bark_shown", True):
+                continue
+            if shape is not None and (entity.x >= shape[0] or entity.y >= shape[1]):
+                continue
+            if bool(fov[entity.x, entity.y]):
+                self.add_message(f"{entity.name}: {text}")
+                entity.bark_shown = True
     
     def _spawn_clue(self, d: ClueDirective) -> None:
         """Spawn a display-only clue entity (note/mural/bark)."""
@@ -643,6 +745,107 @@ class Game:
                 return (x1, y1, x2, y2, cx, cy)
         return None
 
+    @staticmethod
+    def _stone_flag(depth: int) -> str:
+        return f"siphoned_depth_{depth}"
+
+    @staticmethod
+    def _stone_forfeit_flag(depth: int) -> str:
+        return f"siphon_forfeit_depth_{depth}"
+
+    def _stone_closed(self, depth: int) -> bool:
+        """A node is spent once claimed, or lost once its den was walked away from."""
+        return (self._stone_flag(depth) in self.state.flags
+                or self._stone_forfeit_flag(depth) in self.state.flags)
+
+    def _close_stone_den(self, depth: int) -> None:
+        """Seal an unclaimed node behind the delver: one offer per descent."""
+        if not should_place_stone(depth) or self._stone_closed(depth):
+            return
+        if not any(getattr(e, "is_stone", False)
+                   for e in getattr(self, "entities", ())):
+            return
+        self.state.flags.add(self._stone_forfeit_flag(depth))
+        text = self.story.stone.forfeit_text
+        if text:
+            self.add_message(text)
+
+    def _place_stone_den(self, rooms, roster, depth: int) -> None:
+        """Place one guarded siphon node on a selected floor.
+
+        The node is a floor item, so save/load, pickup and agent setup already
+        treat it as scenery; ``is_stone`` marks the special claim path. A depth
+        whose node was claimed or abandoned never grows another.
+        """
+        if not should_place_stone(depth):
+            return
+        if self._stone_closed(depth):
+            return
+
+        stair_rooms = set()
+        for stair in (getattr(self, "stair_up_pos", None),
+                      getattr(self, "stair_down_pos", None)):
+            if stair is None:
+                continue
+            room = self._room_containing(stair, rooms)
+            if room is not None:
+                stair_rooms.add(room)
+        candidates = [room for room in rooms if room not in stair_rooms]
+        if not candidates:
+            return
+
+        px, py = self.player.x, self.player.y
+        room = max(candidates,
+                   key=lambda r: (r[4] - px) ** 2 + (r[5] - py) ** 2)
+        pos = self._find_valid_near(room[4], room[5], 3)
+        if pos is None:
+            return
+        x, y = pos
+
+        node = Entity(
+            x=x, y=y, char="*", color=(120, 220, 255),
+            name=self.story.stone.name, blocks=False,
+            hp=1, max_hp=1, power=0, defense=0, speed=0,
+            intel_tier=0, is_commander=False,
+        )
+        node.item = Item(
+            id=f"siphon_{depth}",
+            name=self.story.stone.name,
+            item_type=ItemType.MISC,
+            symbol="*",
+            weight=0,
+            description=self.story.stone.claim_text,
+        )
+        node.is_stone = True
+        node.stone_depth = depth
+        self.entities.append(node)
+
+        # Two den guards, snapped to free tiles around the node. The node is
+        # readable from the doorway; the guards make it a choice, not an ambush.
+        if getattr(roster, "mobs", None):
+            for _ in range(2):
+                guard_pos = self._find_valid_near(x, y, 2)
+                if guard_pos is None:
+                    break
+                template = random.choice(list(roster.mobs.values()))
+                self._spawn_monster(template, guard_pos[0], guard_pos[1])
+
+    def _claim_stone(self, entity) -> None:
+        """Siphon a node: one ledger point, one per-depth flag, never loot."""
+        depth = int(getattr(entity, "stone_depth", 0)
+                    or getattr(self.state, "depth", 0) or 0)
+        flag = self._stone_flag(depth)
+        if flag not in self.state.flags:
+            self.state.stones_taken = int(
+                getattr(self.state, "stones_taken", 0) or 0) + 1
+            self.state.flags.add(flag)
+        self.add_message(f"You prise the {self.story.stone.name} free.")
+        self.add_message(self.story.stone.claim_text)
+        self.entities.remove(entity)
+        self.energy_system.remove_entity(entity)
+        EntityStoryTelemetry.emit_stone_claimed(
+            depth, int(getattr(self.state, "stones_taken", 0) or 0))
+
     def _populate_goblin_home(self, rooms, roster, stair_up, stair_down):
         plan = plan_goblin_home_layout(rooms, stair_up, stair_down, roster, rng=random)
         for p in plan:
@@ -655,7 +858,7 @@ class Game:
         x, y = self._find_valid_near(pos[0], pos[1], 2)
         if x is None:
             return
-        item = Item("Ration", "ration", ItemType.FOOD, ",",
+        item = Item(f"ration_{uuid.uuid4().hex[:6]}", "ration", ItemType.FOOD, ",",
                     2, 10, special_effect="nutrition", effect_strength=300,
                     description="Goblin provisions.")
         entity = Entity(x=x, y=y, char=item.symbol, color=COLORS['item'],
@@ -870,6 +1073,7 @@ class Game:
             # Update FOV
             self.fov = self.fov_system.compute(self.dungeon_map, self.player.x, self.player.y)
             self.explored = self.fov_system.explored.copy()
+            self._reveal_clues()
 
             # Check final challenge defeat
             if getattr(self, '_final_challenge_entity', None) is not None \
@@ -1507,6 +1711,8 @@ class Game:
         
         if event.result in (HitResult.HIT, HitResult.CRITICAL):
             defender.hp -= event.damage
+            if defender is self.player:
+                self._note_player_damage(event.damage)
             if defender.hp <= 0:
                 defender.hp = 0
                 if defender is self.player:
@@ -1559,6 +1765,9 @@ class Game:
         victim.blocks = False
         if killer is self.player:
             self.state.kills += 1
+            context = getattr(self, "dm_context", None)
+            if context is not None:
+                context["current_level_kills"] = context.get("current_level_kills", 0) + 1
             # XP gain
             xp_gain = victim.max_hp + victim.power * 2
             self.player.xp += xp_gain
@@ -1587,6 +1796,19 @@ class Game:
             self.add_message(f"Level up! You are now level {self.player.level}!")
     
     def pickup_item(self):
+        # Read a clue note standing underfoot before treating the tile as loot.
+        for entity in list(self.entities):
+            if (entity is not self.player and getattr(entity, 'is_clue', False)
+                    and entity.x == self.player.x and entity.y == self.player.y):
+                self.add_message(f"You read: {getattr(entity, 'note_text', '')}")
+                self.entities.remove(entity)
+                self.energy_system.remove_entity(entity)
+                return True
+        for entity in list(self.entities):
+            if (entity is not self.player and getattr(entity, 'is_stone', False)
+                    and entity.x == self.player.x and entity.y == self.player.y):
+                self._claim_stone(entity)
+                return True
         for entity in self.entities:
             if entity is not self.player and hasattr(entity, 'item') and entity.item is not None and entity.x == self.player.x and entity.y == self.player.y:
                 if self.player.inventory.add_item(entity.item):
@@ -1720,7 +1942,7 @@ class Game:
     def show_menu(self):
         self.showing_menu = True
         self.menu_selection = 0
-        menu_options = ["Resume", "Save & Quit", "Quit (No Save)"]
+        menu_options = ["Resume", "Save & Quit", "Load saved run", "Quit (No Save)"]
         
         while self.showing_menu:
             self.render_menu(menu_options)
@@ -1738,15 +1960,300 @@ class Game:
                         elif self.menu_selection == 1:
                             self.save_and_quit()
                         elif self.menu_selection == 2:
+                            if self.load_last_save():
+                                self.showing_menu = False
+                        elif self.menu_selection == 3:
                             self.quit_no_save()
     
     def save_and_quit(self):
-        self.save_system.save(self.state, self.player, self.dungeon_map, self.entities, self.energy_system)
+        self.save_system.save(
+            self.state, self.player, self.dungeon_map, self.entities,
+            self.energy_system, dm_context=self.dm_context,
+            explored=self.explored, theme=self.current_theme,
+        )
         if self.config['gameplay'].get('score_on_quit', True):
             self.highscores.add(self.state)
         self.add_message("Game saved.")
         self.running = False
         self.showing_menu = False
+
+    def load_last_save(self) -> bool:
+        """Resume the most recently written run, if there is one."""
+        run_id = self.save_system.latest_run_id()
+        if not run_id:
+            self.add_message("No saved run found.")
+            return False
+        return self.load_game(run_id)
+
+    def load_game(self, run_id: str) -> bool:
+        """Restore a saved run, floor scorecard included."""
+        data = self.save_system.load(run_id)
+        if data is None:
+            self.add_message(f"No save found for run {run_id}.")
+            return False
+        try:
+            self._apply_save(data)
+        except Exception as exc:  # a broken save must not crash the run
+            self.add_message(f"Could not load save: {exc}")
+            return False
+        self.add_message(
+            f"Resumed {self.state.player_name} at depth {self.state.depth}."
+        )
+        return True
+
+    def _apply_save(self, data: Dict[str, Any]) -> None:
+        """Replace the live run with the contents of a save file."""
+        raw_state = data["state"]
+        self.state = GameState(
+            run_id=raw_state.get("run_id", "save"),
+            seed=int(raw_state.get("seed", 0)),
+            turn=int(raw_state.get("turn", 0)),
+            depth=int(raw_state.get("depth", 1)),
+            branch=raw_state.get("branch", "main"),
+            kills=int(raw_state.get("kills", 0)),
+            gold_found=int(raw_state.get("gold_found", 0)),
+            items_identified=int(raw_state.get("items_identified", 0)),
+            start_time=float(raw_state.get("start_time", 0.0)),
+            death_cause=raw_state.get("death_cause"),
+            player_name=raw_state.get("player_name", "Adventurer"),
+            player_class=raw_state.get("player_class", "warrior"),
+            flags=set(raw_state.get("flags") or []),
+            stones_taken=int(raw_state.get("stones_taken", 0) or 0),
+        )
+        self.turn = self.state.turn
+        self.player = self._restore_player(data.get("player") or {})
+        self.dungeon_map = np.array(data["dungeon_map"], dtype=bool)
+        self.entities = [self.player] + [
+            self._restore_entity(raw) for raw in data.get("entities", [])
+        ]
+        self.current_theme = self._restore_theme(data.get("theme"))
+        self._restore_energy(data.get("energy_system") or [])
+        self.dm_context = self._restore_dm_context(data.get("dm_context"))
+        if not self.dm_context["levels"] and not data.get("dm_context"):
+            # Older saves have no scorecard: start one at the floor we resumed on.
+            self._begin_floor_tracking()
+        self._restore_explored(data.get("explored"))
+        self._register_restored_agents()
+        self.bark_codex = None
+        self._final_challenge_entity = next(
+            (e for e in self.entities if getattr(e, "is_final_challenge", False)),
+            None,
+        )
+        self._final_defeated = FINAL_CHALLENGE.save_flag in self.state.flags
+        self._setup_bark_squads()
+
+    def _restore_dm_context(self, raw: Any) -> Dict[str, Any]:
+        context = self._new_dm_context()
+        if not isinstance(raw, dict):
+            return context
+        levels = []
+        for entry in raw.get("levels", [])[-10:]:
+            try:
+                levels.append(FloorRecord.from_dict(entry).to_dict())
+            except (TypeError, ValueError):
+                continue
+        context["levels"] = levels
+        for key in (
+            "current_level_kills", "current_level_damage_taken",
+            "current_level_close_calls", "current_level_start_turn",
+            "current_level_start_hp", "current_level_max_hp",
+            "total_level_monsters",
+        ):
+            value = raw.get(key)
+            if isinstance(value, (int, float)) and not isinstance(value, bool):
+                context[key] = int(value)
+        return context
+
+    def _restore_theme(self, raw: Any):
+        if not isinstance(raw, dict):
+            return None
+        from src.domain.entities.core_entities import LevelTheme
+        known = set(LevelTheme.__dataclass_fields__)
+        return LevelTheme(**{key: raw[key] for key in raw if key in known})
+
+    def _restore_item(self, raw: Dict[str, Any]):
+        from src.domain.entities.core_entities import Item
+        from src.domain.value_objects.core_types import EquipmentSlot, ItemType
+        try:
+            item_type = ItemType(raw.get("item_type", "misc"))
+        except ValueError:
+            item_type = ItemType.MISC
+        slot = None
+        if raw.get("equipped_slot"):
+            try:
+                slot = EquipmentSlot(raw["equipped_slot"])
+            except ValueError:
+                slot = None
+        return Item(
+            id=raw.get("id", ""), name=raw.get("name", "Unknown"),
+            item_type=item_type, symbol=raw.get("symbol", "?"),
+            weight=int(raw.get("weight", 1)), value=int(raw.get("value", 0)),
+            damage_bonus=int(raw.get("damage_bonus", 0)),
+            defense_bonus=int(raw.get("defense_bonus", 0)),
+            to_hit_bonus=int(raw.get("to_hit_bonus", 0)),
+            encumbrance=int(raw.get("encumbrance", 0)),
+            special_effect=raw.get("special_effect"),
+            effect_strength=int(raw.get("effect_strength", 0)),
+            description=raw.get("description", ""),
+            equipped=bool(raw.get("equipped", False)),
+            equipped_slot=slot,
+            identified=bool(raw.get("identified", False)),
+            appearance=raw.get("appearance", ""),
+            effects=dict(raw.get("effects") or {}),
+            dc=int(raw.get("dc", 0)), kd=int(raw.get("kd", 0)),
+            sd=int(raw.get("sd", 0)), ed=int(raw.get("ed", 0)),
+            required_skill=raw.get("required_skill"),
+        )
+
+    def _restore_inventory(self, raw: Dict[str, Any]) -> Inventory:
+        from src.domain.value_objects.core_types import EquipmentSlot
+        inventory = Inventory(max_weight=int(raw.get("max_weight", 100)))
+        inventory.items = [
+            self._restore_item(item) for item in raw.get("items", [])
+        ]
+        for slot_name, item_raw in (raw.get("equipment") or {}).items():
+            if not item_raw:
+                continue
+            try:
+                slot = EquipmentSlot(slot_name)
+            except ValueError:
+                continue
+            item = next(
+                (i for i in inventory.items if i.id == item_raw.get("id")), None)
+            if item is None:
+                item = self._restore_item(item_raw)
+                inventory.items.append(item)
+            item.equipped = True
+            item.equipped_slot = slot
+            inventory.equipment[slot] = item
+        return inventory
+
+    def _restore_player(self, raw: Dict[str, Any]) -> Entity:
+        kwargs = dict(
+            x=int(raw.get("x", 0)), y=int(raw.get("y", 0)),
+            char=raw.get("char", "@"),
+            color=tuple(raw.get("color") or (255, 255, 255)),
+            name=raw.get("name", "Adventurer"),
+            blocks=bool(raw.get("blocks", True)),
+            hp=int(raw.get("hp", 10)), max_hp=int(raw.get("max_hp", 10)),
+            power=int(raw.get("power", 5)), defense=int(raw.get("defense", 2)),
+            speed=int(raw.get("speed", 100)),
+            intel_tier=int(raw.get("intel_tier", 3)),
+            is_commander=bool(raw.get("is_commander", False)),
+            home_position=tuple(raw.get("home_position") or (0, 0)),
+            inventory=self._restore_inventory(raw.get("inventory") or {}),
+            stats=dict(raw.get("stats") or {
+                "str": 10, "dex": 10, "con": 10,
+                "int": 10, "wis": 10, "cha": 10,
+            }),
+            level=int(raw.get("level", 1)),
+            xp=int(raw.get("xp", 0)),
+            xp_to_next=int(raw.get("xp_to_next", 100)),
+            skill_points=int(raw.get("skill_points", 0)),
+            known_skills=list(raw.get("known_skills") or []),
+            nutrition=int(raw.get("nutrition", 1000)),
+            max_nutrition=int(raw.get("max_nutrition", 2000)),
+            gold=int(raw.get("gold", 0)),
+            kill_count=int(raw.get("kill_count", 0)),
+            identified_types=set(raw.get("identified_types") or []),
+            flags=set(raw.get("flags") or []),
+            effects=dict(raw.get("effects") or {}),
+        )
+        if raw.get("id"):
+            kwargs["id"] = raw["id"]
+        player = Entity(**kwargs)
+        if raw.get("characteristics"):
+            from src.domain.value_objects.fuzion_stats import (
+                PrimaryCharacteristics, DerivedCharacteristics, SkillSet,
+            )
+            player.characteristics = PrimaryCharacteristics.from_dict(
+                raw["characteristics"])
+            derived = raw.get("derived") or {}
+            if derived:
+                player.derived = DerivedCharacteristics(**{
+                    key: int(value) for key, value in derived.items()
+                    if key in DerivedCharacteristics.__dataclass_fields__
+                })
+            else:
+                player.derived = DerivedCharacteristics.from_primary(
+                    player.characteristics)
+            if raw.get("skill_set"):
+                player.skill_set = SkillSet(**{
+                    key: float(value) for key, value in raw["skill_set"].items()
+                    if key in SkillSet.__dataclass_fields__
+                })
+        return player
+
+    def _restore_entity(self, raw: Dict[str, Any]) -> Entity:
+        kwargs = dict(
+            x=int(raw.get("x", 0)), y=int(raw.get("y", 0)),
+            char=raw.get("char", "?"),
+            color=tuple(raw.get("color") or (255, 255, 255)),
+            name=raw.get("name", "Unknown"),
+            blocks=bool(raw.get("blocks", True)),
+            hp=int(raw.get("hp", 0)), max_hp=int(raw.get("max_hp", 0)),
+            power=int(raw.get("power", 0)), defense=int(raw.get("defense", 0)),
+            speed=int(raw.get("speed", 100)),
+            intel_tier=int(raw.get("intel_tier", 0)),
+            is_commander=bool(raw.get("is_commander", False)),
+            home_position=tuple(raw.get("home_position") or (0, 0)),
+            effects=dict(raw.get("effects") or {}),
+        )
+        if raw.get("id"):
+            kwargs["id"] = raw["id"]
+        entity = Entity(**kwargs)
+        item_raw = raw.get("item")
+        if item_raw:
+            entity.item = self._restore_item(item_raw)
+        if raw.get("is_clue"):
+            entity.is_clue = True
+            entity.note_text = raw.get("note_text", "")
+        if raw.get("is_final_challenge"):
+            entity.is_final_challenge = True
+        if raw.get("is_stone"):
+            entity.is_stone = True
+            entity.stone_depth = int(raw.get("stone_depth", 0) or 0)
+        return entity
+
+    def _restore_energy(self, entries: List[Dict[str, Any]]) -> None:
+        self.energy_system = EnergySystem()
+        by_id = {getattr(entity, "id", None): entity for entity in self.entities}
+        for entry in entries:
+            target = by_id.get(entry.get("id"))
+            raw_entity = entry.get("entity")
+            if target is None and isinstance(raw_entity, dict):
+                # Saves written before the compact energy format stored a copy.
+                target = next((
+                    entity for entity in self.entities
+                    if entity.name == raw_entity.get("name")
+                    and entity.x == raw_entity.get("x")
+                    and entity.y == raw_entity.get("y")
+                ), None)
+            if target is not None:
+                self.energy_system.add_entity(
+                    target, initial_energy=int(entry.get("energy", 0)))
+
+    def _restore_explored(self, raw: Any) -> None:
+        explored = None
+        if isinstance(raw, list):
+            candidate = np.array(raw, dtype=bool)
+            if candidate.shape == self.dungeon_map.shape:
+                explored = candidate
+        self.fov_system.explored = explored
+        self.fov = self.fov_system.compute(
+            self.dungeon_map, self.player.x, self.player.y)
+        self.explored = self.fov_system.explored.copy()
+
+    def _register_restored_agents(self) -> None:
+        self.agent_manager = AgentManager()
+        for entity in self.entities:
+            if entity is self.player or getattr(entity, "item", None) is not None:
+                continue
+            if getattr(entity, "is_commander", False):
+                agent = CommanderAgent(entity, home_position=(entity.x, entity.y))
+            else:
+                agent = RandomAgent(entity, agent_type=AgentType.MONSTER)
+            self.agent_manager.register_agent(agent)
     
     def quit_no_save(self):
         self.running = False
@@ -2062,142 +2569,94 @@ class Game:
         if self.context:
             self.context.__exit__(None, None, None)
 
-    def _compute_difficulty_adjustment(self, level_record) -> float:
-        """Compute difficulty adjustment based on level performance.
-        
-        Args:
-            level_record: Dict with monsters_killed, total_monsters, damage_taken, close_calls
-            
-        Returns:
-            1.3 for dominated (ratio > 0.9), 0.8 for struggled (ratio < 0.5),
-            1.1 for managed (ratio >= 0.5, damage < 40), 1.0 for no data
-        """
-        if not level_record:
-            return 1.0
-        
-        monsters_killed = level_record.get("monsters_killed", 0)
-        total_monsters = level_record.get("total_monsters", 1)
-        damage_taken = level_record.get("damage_taken", 0)
-        
-        if total_monsters == 0:
-            return 1.0
-        
-        ratio = monsters_killed / total_monsters
-        
-        if ratio > 0.9:
-            return 1.3  # Dominated - significantly harder
-        elif ratio < 0.5:
-            return 0.8  # Struggled - easier
-        elif damage_taken < 40:
-            return 1.1  # Managed - slightly harder
-        return 1.0
-
-    def _compute_performance_summary(self, level_record) -> str:
-        """Compute performance summary string.
-        
-        Args:
-            level_record: Dict with monsters_killed, total_monsters, damage_taken, close_calls, turns_taken
-            
-        Returns:
-            Summary string like "dominated 8/8", "struggled 1/8", or "No previous level data."
-        """
-        if not level_record:
-            return "No previous level data."
-        
-        monsters_killed = level_record.get("monsters_killed", 0)
-        total_monsters = level_record.get("total_monsters", 1)
-        damage_taken = level_record.get("damage_taken", 0)
-        
-        if total_monsters == 0:
-            return "No previous level data."
-        
-        ratio = monsters_killed / total_monsters
-        
-        if ratio > 0.9:
-            return f"Player dominated. {monsters_killed}/{total_monsters} monsters defeated."
-        elif ratio < 0.5:
-            return f"Player struggled. {monsters_killed}/{total_monsters} monsters defeated."
-        return f"Player managed. {monsters_killed}/{total_monsters} monsters defeated."
-
-    def _build_narrative_continuity(self, levels) -> str:
-        """Build narrative continuity string from level history.
-        
-        Args:
-            levels: List of level records
-            
-        Returns:
-            Narrative string for the next level
-        """
-        if not levels:
-            return "First level -- no previous narrative."
-        
-        # Get the last level
-        last_level = levels[-1]
-        theme_name = last_level.get("theme_name", "previous depths")
-        depth = last_level.get("depth", 1)
-        
-        # Build history summary
-        history = ", ".join(
-            f"{rec.get('theme_name', 'Unknown')}" 
-            for rec in levels[-3:]
-        )
-        
-        # Determine direction based on depth
-        if depth >= 5:
-            direction = "face the deepest horrors"
-        else:
-            direction = "Escalate"
-        
-        return f"Previous levels: {history}. {direction}."
-
-    def _build_dm_evolution_context(self, depth: int) -> Optional[Dict[str, Any]]:
-        """Build context for DM evolution.
-        
-        Args:
-            depth: Target level depth
-            
-        Returns:
-            Dict with evolution context or None if no levels
-        """
-        if not hasattr(self, 'dm_context') or not self.dm_context.get("levels"):
-            return None
-        
-        levels = self.dm_context.get("levels", [])
-        
-        # Get the last level record for difficulty adjustment
-        last_level = levels[-1] if levels else {}
-        
+    def _new_dm_context(self) -> Dict[str, Any]:
+        """A fresh per-floor scorecard for the DM's read on the argument."""
         return {
-            "previous_levels": levels[-3:],  # Last 3 levels
-            "performance_summary": self._compute_performance_summary(last_level),
-            "difficulty_adjustment": self._compute_difficulty_adjustment(last_level),
-            "narrative_continuity": self._build_narrative_continuity(levels),
-            "target_depth": depth,
+            "levels": [],
+            "current_level_kills": 0,
+            "current_level_damage_taken": 0,
+            "current_level_close_calls": 0,
+            "current_level_start_turn": getattr(self, "turn", 0),
+            "current_level_start_hp": getattr(getattr(self, "player", None), "hp", 0),
+            "current_level_max_hp": getattr(getattr(self, "player", None), "max_hp", 0),
+            "total_level_monsters": 0,
         }
+
+    def _last_floor_context(self) -> str:
+        """One line describing the floor just finished, or '' on the first floor."""
+        context = getattr(self, "dm_context", None)
+        if not context or not context.get("levels"):
+            return ""
+        try:
+            return FloorRecord.from_dict(context["levels"][-1]).to_prompt_line()
+        except (TypeError, ValueError):
+            return ""
+
+    def _begin_floor_tracking(self) -> None:
+        """Reset the per-floor counters after a floor has been generated."""
+        context = getattr(self, "dm_context", None)
+        if context is None:
+            return
+        context["current_level_kills"] = 0
+        context["current_level_damage_taken"] = 0
+        context["current_level_close_calls"] = 0
+        context["current_level_start_turn"] = getattr(self, "turn", 0)
+        context["current_level_start_hp"] = getattr(getattr(self, "player", None), "hp", 0)
+        context["current_level_max_hp"] = getattr(getattr(self, "player", None), "max_hp", 0)
+        context["total_level_monsters"] = self._count_monsters()
+
+    def _count_monsters(self) -> int:
+        """Count spawned creatures, excluding the player, items and clues."""
+        player = getattr(self, "player", None)
+        count = 0
+        for entity in getattr(self, "entities", []):
+            if entity is player:
+                continue
+            if getattr(entity, "item", None) is not None:
+                continue
+            if getattr(entity, "is_clue", False):
+                continue
+            if getattr(entity, "max_hp", 0) <= 0:
+                continue
+            count += 1
+        return count
+
+    def _note_player_damage(self, damage: int) -> None:
+        """Record damage taken and mark a close call at most once per floor."""
+        context = getattr(self, "dm_context", None)
+        if context is None:
+            return
+        damage = max(0, int(damage))
+        context["current_level_damage_taken"] = (
+            context.get("current_level_damage_taken", 0) + damage
+        )
+        max_hp = context.get("current_level_max_hp") or getattr(
+            getattr(self, "player", None), "max_hp", 0)
+        player = getattr(self, "player", None)
+        if max_hp and player is not None and player.hp / max_hp <= 0.25:
+            context["current_level_close_calls"] = 1
 
     def _record_level_performance(self) -> None:
-        """Record level performance to dm_context."""
-        if not hasattr(self, 'dm_context') or self.dm_context is None:
+        """Close the current floor into the DM's scorecard."""
+        context = getattr(self, "dm_context", None)
+        if context is None:
             return
-        
-        record = {
-            "depth": self.state.depth,
-            "theme_name": self.current_theme.name if hasattr(self, 'current_theme') and self.current_theme else "Unknown",
-            "monster_theme": self.current_theme.monster_theme if hasattr(self, 'current_theme') and self.current_theme else "unknown",
-            "monsters_killed": self.dm_context.get("current_level_kills", 0),
-            "total_monsters": self.dm_context.get("total_level_monsters", 0),
-            "turns_taken": self.turn - self.dm_context.get("current_level_start_turn", self.turn),
-            "damage_taken": self.dm_context.get("current_level_damage_taken", 0),
-            "close_calls": self.dm_context.get("current_level_close_calls", 0),
-            "difficulty_rating": self.current_theme.difficulty if hasattr(self, 'current_theme') and self.current_theme else 3.0,
-        }
-        
-        self.dm_context["levels"].append(record)
-        # Keep only last 10
-        self.dm_context["levels"] = self.dm_context["levels"][-10:]
-        
-        # Reset counters for next level
-        self.dm_context["current_level_kills"] = 0
-        self.dm_context["current_level_damage_taken"] = 0
-        self.dm_context["current_level_close_calls"] = 0
-        self.dm_context["current_level_start_turn"] = self.turn
+
+        theme = getattr(self, "current_theme", None)
+        record = FloorRecord(
+            depth=getattr(self.state, "depth", 0),
+            theme_name=getattr(theme, "name", "Unknown") or "Unknown",
+            monster_theme=getattr(theme, "monster_theme", "unknown") or "unknown",
+            monsters_killed=context.get("current_level_kills", 0),
+            total_monsters=context.get("total_level_monsters", 0),
+            turns_taken=max(0, getattr(self, "turn", 0) - context.get(
+                "current_level_start_turn", getattr(self, "turn", 0))),
+            damage_taken=context.get("current_level_damage_taken", 0),
+            max_hp=context.get("current_level_max_hp", 0),
+            close_calls=context.get("current_level_close_calls", 0),
+            stones_taken=getattr(self.state, "stones_taken", 0),
+        )
+
+        context.setdefault("levels", []).append(record.to_dict())
+        context["levels"] = context["levels"][-10:]
+        self._begin_floor_tracking()

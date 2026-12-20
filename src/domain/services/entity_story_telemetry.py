@@ -51,6 +51,30 @@ class EntityStoryTelemetry:
         })
     
     @classmethod
+    def emit_floor_plan(cls, depth: int, strategy: str, tone: str, goal: str,
+                        pressure: float) -> None:
+        """Emit the validated floor intent chosen before generation."""
+        cls._emit({
+            "event_type": "floor_plan",
+            "timestamp": time.time(),
+            "depth": depth,
+            "strategy": strategy,
+            "tone": tone,
+            "goal": goal,
+            "pressure": pressure
+        })
+
+    @classmethod
+    def emit_stone_claimed(cls, depth: int, stones_taken: int) -> None:
+        """Emit a siphon-node claim without exposing it as a stat to the player."""
+        cls._emit({
+            "event_type": "stone_claimed",
+            "timestamp": time.time(),
+            "depth": depth,
+            "stones_taken": stones_taken,
+        })
+
+    @classmethod
     def emit_endgame_choice(cls, choice: str, hostile_after: bool, freed: bool) -> None:
         """Emit endgame choice event."""
         cls._emit({

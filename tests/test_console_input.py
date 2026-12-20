@@ -204,4 +204,5 @@ def test_menu_uses_arrow_keys_for_navigation(monkeypatch):
     game.show_menu()
 
     assert calls == ["rendered", "waited", "rendered", "waited"]
-    assert game.menu_selection == 2
+    # Four menu options; UP from 0 wraps to the last index (3).
+    assert game.menu_selection == 3

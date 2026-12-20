@@ -1,6 +1,9 @@
 from __future__ import annotations
 from typing import Dict, Tuple
 from src.domain.value_objects.combat_config import COMBAT_CONFIG
+from src.domain.value_objects.guardian_ledger import (
+    defense_shift_for_pressure, power_shift_for_pressure,
+)
 
 # Canonical caps — MUST stay equal to CB-001's combat_config values (single source of truth).
 POWER_CAP: int = COMBAT_CONFIG.POWER_CAP        # 40
@@ -16,21 +19,22 @@ def clamp(value: int, low: int, high: int) -> int:
     return max(low, min(high, value))
 
 
-def depth_power_band(depth: int, max_depth: int = 26, threat_bias: float = 1.0) -> Tuple[int, int]:
+def depth_power_band(depth: int, max_depth: int = 26, pressure: float = 1.0) -> Tuple[int, int]:
     # Expected character power at this depth, capped at POWER_CAP.
     char_power = min(POWER_CAP, PLAYER_BASE_POWER + (depth - 1) * PLAYER_POWER_PER_DEPTH)
-    band_min = max(1, int(char_power - 4))
-    band_max = min(POWER_CAP, int(char_power + 4))
-    # threat_bias can nudge the ceiling up (hostile DM) but never past POWER_CAP.
-    band_max = min(band_max, int(POWER_CAP * max(1.0, threat_bias)))
+    # Pressure shifts the band centre additively (before the clamp), so a quieter
+    # dungeon is legible at depths where char_power is still below POWER_CAP.
+    centre = char_power + power_shift_for_pressure(pressure)
+    band_min = max(1, int(centre - 4))
+    band_max = min(POWER_CAP, int(centre + 4))
     return (band_min, band_max)
 
 
-def depth_defense_band(depth: int, max_depth: int = 26, threat_bias: float = 1.0) -> Tuple[int, int]:
+def depth_defense_band(depth: int, max_depth: int = 26, pressure: float = 1.0) -> Tuple[int, int]:
     char_def = min(DEFENSE_CAP, 1 + (depth - 1) * 2)
-    def_min = max(0, int(char_def - 3))
-    def_max = min(DEFENSE_CAP, int(char_def + 3))
-    def_max = min(def_max, int(DEFENSE_CAP * max(1.0, threat_bias)))
+    centre = char_def + defense_shift_for_pressure(pressure)
+    def_min = max(0, int(centre - 3))
+    def_max = min(DEFENSE_CAP, int(centre + 3))
     return (def_min, def_max)
 
 

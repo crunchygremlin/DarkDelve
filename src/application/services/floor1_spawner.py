@@ -1,17 +1,16 @@
 """
 Floor 1 Entity Spawner
 
-Spawns all entities for floor 1 based on Floor1Data with dynamic difficulty support.
+Spawns all entities for floor 1 based on Floor1Data.
 """
 
 import random
 from pathlib import Path
-from typing import List, Tuple, Optional, Set, Callable
+from typing import List, Tuple, Optional, Set
 import numpy as np
 import yaml
 
 from darkdelve import Entity, COLORS, MobTier, Item, ItemType
-from src.domain.services.dynamic_difficulty_service import DifficultyAdjustment
 
 
 # Monster stats from floor1_monsters.yaml (hardcoded for simplicity)
@@ -101,37 +100,29 @@ def load_templates(config: dict = None) -> dict:
 
 
 class Floor1Spawner:
-    """Spawns entities for floor 1 with dynamic difficulty support."""
+    """Spawns entities for floor 1."""
 
     def __init__(
         self,
         player: Entity,
         config: dict,
         dungeon_map: np.ndarray = None,
-        difficulty_adjustment: Optional[DifficultyAdjustment] = None
     ):
         self.player = player
         self.config = config
         self.dungeon_map = dungeon_map
         self.occupied_positions: Set[Tuple[int, int]] = set()
         self.templates = load_templates(config)
-        self.difficulty_adjustment = difficulty_adjustment or DifficultyAdjustment.no_change()
 
     def spawn_all(self, floor1_data, roster) -> List[Entity]:
-        """Spawn all entities for floor 1 with difficulty adjustments."""
+        """Spawn all entities for floor 1."""
         entities = []
 
         # Track player position
         self.occupied_positions.add((self.player.x, self.player.y))
 
-        # Apply difficulty adjustments to spawning
-        adjusted_guard_count = self._apply_adjustment_to_count(
-            lambda: random.randint(2, 3),
-            self.difficulty_adjustment.spawn_rate_modifier
-        )
-
-        # Spawn guard patrols with adjusted counts
-        entities.extend(self._spawn_guard_patrols(floor1_data, adjusted_guard_count))
+        guard_count = random.randint(2, 3)
+        entities.extend(self._spawn_guard_patrols(floor1_data, guard_count))
 
         # TASK_DEPTH_THEME: keep floor 1 to spiders + goblins.
         remapped_dens = []
@@ -154,16 +145,6 @@ class Floor1Spawner:
         entities.extend(self._spawn_corpses(floor1_data))
 
         return entities
-
-    def _apply_adjustment_to_count(
-        self,
-        base_count_func: Callable[[], int],
-        modifier: float
-    ) -> int:
-        """Apply difficulty modifier to a count value."""
-        base_count = base_count_func()
-        adjusted_count = max(1, int(base_count * modifier))
-        return adjusted_count
 
     def _is_valid_position(self, x: int, y: int) -> bool:
         """Check if position is valid (on floor, not wall)."""

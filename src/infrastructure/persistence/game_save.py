@@ -2,7 +2,7 @@
 
 import json
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 import numpy as np
 
@@ -17,7 +17,11 @@ class SaveSystem:
         self.path = path
         self.path.mkdir(parents=True, exist_ok=True)
     
-    def save(self, state: GameState, player: Entity, dungeon_map: np.ndarray, entities: List[Entity], energy_system: EnergySystem):
+    def save(self, state: GameState, player: Entity, dungeon_map: np.ndarray,
+             entities: List[Entity], energy_system: EnergySystem, *,
+             dm_context: Optional[Dict[str, Any]] = None,
+             explored: Optional[np.ndarray] = None,
+             theme: Optional[Any] = None):
         save_data = {
             "version": self.SAVE_VERSION,
             "state": {
@@ -34,23 +38,37 @@ class SaveSystem:
                 "player_name": state.player_name,
                 "player_class": state.player_class,
                 "flags": list(state.flags),
+                # The Guardian's ledger survives the save: pressure is per-run.
+                "stones_taken": int(getattr(state, "stones_taken", 0) or 0),
             },
             "player": {
                 "x": player.x, "y": player.y,
                 "hp": player.hp, "max_hp": player.max_hp,
                 "power": player.power, "defense": player.defense,
                 "speed": player.speed, "level": player.level,
+                "home_position": list(getattr(player, "home_position", (0, 0))),
+                "char": getattr(player, "char", "@"),
+                "color": list(getattr(player, "color", (255, 255, 255))),
+                "blocks": getattr(player, "blocks", True),
+                "intel_tier": getattr(player, "intel_tier", 3),
+                "is_commander": getattr(player, "is_commander", False),
                 "xp": player.xp, "xp_to_next": player.xp_to_next,
                 "skill_points": player.skill_points,
                 "known_skills": player.known_skills,
                 "nutrition": player.nutrition,
+                "max_nutrition": player.max_nutrition,
                 "gold": player.gold,
                 "kill_count": player.kill_count,
                 "stats": player.stats,
                 "effects": player.effects,
                 "identified_types": list(player.identified_types),
+                "flags": list(getattr(player, "flags", set())),
                 "inventory": self._serialize_inventory(player.inventory),
-            }
+            },
+            # The DM's per-floor scorecard is part of the run, not a cache.
+            "dm_context": dm_context or {},
+            "explored": explored.tolist() if explored is not None else None,
+            "theme": self._serialize_theme(theme),
         }
         
         # P4 FIX: Serialize Fuzion fields
@@ -76,11 +94,25 @@ class SaveSystem:
         
         save_data["dungeon_map"] = dungeon_map.tolist()
         save_data["entities"] = [self._serialize_entity(e) for e in entities if e is not player]
-        save_data["energy_system"] = [{"entity": self._serialize_entity(e["entity"]), "energy": e["energy"], "speed": e["speed"]} for e in energy_system.entities]
+        save_data["energy_system"] = [
+            {"id": getattr(e["entity"], "id", None),
+             "energy": e["energy"], "speed": e["speed"]}
+            for e in energy_system.entities
+        ]
         
         save_file = self.path / f"save_{state.run_id}.json"
         with open(save_file, 'w') as f:
             json.dump(save_data, f)
+
+    def _serialize_theme(self, theme: Optional[Any]) -> Optional[Dict[str, Any]]:
+        if theme is None:
+            return None
+        fields = (
+            "name", "difficulty", "description", "room_count",
+            "trap_density", "treasure_density", "ambient_description",
+            "tile_set", "monster_theme", "loot_theme", "hazards", "boss",
+        )
+        return {field: getattr(theme, field, None) for field in fields}
     
     def _serialize_inventory(self, inv: Inventory) -> Dict:
         return {
@@ -99,16 +131,27 @@ class SaveSystem:
             "description": item.description, "equipped": item.equipped,
             "equipped_slot": item.equipped_slot.value if item.equipped_slot else None,
             "identified": item.identified, "appearance": item.appearance,
+            "effects": dict(item.effects or {}),
+            "dc": item.dc, "kd": item.kd, "sd": item.sd, "ed": item.ed,
+            "required_skill": item.required_skill,
         }
     
     def _serialize_entity(self, entity: Entity) -> Dict:
+        item = getattr(entity, "item", None)
         return {
+            "id": getattr(entity, "id", None),
             "x": entity.x, "y": entity.y, "char": entity.char,
-            "color": entity.color, "name": entity.name, "blocks": entity.blocks,
+            "color": list(entity.color), "name": entity.name, "blocks": entity.blocks,
             "hp": entity.hp, "max_hp": entity.max_hp, "power": entity.power,
             "defense": entity.defense, "speed": entity.speed,
             "intel_tier": entity.intel_tier, "is_commander": entity.is_commander,
-            "home_position": entity.home_position, "effects": entity.effects,
+            "home_position": list(entity.home_position), "effects": entity.effects,
+            "item": self._serialize_item(item) if item is not None else None,
+            "is_clue": getattr(entity, "is_clue", False),
+            "note_text": getattr(entity, "note_text", ""),
+            "is_final_challenge": getattr(entity, "is_final_challenge", False),
+            "is_stone": getattr(entity, "is_stone", False),
+            "stone_depth": getattr(entity, "stone_depth", 0),
         }
     
     def load(self, run_id: str) -> Optional[Dict]:
@@ -121,6 +164,17 @@ class SaveSystem:
                 data = self.migrate_v1_to_v2(data)
             return data
         return None
+
+    def latest_run_id(self) -> Optional[str]:
+        """The most recently written run, or None when there are no saves."""
+        saves = sorted(
+            self.path.glob("save_*.json"),
+            key=lambda path: path.stat().st_mtime,
+            reverse=True,
+        )
+        if not saves:
+            return None
+        return saves[0].stem[len("save_"):]
     
     def migrate_v1_to_v2(self, state: Dict) -> Dict:
         """Migrate v1 save format to v2 with Fuzion fields."""

@@ -281,7 +281,7 @@ class TestEntityStoryIntegration:
             
             game._generate_standard_level(2, "main")
             
-            mock_place_clues.assert_called_once_with(2, "main")
+            mock_place_clues.assert_called_once_with(2, "main", game.floor_plan)
     
     def test_generate_standard_level_calls_spawn_final_at_depth_26(self, game):
         """Test that _generate_standard_level calls _spawn_final_challenge at depth 26."""

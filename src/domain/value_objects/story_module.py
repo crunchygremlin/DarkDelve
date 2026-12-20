@@ -21,6 +21,7 @@ class StoneSpec:
     name: str
     den_label: str
     claim_text: str
+    forfeit_text: str = ""
 
 
 @dataclass(frozen=True)

@@ -13,7 +13,6 @@ import numpy as np
 from typing import List, Tuple, Dict, Any, Optional
 from dataclasses import dataclass, field
 
-from src.domain.services.dynamic_difficulty_service import DifficultyAdjustment
 
 
 @dataclass
@@ -49,35 +48,27 @@ class Floor1Data:
 
 
 class Floor1Generator:
-    """Generates the dungeon entrance level with dynamic difficulty support."""
+    """Generates the dungeon entrance level."""
 
-    def __init__(self, config: dict, difficulty_adjustment: Optional[DifficultyAdjustment] = None):
+    def __init__(self, config: dict):
         self.config = config
         self.width = config['dungeon']['width']
         self.height = config['dungeon']['height']
         self.floor1_config = config.get('floor1', {})
-        self.difficulty_adjustment = difficulty_adjustment or DifficultyAdjustment.no_change()
 
     def generate(self) -> Floor1Data:
-        """Generate complete floor 1 data with difficulty adjustments."""
+        """Generate complete floor 1 data."""
         # Create base map (all walls)
         dungeon_map = np.ones((self.width, self.height), dtype=bool)
 
-        # Apply difficulty adjustment to generation parameters
-        adjusted_main_path_width = int(
-            self.floor1_config.get('main_path_width', 3) *
-            self.difficulty_adjustment.spawn_rate_modifier
-        )
-        adjusted_den_count = int(
-            self.floor1_config.get('den_count', 4) *
-            self.difficulty_adjustment.spawn_rate_modifier
-        )
+        main_path_width = self.floor1_config.get('main_path_width', 3)
+        den_count = self.floor1_config.get('den_count', 4)
 
         # Generate main path (vertical corridor, adjusted width)
-        entrance, stair_down, main_path = self._generate_main_path(dungeon_map, adjusted_main_path_width)
+        entrance, stair_down, main_path = self._generate_main_path(dungeon_map, main_path_width)
 
         # Generate side rooms branching from main path
-        side_rooms = self._generate_side_rooms(dungeon_map, main_path, adjusted_den_count)
+        side_rooms = self._generate_side_rooms(dungeon_map, main_path, den_count)
 
         # Place dens in side rooms
         dens = self._place_dens(side_rooms)

@@ -198,210 +198,65 @@ class TestDesignEvolvedLevel:
         assert result == {}
 
 
-class TestDifficultyAdjustment:
-    """Tests for the difficulty adaptation algorithm."""
+class TestFloorScorecard:
+    """The floor record is measurement, not a difficulty multiplier."""
 
-    def _make_game_mock(self):
-        """Create a minimal mock Game object with dm_context methods."""
-        game = Mock()
-        game.dm_context = {
-            "levels": [],
-            "current_level_start_turn": 0,
-            "current_level_start_hp": 30,
-            "current_level_kills": 0,
-            "current_level_damage_taken": 0,
-            "current_level_close_calls": 0,
-        }
-        game.turn = 50
-        game.state = Mock()
-        game.state.depth = 2
-        game.current_theme = Mock()
-        game.current_theme.name = "Goblin Warrens"
-        game.current_theme.monster_theme = "goblin"
-        game.current_theme.difficulty = 3.0
-        game.player = Mock()
-        game.player.hp = 25
-        game.player.max_hp = 30
+    def _make_game(self):
+        from types import SimpleNamespace
         from darkdelve import Game
-        game._compute_difficulty_adjustment = Game._compute_difficulty_adjustment.__get__(game)
-        game._compute_performance_summary = Game._compute_performance_summary.__get__(game)
-        game._build_narrative_continuity = Game._build_narrative_continuity.__get__(game)
-        game._build_dm_evolution_context = Game._build_dm_evolution_context.__get__(game)
-        game._record_level_performance = Game._record_level_performance.__get__(game)
+
+        game = object.__new__(Game)
+        game.state = SimpleNamespace(depth=2, branch="main", stones_taken=2)
+        game.turn = 60
+        game.player = SimpleNamespace(hp=20, max_hp=30)
+        game.current_theme = SimpleNamespace(
+            name="Goblin Warrens", monster_theme="goblin")
+        game.entities = [game.player]
+        game.dm_context = game._new_dm_context()
         return game
 
-    def test_dominated_player_increases_difficulty(self):
-        """Player who dominated should get harder levels."""
-        game = self._make_game_mock()
-        level_record = {
-            "monsters_killed": 8, "total_monsters": 8,
-            "damage_taken": 5, "close_calls": 0
-        }
-        adjustment = game._compute_difficulty_adjustment(level_record)
-        assert adjustment == 1.3
+    def test_damage_and_close_call_are_recorded_once(self):
+        game = self._make_game()
+        game._note_player_damage(10)
+        game.player.hp = 5
+        game._note_player_damage(5)
+        assert game.dm_context["current_level_damage_taken"] == 15
+        assert game.dm_context["current_level_close_calls"] == 1
 
-    def test_struggled_player_decreases_difficulty(self):
-        """Player who struggled should get easier levels."""
-        game = self._make_game_mock()
-        level_record = {
-            "monsters_killed": 1, "total_monsters": 8,
-            "damage_taken": 60, "close_calls": 3
-        }
-        adjustment = game._compute_difficulty_adjustment(level_record)
-        assert adjustment == 0.8
-
-    def test_no_record_returns_default(self):
-        """No level record should return 1.0."""
-        game = self._make_game_mock()
-        adjustment = game._compute_difficulty_adjustment({})
-        assert adjustment == 1.0
-
-    def test_no_record_none_returns_default(self):
-        """None level record should return 1.0."""
-        game = self._make_game_mock()
-        adjustment = game._compute_difficulty_adjustment(None)
-        assert adjustment == 1.0
-
-    def test_managed_player_normal_difficulty(self):
-        """Player who managed (ratio >= 0.5, damage < 40) gets 1.1."""
-        game = self._make_game_mock()
-        level_record = {
-            "monsters_killed": 5, "total_monsters": 8,
-            "damage_taken": 30, "close_calls": 1
-        }
-        # ratio = 0.625, damage = 30 < 40 -> adjustment = 1.1
-        adjustment = game._compute_difficulty_adjustment(level_record)
-        assert adjustment == 1.1
-
-    def test_performance_summary_dominated(self):
-        """Test performance summary for dominant player."""
-        game = self._make_game_mock()
-        level_record = {
-            "monsters_killed": 8, "total_monsters": 8,
-            "damage_taken": 5, "close_calls": 0, "turns_taken": 30
-        }
-        summary = game._compute_performance_summary(level_record)
-        assert "dominated" in summary
-        assert "8/8" in summary
-
-    def test_performance_summary_struggled(self):
-        """Test performance summary for struggling player."""
-        game = self._make_game_mock()
-        level_record = {
-            "monsters_killed": 1, "total_monsters": 8,
-            "damage_taken": 60, "close_calls": 3, "turns_taken": 100
-        }
-        summary = game._compute_performance_summary(level_record)
-        assert "struggled" in summary
-
-    def test_performance_summary_no_data(self):
-        """Test performance summary with no data."""
-        game = self._make_game_mock()
-        summary = game._compute_performance_summary({})
-        assert "No previous level data" in summary
-
-    def test_narrative_continuity_empty(self):
-        """Test narrative continuity with no previous levels."""
-        game = self._make_game_mock()
-        result = game._build_narrative_continuity([])
-        assert "First level" in result
-
-    def test_narrative_continuity_with_levels(self):
-        """Test narrative continuity with previous levels at depth 3."""
-        game = self._make_game_mock()
-        levels = [
-            {"depth": 1, "theme_name": "Goblin Warrens", "monster_theme": "goblin"},
-            {"depth": 3, "theme_name": "Crypt of Shadows", "monster_theme": "undead"},
-        ]
-        result = game._build_narrative_continuity(levels)
-        assert "Goblin Warrens" in result
-        assert "Crypt of Shadows" in result
-        # depth 3 -> "Escalate"
-        assert "Escalate" in result
-
-    def test_narrative_continuity_deep_levels(self):
-        """Test narrative continuity for deep levels."""
-        game = self._make_game_mock()
-        levels = [
-            {"depth": 5, "theme_name": "Abyss", "monster_theme": "demon"},
-        ]
-        result = game._build_narrative_continuity(levels)
-        assert "deepest horrors" in result
-
-    def test_build_dm_evolution_context_no_levels(self):
-        """Test evolution context returns None when no previous levels."""
-        game = self._make_game_mock()
-        result = game._build_dm_evolution_context(depth=2)
-        assert result is None
-
-    def test_build_dm_evolution_context_with_levels(self):
-        """Test evolution context builds correctly with previous levels."""
-        game = self._make_game_mock()
-        game.dm_context["levels"] = [
-            {"depth": 1, "theme_name": "Goblin Warrens", "monster_theme": "goblin",
-             "monsters_killed": 8, "total_monsters": 8, "turns_taken": 30,
-             "damage_taken": 5, "close_calls": 0, "difficulty_rating": 3.0}
-        ]
-        result = game._build_dm_evolution_context(depth=2)
-        assert result is not None
-        assert result["target_depth"] == 2
-        assert len(result["previous_levels"]) == 1
-        assert "performance_summary" in result
-        assert "difficulty_adjustment" in result
-        assert "narrative_continuity" in result
-
-    def test_build_dm_evolution_context_bounds_to_3(self):
-        """Test that evolution context only includes last 3 levels."""
-        game = self._make_game_mock()
-        game.dm_context["levels"] = [
-            {"depth": i, "theme_name": f"Level {i}", "monster_theme": "goblin",
-             "monsters_killed": 5, "total_monsters": 8, "turns_taken": 30,
-             "damage_taken": 20, "close_calls": 0, "difficulty_rating": 3.0}
-            for i in range(5)
-        ]
-        result = game._build_dm_evolution_context(depth=6)
-        assert len(result["previous_levels"]) == 3
-
-    def test_record_level_performance(self):
-        """Test that _record_level_performance appends to dm_context."""
-        game = self._make_game_mock()
+    def test_record_uses_floor_counters(self):
+        game = self._make_game()
         game.dm_context["current_level_kills"] = 5
         game.dm_context["current_level_damage_taken"] = 15
         game.dm_context["current_level_close_calls"] = 1
         game.dm_context["total_level_monsters"] = 8
         game.dm_context["current_level_start_turn"] = 10
-        game.turn = 60
         game._record_level_performance()
-        assert len(game.dm_context["levels"]) == 1
         record = game.dm_context["levels"][0]
         assert record["monsters_killed"] == 5
         assert record["damage_taken"] == 15
-        assert record["close_calls"] == 1
         assert record["turns_taken"] == 50
+        assert record["stones_taken"] == 2
 
-    def test_record_level_performance_bounds_to_10(self):
-        """Test that level history is bounded to 10 entries."""
-        game = self._make_game_mock()
+    def test_record_bounds_history_to_ten(self):
+        game = self._make_game()
         game.dm_context["levels"] = [
             {"depth": i, "theme_name": f"Level {i}", "monster_theme": "goblin",
              "monsters_killed": 5, "total_monsters": 8, "turns_taken": 30,
-             "damage_taken": 20, "close_calls": 0, "difficulty_rating": 3.0}
+             "damage_taken": 20, "max_hp": 30, "close_calls": 0,
+             "stones_taken": 0}
             for i in range(10)
         ]
-        game.dm_context["current_level_kills"] = 3
-        game.dm_context["current_level_damage_taken"] = 10
-        game.dm_context["current_level_close_calls"] = 0
-        game.dm_context["total_level_monsters"] = 8
         game._record_level_performance()
         assert len(game.dm_context["levels"]) == 10
-        assert game.dm_context["levels"][-1]["monsters_killed"] == 3
+        assert game.dm_context["levels"][-1]["depth"] == 2
 
-    def test_record_level_performance_no_dm_context(self):
-        """Test that _record_level_performance handles missing dm_context."""
-        game = Mock()
-        game.dm_context = None
+    def test_no_context_is_a_no_op(self):
         from darkdelve import Game
-        Game._record_level_performance(game)
+
+        game = object.__new__(Game)
+        game.dm_context = None
+        game._record_level_performance()
+        game._note_player_damage(5)
 
 
 class TestBackwardCompatibility:

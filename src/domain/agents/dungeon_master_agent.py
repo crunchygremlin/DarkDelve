@@ -7,6 +7,7 @@ from typing import Dict, List, Optional, Any
 from src.domain.value_objects.behavior_script import BehaviorScript
 from src.domain.value_objects.perception import PerceptionStatus
 from src.domain.value_objects.social import SocialStructure
+from src.domain.value_objects.floor_plan import STRATEGIES
 from src.domain.value_objects.power_levels import PlayerProfile
 from src.domain.value_objects.llm_logging import (
     LLMLogger, LLMCallLog, ContextWindowDiagnostics, estimate_tokens
@@ -589,14 +590,19 @@ Return JSON: {{"theme": "<one-line story theme>", "mood": "cynical|hopeful|despe
         self._entity_memory.persist(self._entity_memory_path)
 
     def generate_clue_directives(self, depth: int, branch: str,
-                                 max_clues: int = 3) -> List[ClueDirective]:
+                                 max_clues: int = 3, floor_goal: str = "",
+                                 tone: str = "") -> List[ClueDirective]:
         """Generate subtle in-world clues that hint at the trapped entity's story.
         
         Returns display-only specs; never mutates player stats/flags.
         """
         mem = self._entity_memory
+        design_block = ""
+        if floor_goal or tone:
+            design_block = (f"FLOOR TONE: {tone}\nFLOOR GOAL: {floor_goal}\n"
+                            f"Let the clues serve that goal without stating it outright.\n")
         prompt = f"""Dungeon THEME: {mem.theme}. MOOD: {mem.mood}. Depth {depth} ({branch}).
-Emit {max_clues} or fewer SUBTLE in-world clues that hint at the trapped entity's story.
+{design_block}Emit {max_clues} or fewer SUBTLE in-world clues that hint at the trapped entity's story.
 Each clue is SHORT (<= 80 chars). Types: note (readable scrap), mural (wall carving), bark (a creature's mutter).
 Return JSON: {{"clues": [{{"kind":"note|mural|bark","text":"...","target_mob":""}}]}}"""
         try:
@@ -609,6 +615,39 @@ Return JSON: {{"clues": [{{"kind":"note|mural|bark","text":"...","target_mob":""
             return out
         except Exception:
             return []   # failure = NO clues, never a crash
+
+    def design_floor_plan(self, depth: int, branch: str, pressure: float,
+                          theme: str = "", mood: str = "",
+                          stones_taken: int = 0,
+                          player_power: int = 0,
+                          last_floor: str = "") -> Dict[str, Any]:
+        """Ask the model for floor intent only: strategy, tone, and a local goal.
+
+        The model never sets numbers; ``FloorPlanDirector`` validates the answer
+        and maps the strategy onto spawn/loot counts.
+        """
+        strategies = "\n".join(
+            f"- {s.name}: {s.description}" for s in STRATEGIES.values()
+        )
+        prompt = f"""You are the designer of a dungeon floor, not its referee.
+Design floor {depth} ({branch}) as a whole before it exists.
+ENTITY THEME: {theme or self._entity_memory.theme}
+ENTITY MOOD: {mood or self._entity_memory.mood}
+GUARDIAN PRESSURE: {pressure:.2f} (1.0 = full garrison, 0.18 = almost drained)
+STONES TAKEN: {stones_taken}
+PLAYER POWER: {player_power}
+LAST FLOOR: {last_floor or "none (first floor)"}
+Choose exactly ONE strategy:
+{strategies}
+You set intent only. The engine sets every number, band, cap and spawn count.
+Use the last floor to keep the next contest legible: do not answer a walkover with
+another walkover, and do not answer a near-death floor with a wall.
+A floor goal is a local objective for this floor, never a new win condition.
+Return JSON: {{"strategy": "...", "tone": "...", "goal": "..."}}"""
+        try:
+            return self._parse_json(self.ollama.generate(prompt)) or {}
+        except Exception:
+            return {}
 
     def design_level(
         self,

@@ -1,5 +1,12 @@
 # DM LLM Persistence & Evolving Level Design — Playtest Report
 
+> **Correction (2026-11-09):** the runtime claims below were false. `dm_context`
+> was never initialized in `Game`, the combat hooks were never called, and the
+> 0.8–1.3 multiplier was never wired. The multiplier and evolution context have
+> been removed. The current implementation records one `FloorRecord` scorecard per
+> floor and passes it to the next floor plan as context only. See
+> `tests/test_floor_record.py` and `playtest/integration_dm_evolution.py`.
+
 **Task:** T-2026-0629-003
 **Date:** 2026-06-29T04:00:17Z
 **Mode:** Play Tester (play-testor)

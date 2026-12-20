@@ -2,7 +2,7 @@
 
 import json
 import re
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 from src.domain.entities.core_entities import (
     Item,
@@ -17,6 +17,7 @@ from src.domain.value_objects.depth_scaling import (
     depth_power_band,
     tier_counts_for_depth,
 )
+from src.application.services.procedural_item_generator import ProceduralItemGenerator
 from src.infrastructure.content_cache import ContentCache
 
 
@@ -158,6 +159,7 @@ class ContentGenerator:
         self.cache = cache
         self.config = config
         self.llm_config = config['llm']
+        self.item_generator = ProceduralItemGenerator()
 
     def _generate_cached(self, key: str, prompt: str, parser) -> Any:
         if self.llm_config.get('cache_enabled', True):
@@ -234,10 +236,10 @@ class ContentGenerator:
             boss={"name": "Boss", "abilities": []}
         )
 
-    def generate_monster_roster(self, theme: str, depth: int, threat_bias: float = 1.0) -> MobRoster:
+    def generate_monster_roster(self, theme: str, depth: int, pressure: float = 1.0) -> MobRoster:
         max_depth = self.config['dungeon']['max_depth']
-        band = depth_power_band(depth, max_depth, threat_bias)
-        def_band = depth_defense_band(depth, max_depth, threat_bias)
+        band = depth_power_band(depth, max_depth, pressure)
+        def_band = depth_defense_band(depth, max_depth, pressure)
         counts = tier_counts_for_depth(depth)
         total = sum(counts.values())
         tier_mix_str = ", ".join(f"{counts[t]} {t}" for t in ("minion", "soldier", "elite", "boss"))
@@ -286,7 +288,19 @@ Return JSON: {{"mobs": [...]}}"""
         roster.add_mobs_from_dict(fake_mobs)
         return roster
 
-    def generate_items(self, theme: str, count: int = 15) -> List[Item]:
+    def generate_items(self, theme: str, count: int = 15, *,
+                       depth: Optional[int] = None, pressure: float = 1.0,
+                       power_scale: float = 1.0) -> List[Item]:
+        """Generate floor loot.
+
+        With ``depth`` the items are built from the Fuzion-style point budget
+        (depth and Guardian pressure set the budget). Without it the legacy
+        LLM path remains for callers that do not know the floor.
+        """
+        if depth is not None:
+            return self.item_generator.generate(
+                theme, count, depth, pressure=pressure, power_scale=power_scale)
+
         prompt = f"""Generate {count} items for {theme} theme.
         Types: weapon, armor, potion, scroll, food, misc.
         Rarities: common, uncommon, rare, epic, legendary.

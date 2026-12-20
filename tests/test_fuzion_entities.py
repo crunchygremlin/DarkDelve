@@ -7,7 +7,6 @@ from src.domain.entities.item import Item
 from src.domain.entities.player import Player
 from src.domain.value_objects.position import Position
 from src.domain.services.player_profile_service import PlayerProfileService
-from src.domain.services.dynamic_difficulty_service import DynamicDifficultyService, DifficultyAdjustment
 
 
 class TestFuzionMonsters(unittest.TestCase):
@@ -117,29 +116,6 @@ class TestFuzionItems(unittest.TestCase):
         # defense_bonus -> AV
         it.defense_bonus = 4
         self.assertEqual(it.armor_value, 4)
-
-
-class TestFuzionDifficulty(unittest.TestCase):
-    def test_difficulty_adjustment_has_fuzion_fields(self):
-        adj = DifficultyAdjustment(monster_dv_modifier=1.5, monster_av_modifier=1.5,
-                                 monster_attack_modifier=1.5)
-        self.assertTrue(adj.is_significant_change())
-        self.assertFalse(adj.is_no_change())
-
-    def test_difficulty_no_stale_refs(self):
-        # Build a minimal fake player with the NEW attributes only
-        class FakePlayer:
-            attack_power = 20
-            level = 3
-            defense_value = 8
-        svc = DynamicDifficultyService.__new__(DynamicDifficultyService)
-        stats = svc._get_player_max_stats(FakePlayer())
-        self.assertIn('attack', stats)
-        self.assertIn('level', stats)
-        self.assertNotIn('fighter', dir(FakePlayer()))   # stale attr gone
-        adj = svc._calculate_difficulty_from_stats(stats, 3)
-        self.assertEqual(adj.monster_dv_modifier, adj.monster_health_modifier)
-        self.assertEqual(adj.monster_av_modifier, adj.monster_attack_modifier)
 
 
 if __name__ == '__main__':
