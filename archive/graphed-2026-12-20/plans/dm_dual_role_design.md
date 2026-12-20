@@ -1,8 +1,8 @@
 # The DM Plays Both Sides — dual-role Dungeon Master
 
-**Status:** concept captured. The levers in §3 exist; the purse, the crystal
-economy, the per-floor resolution and the strength gate in §5–§9 are **designed
-here, not built**.
+**Status:** concept captured. The levers in §3 exist. The per-floor plan and its
+deterministic validator (strategy, tone, local goal) are **built**; the purse, the
+crystal economy and the strength gate in §5–§9 are **designed here, not built**.
 Companion: [`plans/entity_story_design.md`](entity_story_design.md) (trapped entity,
 theme, clues, endgame).
 Story layer — the Guardian, why the delver comes alone, the swappable story
@@ -76,7 +76,7 @@ progress.
 | Clues | `generate_clue_directives:591`, `game.py:533-564` | ≤3 per floor, ≤80 chars; notes become a `?` entity with `is_clue`/`note_text`, murals fill `clue_murals`, barks attach to a mob. Persisted and telemetered — but **nothing reads them back** (see below). |
 | Pressure | `game.py:413` → `generate_monster_roster` → `depth_power_band` | `threat_bias = 1 + 0.25·(depth/max_depth)·(1.5 if hostile else 1)` is computed and passed, but it **cannot change anything** (see below). |
 | Band caps | `depth_scaling.py:19-33` | bands clamp at `POWER_CAP=40`, `DEFENSE_CAP=30` |
-| Difficulty number | `_compute_difficulty_adjustment:1832` | 1.3 / 1.1 / 1.0 / 0.8 from kill ratio + damage; feeds the **prompt text** only |
+| Difficulty number | removed | The 0.8–1.3 multiplier was never wired and has been removed. `FloorRecord` now records the floor and feeds the next plan as context only; the engine still owns every number. |
 | Deterministic difficulty service | `dynamic_difficulty_service.py` | 0.5–2.0 spawn/health/damage/DV/AV/attack modifiers from 50% of player stats; floor-1 spawner/generator accept it (default no-change) |
 | Level generation | `_generate_standard_level:387` | one pass per floor entry: theme → `DungeonGenerator.generate_level` (returns `rooms`) → roster → scatter spawns → 10 scattered items → clues → Warden gate at 26 |
 | Room handles | `dungeon_generator.py:60` | `rooms` is a list of `(x1, y1, x2, y2, cx, cy)`; `rooms[0]` is the entrance, `rooms[-1]` holds the down stairs |

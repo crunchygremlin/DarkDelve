@@ -1,3 +1,10 @@
 {
-	"mcpServers": {}
+	"mcpServers": {
+		"darkdelve": {
+			"command": "node",
+			"args": [
+				"/home/danny/Code/DarkDelve/mcp/server.js"
+			]
+		}
+	}
 }

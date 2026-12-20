@@ -10,3 +10,6 @@ playtest/telemetry/
 playtest/*telemetry*.json
 playtest/debug_output.json
 *.backup*
+.mosan/*.db-wal
+.mosan/*.db-shm
+.mosan/*.bak

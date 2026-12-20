@@ -91,6 +91,7 @@ customModes:
     groups:
       - read
       - command
+      - mcp
   - slug: dark-debug
     name: 🪲 Debugger
     roleDefinition: |-
@@ -168,6 +169,7 @@ customModes:
       - read
       - edit
       - command
+      - mcp
     source: project
   - slug: orchestrator
     name: 🪃 Orchestrator
@@ -229,4 +231,5 @@ customModes:
     groups:
       - read
       - command
+      - mcp
     source: project

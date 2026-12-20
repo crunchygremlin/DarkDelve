@@ -64,22 +64,31 @@ stats, never sets a win flag, and the Warden is frozen.
 | Lever | Location | Rule |
 |---|---|---|
 | Theme + mood | `src/domain/value_objects/entity_memory.py` | set once per run by the LLM; mood follows depth (cynical → desperate → hopeful), `hostile`/`freed` are terminal |
-| Clues | `src/domain/agents/dungeon_master_agent.py` → `Game._place_clue_directives` | ≤3 per floor, ≤80 chars, placed and persisted — but **never rendered**: nothing reads `note_text`/`bark_text`/`clue_murals`, and `_shown_murals` is unused |
-| Pressure | `Game._generate_standard_level` | `threat_bias` is computed and passed, but clamped to **no effect**: `band_max` can never exceed `POWER_CAP`, so every bias value yields identical bands |
-| Difficulty feedback | `Game._compute_difficulty_adjustment` | 0.8–1.3 from kill ratio/damage, fed to the evolution prompt as guidance |
+| Clues | `src/domain/agents/dungeon_master_agent.py` → `Game._place_clue_directives` | 2–4 per floor, ≤80 chars. Notes are read on pickup; murals and clue barks render on sight; when the model returns nothing, the story banks fill the floor |
+| Floor plan | `src/domain/services/floor_plan_director.py` → `Game._generate_standard_level` | one LLM call per floor returns strategy/tone/goal; the engine validates, clamps spawns (3–18) and loot (4–16), and falls back to `standard` on any failure |
+| Loot | `src/application/services/procedural_item_generator.py` | procedural point-budgeted items: depth and pressure set the Fuzion-style point budget, and stats/effects are the spend, so loot power is capped without a model call |
+| Pressure | `src/domain/value_objects/guardian_ledger.py` → `Game._generate_standard_level` | `GuardianLedger` turns `stones_taken` into `pressure = denial / 45`; pressure shifts the monster band centre (power 0→−4, defense 0→−3) before the cap clamp |
+| Difficulty feedback | `Game._record_level_performance` → `FloorRecord` | one scorecard per floor (damage, turns, close calls, kills, stones) fed to the next floor plan as context; it never scales stats |
 | Endgame | `src/application/services/endgame_service.py` | leave → entity becomes hostile; free → serene; memory persists |
 
-Both levers above are inert as shipped — the pressure number cannot move a band and
-the clues are never displayed — so the DM's only live effects today are the theme
-and mood text. Repairing them is a prerequisite for any economy built on top of
-them (see the design doc's §3 "Verified gaps in the levers").
+Pressure moves the band at depths below `POWER_CAP`, and clues are rendered. Stones
+are placed on depths 3, 6, 9, 12, 15, 18, 21 and 24 in a guarded den; claiming one
+adds `stones_taken` and a per-depth flag, so re-climbing cannot mint a second. A node
+is a **one-pass offer**: leave the floor without claiming it and the den seals
+(`siphon_forfeit_depth_N`), so a stone can never be collected on the way back up.
+Taking a stone raises containment, which makes later floors quieter *and* poorer;
+skipping keeps the garrison strong and its floors crowded, so a rich floor is only
+ever banked by leaving the node behind. The economy that spends them is still design only (see the design doc's §3 "Verified
+gaps in the levers"). The per-floor scorecard is now recorded
+and passed to the floor plan as context; it is deliberately not a difficulty
+multiplier, so the DM shapes the next floor's intent without touching stats.
 
-Currently the DM has a **voice** and a **theme** but no aid budget and no
-strength gate: it cannot spend to help a struggling player, and nothing checks
-whether the player can beat the Warden. The proposal for that economy (two purses,
-per-floor plan, deterministic validator) is in
+Currently the DM has a **voice**, a **theme**, and a per-floor **plan** (strategy,
+tone, local goal), but no aid budget and no strength gate: it cannot spend to help
+a struggling player, and nothing checks whether the player can beat the Warden. The
+two-purse economy is in
 [`plans/dm_dual_role_design.md`](../plans/dm_dual_role_design.md) and is **not
-implemented**.
+implemented**; the plan/validator half now exists without the purses.
 
 ### The story layer (Guardian and Prisoner)
 
@@ -96,8 +105,8 @@ orders, subordinates report back, the chain of command routes both, and the play
 decodes the vocabulary by watching what follows each bark (`SkillSet.language`
 shortcuts it, gated per tongue). The story text pack (the **prison** module), bark
 routing and the codex are implemented (`story_module.py` / `story/prison.py`,
-`bark.py` / `bark_channel.py`, `bark_codex.py`); the Guardian ledger, stones and
-strength gate are not. Design and build order:
+`bark.py` / `bark_channel.py`, `bark_codex.py`); the Guardian ledger and stones are
+implemented; the strength gate is not. Design and build order:
 [`plans/prisoner_guardian_design.md`](../plans/prisoner_guardian_design.md).
 
 That proposal also has the prisoner **expecting the player to die** — it bets small

@@ -1,8 +1,8 @@
 # The Prisoner and the Guardian — story layer design
 
-**Status:** partly built. Step 1 (story text pack), step 3 (barks) and step 4
-(codex and language) are implemented; steps 2 and 5–7 remain design. §8 tracks
-which is which, and §9 lists the shipped tests.
+**Status:** mostly built. Steps 1–6 (story text pack, clue display, barks, codex,
+the ledger/pressure repair, and stones) are implemented; step 7 (the strength gate)
+remains design. §8 tracks which is which, and §9 lists the shipped tests.
 Companion docs: [`plans/dm_dual_role_design.md`](plans/dm_dual_role_design.md)
 (both-sides DM, purse, crystals, strength gate) and
 [`plans/entity_story_design.md`](plans/entity_story_design.md) (what exists today).
@@ -316,7 +316,9 @@ one above it passes.
    `src/domain/value_objects/story_module.py`, `src/domain/story/prison.py`,
    `Game.objective_text/victory/game_over`.
 2. **Clue display** — notes, murals and the existing clue barks rendered. Small and
-   self-contained; it makes the inert clue lever real.
+   self-contained; it makes the inert clue lever real. **Built** —
+   `Game._reveal_clues`, `Game.pickup_item`, and the story-bank fallback in
+   `Game._place_clue_directives`.
 3. **Barks** — routing, earshot, the token renderer, and squads that obey. This is
    the largest step and the only one that changes combat; keep it out of the story
    work so neither blocks the other. **Built** — `src/domain/value_objects/bark.py`,
@@ -324,13 +326,20 @@ one above it passes.
 4. **Codex and language** — empirical decoding plus the `SkillSet.language` gate.
    **Built** — `src/domain/value_objects/bark_codex.py`.
 
-Steps 1, 3 and 4 are implemented; 2 and 5–7 are not.
+Steps 1–6 are implemented; 7 is not.
 5. **The ledger** — `GuardianLedger`, and `threat_bias` replaced by `pressure` in the
    band calculation. Floors get measurably easier as containment rises, and the test
    proves bands differ at pressure 1.0 vs 0.2 where `char_power < POWER_CAP`.
+   **Built** — `src/domain/value_objects/guardian_ledger.py`, pressure shift in
+   `depth_scaling.depth_power_band` / `depth_defense_band`.
 6. **Stones** — den placement (guarded, telegraphed, scaled to the player), the claim,
-   and the ledger write. One per floor, recorded in `stones_taken` so re-climbing
-   cannot mint a second (the stairs-up path regenerates the floor).
+   and the ledger write. Depths 3, 6, 9, 12, 15, 18, 21 and 24 (eight per run); the
+   claim writes `stones_taken` and a per-depth flag so re-climbing cannot mint a
+   second (the stairs-up path regenerates the floor). A node is a **one-pass
+   offer**: leaving the floor without claiming it writes `siphon_forfeit_depth_N`,
+   so a stone cannot be banked by skipping it and collecting on the return climb.
+   **Built** — `Game._place_stone_den`, `Game._claim_stone`,
+   `Game._close_stone_den`, `tests/test_stones.py`.
 7. **Strength gate** — the Prisoner's "are you strong enough?" question at depth 25,
    gated on `stones_taken` (commitment) rather than purse balance.
 

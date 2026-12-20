@@ -2,6 +2,17 @@
   {
     "name": "Adventurer",
     "class": "warrior",
+    "score": 11029,
+    "depth": 7,
+    "kills": 33,
+    "turns": 289,
+    "cause": "Killed by Undead Skeleton at depth 7",
+    "date": "2026-12-20 05:52",
+    "seed": 2052504737
+  },
+  {
+    "name": "Adventurer",
+    "class": "warrior",
     "score": 10746,
     "depth": 4,
     "kills": 35,
@@ -31,6 +42,28 @@
     "cause": "Killed by Goblin Overlord at depth 3",
     "date": "2026-11-07 01:34",
     "seed": 3701344764
+  },
+  {
+    "name": "Adventurer",
+    "class": "warrior",
+    "score": 10460,
+    "depth": 3,
+    "kills": 16,
+    "turns": 119,
+    "cause": "Killed by Goblin Sorcerer at depth 3",
+    "date": "2026-12-20 05:52",
+    "seed": 3701344764
+  },
+  {
+    "name": "Adventurer",
+    "class": "warrior",
+    "score": 10370,
+    "depth": 2,
+    "kills": 17,
+    "turns": 77,
+    "cause": "Killed by Goblin Archer at depth 2",
+    "date": "2026-12-20 05:52",
+    "seed": 1939346709
   },
   {
     "name": "Adventurer",
@@ -185,38 +218,5 @@
     "cause": "Unknown",
     "date": "2026-07-05 03:05",
     "seed": 429222600
-  },
-  {
-    "name": "Adventurer",
-    "class": "warrior",
-    "score": 10222,
-    "depth": 2,
-    "kills": 19,
-    "turns": 125,
-    "cause": "Unknown",
-    "date": "2026-06-30 22:52",
-    "seed": 2571674221
-  },
-  {
-    "name": "Adventurer",
-    "class": "warrior",
-    "score": 10182,
-    "depth": 2,
-    "kills": 12,
-    "turns": 111,
-    "cause": "Unknown",
-    "date": "2026-06-29 22:21",
-    "seed": 2875467213
-  },
-  {
-    "name": "Adventurer",
-    "class": "warrior",
-    "score": 10168,
-    "depth": 1,
-    "kills": 8,
-    "turns": 88,
-    "cause": "Unknown",
-    "date": "2026-06-29 20:53",
-    "seed": 431697946
   }
 ]

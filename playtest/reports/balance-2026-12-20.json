@@ -1,0 +1,107 @@
+{
+  "survival": {
+    "runs": [
+      {
+        "death_cause": null,
+        "depth": 5,
+        "kills": 48,
+        "level": 7,
+        "max_hp": 83,
+        "power": 17,
+        "seed": 20260601,
+        "status": "max_turns",
+        "turns": 400
+      },
+      {
+        "death_cause": "Killed by Goblin Archer at depth 2",
+        "depth": 2,
+        "kills": 17,
+        "level": 2,
+        "max_hp": 33,
+        "power": 7,
+        "seed": 20260602,
+        "status": "died",
+        "turns": 77
+      },
+      {
+        "death_cause": null,
+        "depth": 2,
+        "kills": 21,
+        "level": 3,
+        "max_hp": 43,
+        "power": 9,
+        "seed": 20260603,
+        "status": "max_turns",
+        "turns": 400
+      },
+      {
+        "death_cause": null,
+        "depth": 4,
+        "kills": 26,
+        "level": 4,
+        "max_hp": 53,
+        "power": 11,
+        "seed": 20260604,
+        "status": "max_turns",
+        "turns": 400
+      },
+      {
+        "death_cause": "Killed by Goblin Sorcerer at depth 3",
+        "depth": 3,
+        "kills": 16,
+        "level": 2,
+        "max_hp": 33,
+        "power": 7,
+        "seed": 20260605,
+        "status": "died",
+        "turns": 119
+      },
+      {
+        "death_cause": null,
+        "depth": 4,
+        "kills": 32,
+        "level": 5,
+        "max_hp": 63,
+        "power": 13,
+        "seed": 20260606,
+        "status": "max_turns",
+        "turns": 400
+      },
+      {
+        "death_cause": null,
+        "depth": 3,
+        "kills": 25,
+        "level": 4,
+        "max_hp": 53,
+        "power": 11,
+        "seed": 20260607,
+        "status": "max_turns",
+        "turns": 400
+      },
+      {
+        "death_cause": "Killed by Undead Skeleton at depth 7",
+        "depth": 7,
+        "kills": 33,
+        "level": 6,
+        "max_hp": 73,
+        "power": 15,
+        "seed": 20260608,
+        "status": "died",
+        "turns": 289
+      }
+    ],
+    "summary": {
+      "count": 8,
+      "deaths_by_depth": {
+        "2": 1,
+        "3": 1,
+        "7": 1
+      },
+      "died": 3,
+      "max_turns": 5,
+      "median_level": 4,
+      "median_power": 11,
+      "median_turns": 400
+    }
+  }
+}

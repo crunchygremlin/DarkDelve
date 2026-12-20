@@ -65,6 +65,15 @@
   </enforcement_rules>
   </main_workflow>
 
+  <mosan_notebook>
+    <description>Record playtests and findings in the DarkDelve Mosan graph (mosan: p_mxvwtrtj_5d6e91).</description>
+    <rule>Before testing, read the content under test with darkdelve_query (kind=item|monster|level|area|rule, tag=ckey:&lt;key&gt;) or darkdelve_topic, and call darkdelve_status first.</rule>
+    <rule>Record each playtest run with darkdelve_playtest: seed, policy, outcome, depth, turns, kills, level, power, max_hp, death_cause, batch. Use one run per node.</rule>
+    <rule>Record each finding with darkdelve_observe and link it to the content involved in about[] (e.g. monster:cave_rat, level:2, item:iron_longsword, area:warden_cell). One finding per note.</rule>
+    <rule>For scripted runs, run playtest/balance_probe.py --json-out playtest/reports/&lt;file&gt;.json, then node mcp/ingest-playtest.js --file &lt;file&gt; --batch &lt;label&gt;, then mosan_log with data_ref to the JSON file.</rule>
+    <rule>End with the Mosan order: mosan_closeout, mosan_review, one mosan_propose per review cause, then final mosan_state.</rule>
+  </mosan_notebook>
+
   <testing_principles>
     <principle>Use MCP tools to simulate actual player interactions</principle>
     <principle>Test the exact same ways a player would interact with the game</principle>
@@ -79,5 +88,6 @@
     <criterion>Results were analyzed and compared against expected outcomes</criterion>
     <criterion>Findings were reported back to the Orchestrator</criterion>
     <criterion>No direct invocation of Debugger mode - deferred to Orchestrator workflow</criterion>
+    <criterion>Playtest runs and findings were recorded in the DarkDelve Mosan graph (darkdelve_playtest, darkdelve_observe, or ingest-playtest.js for probe batches)</criterion>
   </completion_criteria>
 </workflow_instructions>
