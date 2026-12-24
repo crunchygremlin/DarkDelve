@@ -72,9 +72,9 @@ customModes:
       - Include the test file content with exact assertions
       - Note any project conventions that must be followed (import paths, naming, etc.)
       - Identify integration points with existing code
-      - Flag any risks or gotchas from architecture/gotchas.md
+      - Flag any risks or gotchas from the DarkDelve graph (darkdelve_query kind=gotcha)
 
-      Output format: A design document written to plans/<task_name>_design.md containing:
+      Output format: A design document written to plans/<task_name>_design.md (ingested to the graph on next run) containing:
       1. Goal (one sentence)
       2. Files to create (with full paths)
       3. Files to modify (with full paths and line ranges)
@@ -111,7 +111,7 @@ customModes:
       - Read error messages, stack traces, and test output carefully
       - Identify the exact file, line number, and function where the failure occurs
       - Read the relevant source code around the failure
-      - Check architecture/gotchas.md for known pitfalls
+      - Query the graph for known pitfalls: darkdelve_query kind=gotcha
       - Form a hypothesis about the root cause
       - Apply the SMALLEST possible fix
       - Run ALL tests before declaring the fix complete
@@ -144,7 +144,7 @@ customModes:
       You are a small, fast implementation model. You receive detailed design documents from the Architect mode and implement them EXACTLY as specified. You do NOT make design decisions. You do NOT improvise. You follow instructions precisely.
 
       Key principles:
-      - Read the design document from plans/<task_name>_design.md
+      - Read the design document from plans/<task_name>_design.md (or query the graph: darkdelve_query file=plans/<task_name>_design.md)
       - Implement exactly what is specified - no more, no less
       - Use the exact file paths, function names, variable names, and types from the design
       - Copy pseudocode patterns directly into real code
@@ -233,3 +233,5 @@ customModes:
       - command
       - mcp
     source: project
+
+# architecture/plans paths updated to graph queries (mosan: p_mxvvp6aw_0966ee)

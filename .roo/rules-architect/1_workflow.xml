@@ -28,10 +28,10 @@
       <action>Read architecture documentation</action>
       <details>
         Check for known pitfalls and design context that will affect the design.
-        - Read architecture/gotchas.md for known pitfalls
-        - Read architecture/system_overview.md for SOLID layer responsibilities
-        - Read architecture/module_design.md for module specifications and status
-        - Read architecture/INDEX.md to find additional files relevant to the task domain
+        - Query the DarkDelve graph for known pitfalls: darkdelve_query kind=gotcha (or file=architecture/gotchas.md)
+        - Query the graph for SOLID layer responsibilities: darkdelve_query file=architecture/system_overview.md (or darkdelve_topic topic=<system>)
+        - Query the graph for module specifications and status: darkdelve_query file=architecture/module_design.md
+        - Query the graph to find additional files: darkdelve_query file=architecture/INDEX.md or darkdelve_topic topic=<system>
         Common gotchas: import paths, dungeon_map coordinates, FOV coordinates, console rendering.
       </details>
     </step>
@@ -178,10 +178,10 @@
   </project_conventions>
 
   <architecture_upkeep>
-    <rule>After completing a design that creates new modules, services, components, or value objects, update architecture/INDEX.md file inventory to include the new files.</rule>
-    <rule>After completing a design that changes implementation status of a phase or module, update architecture/system_overview.md status markers.</rule>
-    <rule>After completing a design that introduces a new cross-cutting concern (event bus routing, playtest integration, MCP integration), create or update the relevant architecture/ cross-cutting doc.</rule>
-    <rule>After completing a design that introduces a new known pitfall, add it to architecture/gotchas.md.</rule>
+    <rule>After completing a design that creates new modules, services, components, or value objects, update the graph: edit the archived doc under archive/graphed-2026-12-20/ and re-run node mcp/ingest.js (or add nodes via darkdelve_observe).</rule>
+    <rule>After completing a design that changes implementation status of a phase or module, update the graph (re-run node mcp/ingest.js after editing the archived doc).</rule>
+    <rule>After completing a design that introduces a new cross-cutting concern (event bus routing, playtest integration, MCP integration), create or update the relevant archived doc under archive/graphed-2026-12-20/ and re-run node mcp/ingest.js.</rule>
+    <rule>After completing a design that introduces a new known pitfall, add it to the graph: darkdelve_observe kind=gotcha (or edit the archived gotchas doc and re-run ingest).</rule>
     <rule>Do NOT update architecture docs that are outside the scope of the current task — only update what changed.</rule>
   </architecture_upkeep>
 
@@ -193,4 +193,5 @@
     <criterion>Test code is complete and runnable</criterion>
     <criterion>Architecture docs updated to reflect any new modules, status changes, or pitfalls introduced</criterion>
   </completion_criteria>
+<!-- architecture/plans paths updated to graph queries (mosan: p_mxvvp6aw_0966ee) -->
 </workflow_instructions>

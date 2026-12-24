@@ -1,0 +1,118 @@
+{
+  "survival": {
+    "runs": [
+      {
+        "death_cause": null,
+        "depth": 6,
+        "kills": 36,
+        "level": 6,
+        "max_hp": 73,
+        "power": 15,
+        "seed": 20260601,
+        "status": "max_turns",
+        "turns": 400
+      },
+      {
+        "death_cause": "Killed by Goblin Warrior at depth 2",
+        "depth": 2,
+        "kills": 21,
+        "level": 3,
+        "max_hp": 43,
+        "power": 9,
+        "seed": 20260602,
+        "status": "died",
+        "turns": 138
+      },
+      {
+        "death_cause": "Killed by Demonic Troll at depth 4",
+        "depth": 4,
+        "kills": 27,
+        "level": 4,
+        "max_hp": 53,
+        "power": 11,
+        "seed": 20260603,
+        "status": "died",
+        "turns": 346
+      },
+      {
+        "death_cause": null,
+        "depth": 3,
+        "kills": 22,
+        "level": 4,
+        "max_hp": 53,
+        "power": 11,
+        "seed": 20260604,
+        "status": "max_turns",
+        "turns": 400
+      },
+      {
+        "death_cause": null,
+        "depth": 6,
+        "kills": 27,
+        "level": 5,
+        "max_hp": 63,
+        "power": 13,
+        "seed": 20260605,
+        "status": "max_turns",
+        "turns": 400
+      },
+      {
+        "death_cause": null,
+        "depth": 5,
+        "kills": 28,
+        "level": 5,
+        "max_hp": 63,
+        "power": 13,
+        "seed": 20260606,
+        "status": "max_turns",
+        "turns": 400
+      },
+      {
+        "death_cause": null,
+        "depth": 4,
+        "kills": 24,
+        "level": 4,
+        "max_hp": 53,
+        "power": 11,
+        "seed": 20260607,
+        "status": "max_turns",
+        "turns": 400
+      },
+      {
+        "death_cause": "Killed by Goblin Warrior at depth 2",
+        "depth": 2,
+        "kills": 19,
+        "level": 2,
+        "max_hp": 33,
+        "power": 7,
+        "seed": 20260608,
+        "status": "died",
+        "turns": 75
+      },
+      {
+        "death_cause": "Killed by Undead Skeleton at depth 7",
+        "depth": 7,
+        "kills": 24,
+        "level": 6,
+        "max_hp": 73,
+        "power": 15,
+        "seed": 20260609,
+        "status": "died",
+        "turns": 351
+      }
+    ],
+    "summary": {
+      "count": 9,
+      "deaths_by_depth": {
+        "2": 2,
+        "4": 1,
+        "7": 1
+      },
+      "died": 4,
+      "max_turns": 5,
+      "median_level": 4,
+      "median_power": 11,
+      "median_turns": 400
+    }
+  }
+}

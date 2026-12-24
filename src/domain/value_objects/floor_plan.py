@@ -5,8 +5,10 @@ reaches the dungeon (spawn counts, loot counts, item power) comes from the
 strategy table and the apply helpers below, never from the model.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Dict, Optional
+
+from src.domain.value_objects.strategy_knobs import validate_knob_overrides
 
 __all__ = [
     "DEFAULT_STRATEGY",
@@ -95,6 +97,7 @@ class FloorPlan:
     strategy: str = DEFAULT_STRATEGY
     tone: str = ""
     goal: str = ""
+    knobs: Dict[str, Any] = field(default_factory=dict)  # DM per-floor knob overrides (mosan: p_mxwe83yx_d93bf4)
 
     @property
     def config(self) -> FloorStrategy:
@@ -112,7 +115,12 @@ class FloorPlan:
 def _clean_text(value: Any, limit: int) -> str:
     if not isinstance(value, str):
         return ""
-    return " ".join(value.split())[:limit]
+    text = " ".join(value.split())
+    if len(text) <= limit:
+        return text
+    # Cut on a word boundary: "Beware the echoes of" beats "Beware the ech".
+    cut = text[:max(1, limit - 1)].rsplit(" ", 1)[0]
+    return cut.rstrip(" ,.;:") + "\u2026"
 
 
 def validate_floor_plan(raw: Any) -> FloorPlan:
@@ -131,6 +139,7 @@ def validate_floor_plan(raw: Any) -> FloorPlan:
         strategy=strategy,
         tone=_clean_text(raw.get("tone"), TONE_MAX_CHARS),
         goal=_clean_text(raw.get("goal"), GOAL_MAX_CHARS),
+        knobs=validate_knob_overrides(raw.get("knobs")),
     )
 
 

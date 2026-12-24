@@ -44,8 +44,11 @@ def llm_worker_func(
                 calls_this_turn = 0
                 last_turn = current_turn
             
-            # Check throttle limit
-            if calls_this_turn >= max_calls_per_turn:
+            # Check throttle limit: applies to behavior calls only, so a
+            # background floor_plan or map_generation request queued on the
+            # same turn as a behavior call is not silently dropped.
+            call_type = request.get('type', 'behavior')
+            if call_type == 'behavior' and calls_this_turn >= max_calls_per_turn:
                 response_queue.put({
                     'entity_id': request.get('entity_id'),
                     'error': 'max_calls_exceeded',
@@ -54,7 +57,6 @@ def llm_worker_func(
                 request_queue.task_done()
                 continue
             
-            call_type = request.get('type', 'behavior')
             start_time = time.time()
             
             try:
@@ -97,6 +99,100 @@ def llm_worker_func(
                         call_type='behavior_generation',
                     ))
                     
+                elif call_type == 'run_theme':
+                    # Strategy call: pick the run theme/mood in the background (mosan: p_mxwe83yx_d93bf4).
+                    dm_agent.set_run_theme()
+                    response_queue.put({
+                        'type': 'run_theme',
+                        'success': True,
+                    })
+                    latency = (time.time() - start_time) * 1000
+                    llm_logger.log_call(LLMCallLog(
+                        call_id=f"run_theme_{time.time()}",
+                        timestamp=start_time,
+                        context="run_theme",
+                        entity_id=None,
+                        prompt_summary=request.get('prompt_summary', 'Run theme')[:200],
+                        response_summary=str(dm_agent.get_theme())[:200],
+                        latency_ms=latency,
+                        tokens_used=0,
+                        success=True,
+                        turn_number=current_turn,
+                        call_type='run_theme',
+                    ))
+
+                elif call_type == 'floor_plan':
+                    # Strategy call: floor plan in background, applied on next floor (mosan: p_mxye2urj_c84dd3).
+                    result = dm_agent.design_floor_plan(
+                        depth=request.get('depth', 1),
+                        branch=request.get('branch', 'main'),
+                        pressure=request.get('pressure', 1.0),
+                        theme=request.get('theme', ''),
+                        mood=request.get('mood', ''),
+                        stones_taken=request.get('stones_taken', 0),
+                        player_power=request.get('player_power', 0),
+                        last_floor=request.get('last_floor', ''),
+                        knobs=request.get('knobs', ''),
+                        player_stats=request.get('player_stats', ''),
+                        level_history=request.get('level_history', ''),
+                        current_depth=request.get('current_depth', 0),
+                        current_mobs=request.get('current_mobs', ''),
+                        previous_mobs=request.get('previous_mobs', ''),
+                        dials=request.get('dials', ''),
+                    )
+                    response_queue.put({
+                        'type': 'floor_plan',
+                        'depth': request.get('depth', 1),
+                        'branch': request.get('branch', 'main'),
+                        'floor_plan': result,
+                        'success': result is not None,
+                    })
+                    latency = (time.time() - start_time) * 1000
+                    llm_logger.log_call(LLMCallLog(
+                        call_id=f"floor_plan_{time.time()}",
+                        timestamp=start_time,
+                        context="floor_plan",
+                        entity_id=None,
+                        prompt_summary=request.get('prompt_summary', 'Floor plan')[:200],
+                        response_summary=str(result)[:200] if result else '',
+                        latency_ms=latency,
+                        tokens_used=0,
+                        success=result is not None,
+                        turn_number=current_turn,
+                        call_type='floor_plan',
+                    ))
+
+                elif call_type == 'clues':
+                    # Strategy call: clue directives in background, applied on next floor (mosan: p_mxye2urj_c84dd3).
+                    result = dm_agent.generate_clue_directives(
+                        depth=request.get('depth', 1),
+                        branch=request.get('branch', 'main'),
+                        max_clues=request.get('max_clues', 3),
+                        floor_goal=request.get('floor_goal', ''),
+                        tone=request.get('tone', ''),
+                    )
+                    response_queue.put({
+                        'type': 'clues',
+                        'depth': request.get('depth', 1),
+                        'branch': request.get('branch', 'main'),
+                        'clues': [c.__dict__ for c in (result or [])],
+                        'success': result is not None,
+                    })
+                    latency = (time.time() - start_time) * 1000
+                    llm_logger.log_call(LLMCallLog(
+                        call_id=f"clues_{time.time()}",
+                        timestamp=start_time,
+                        context="clues",
+                        entity_id=None,
+                        prompt_summary=request.get('prompt_summary', 'Clue directives')[:200],
+                        response_summary=str(len(result or []))[:200],
+                        latency_ms=latency,
+                        tokens_used=0,
+                        success=result is not None,
+                        turn_number=current_turn,
+                        call_type='clues',
+                    ))
+
                 elif call_type == 'level_design':
                     # Level design call
                     result = dm_agent.design_level(
@@ -159,9 +255,28 @@ def llm_worker_func(
                         depth=request.get('depth', 1),
                     )
                     response_queue.put({
-                        'map_data': result.to_map_data() if result else None,
+                        'type': 'map_generation',
+                        'depth': request.get('depth', 1),
+                        'map_data': result.get_map_data() if result else None,  # MapBuilder uses get_map_data (mosan: p_my11r0mt_7379a5)
                         'success': result is not None,
                     })
+                    # Log accepted maps so telemetry shows them; rejected maps are
+                    # logged with their validation errors by the generator.
+                    if result is not None:
+                        latency = (time.time() - start_time) * 1000
+                        llm_logger.log_call(LLMCallLog(
+                            call_id=f"map_generation_{time.time()}",
+                            timestamp=start_time,
+                            context="map_generation",
+                            entity_id=None,
+                            prompt_summary=request.get('prompt_summary', 'Map')[:200],
+                            response_summary=f"{result.width}x{result.height} rooms={len(result.rooms)}",
+                            latency_ms=latency,
+                            tokens_used=0,
+                            success=True,
+                            turn_number=current_turn,
+                            call_type='map_generation',
+                        ))
 
                 elif call_type == 'evolved_roster':
                     # Evolved roster call

@@ -152,6 +152,8 @@ class SaveSystem:
             "is_final_challenge": getattr(entity, "is_final_challenge", False),
             "is_stone": getattr(entity, "is_stone", False),
             "stone_depth": getattr(entity, "stone_depth", 0),
+            "is_milestone": getattr(entity, "is_milestone", False),
+            "milestone_depth": getattr(entity, "milestone_depth", 0),
         }
     
     def load(self, run_id: str) -> Optional[Dict]:

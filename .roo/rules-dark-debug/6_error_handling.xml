@@ -141,6 +141,7 @@
     <item>Test passes after fix</item>
     <item>ALL tests pass</item>
     <item>Regression test added if missing</item>
-    <item>architecture/gotchas.md updated if new pitfall</item>
+    <item>graph updated (darkdelve_observe) if new pitfall</item>
   </debugging_checklist>
+<!-- architecture paths updated to graph queries (mosan: p_mxvvp6aw_0966ee) -->
 </error_handling>

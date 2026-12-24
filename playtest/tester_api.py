@@ -43,10 +43,12 @@ if str(PROJECT_ROOT) not in sys.path:
 from ollama_playtester import extract_stats  # noqa: E402
 
 # Action vocabulary accepted by ``Game.process_action`` and used by the
+# playtest agent. Includes inventory/use/equip for item-loop runs (mosan: p_mxw9rjz2_f5e508).
 # deterministic playtest agent.
 ACTIONS: tuple[str, ...] = (
-    "w", "a", "s", "d", "e", " ", ",", ">", "<",
+    "w", "a", "s", "d", "e", "t", " ", ",", ">", "<",
     "m", "up", "down", "enter", "escape",
+    "u", "equip", "inventory",
 )
 PLAYER_CLASSES: tuple[str, ...] = ("warrior", "mage", "rogue", "cleric")
 SCENARIO_KEYS = (

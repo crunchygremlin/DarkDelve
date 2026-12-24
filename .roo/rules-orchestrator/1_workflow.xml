@@ -147,9 +147,9 @@
   </handoff_protocols>
 
   <architecture_upkeep>
-    <rule>After a full pipeline run (Architect → Coder → Playtester) completes, verify that architecture/INDEX.md reflects any new files created.</rule>
-    <rule>After a pipeline run that changes system behavior, verify that architecture/system_overview.md status markers are current.</rule>
-    <rule>If the pipeline run discovered a new pitfall or gotcha, remind the team to add it to architecture/gotchas.md.</rule>
+    <rule>After a full pipeline run (Architect → Coder → Playtester) completes, verify that the graph reflects any new files created (re-run node mcp/ingest.js if docs changed).</rule>
+    <rule>After a pipeline run that changes system behavior, verify that the graph status markers are current (darkdelve_query file=architecture/system_overview.md).</rule>
+    <rule>If the pipeline run discovered a new pitfall or gotcha, remind the team to add it to the graph (darkdelve_observe kind=gotcha).</rule>
     <rule>Architecture upkeep is the Architect's responsibility during design, but the Orchestrator verifies it happened at the end of the pipeline.</rule>
   </architecture_upkeep>
 
@@ -160,4 +160,5 @@
     <criterion>WorkflowResult produced with final status</criterion>
     <criterion>Architecture docs reviewed for staleness and updated if needed</criterion>
   </completion_criteria>
+<!-- architecture paths updated to graph queries (mosan: p_mxvvp6aw_0966ee) -->
 </workflow_instructions>

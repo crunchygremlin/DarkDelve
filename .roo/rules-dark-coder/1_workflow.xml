@@ -9,7 +9,7 @@
     <step number="1">
       <action>Receive the design document from Orchestrator</action>
       <details>
-        Read plans/TASKNAME_design.md completely. This is your ONLY source of truth.
+        Read plans/TASKNAME_design.md completely (new designs) or query the graph for prior designs: darkdelve_query file=plans/TASKNAME_design.md. This is your ONLY source of truth.
         Do NOT deviate from what is written here.
         Understand that you received this from the Orchestrator after the Architect phase.
       </details>
@@ -115,9 +115,9 @@
   </stop_conditions>
 
   <architecture_upkeep>
-    <rule>After implementation, if new files were created or existing files were renamed, update architecture/INDEX.md file inventory to reflect the changes.</rule>
-    <rule>After implementation, if the status of a module or phase changed, update architecture/system_overview.md status markers.</rule>
-    <rule>If implementation discovered a pitfall not in architecture/gotchas.md, add it.</rule>
+    <rule>After implementation, if new files were created or existing files were renamed, update the graph: edit the archived doc under archive/graphed-2026-12-20/ and re-run node mcp/ingest.js.</rule>
+    <rule>After implementation, if the status of a module or phase changed, update the graph (re-run node mcp/ingest.js after editing the archived doc).</rule>
+    <rule>If implementation discovered a pitfall not in the graph (darkdelve_query kind=gotcha), add it via darkdelve_observe.</rule>
   </architecture_upkeep>
 
   <completion_criteria>
@@ -128,4 +128,5 @@
     <criterion>Implementation report produced</criterion>
     <criterion>Architecture docs updated if new files were created or status changed</criterion>
   </completion_criteria>
+<!-- architecture/plans paths updated to graph queries (mosan: p_mxvvp6aw_0966ee) -->
 </workflow_instructions>

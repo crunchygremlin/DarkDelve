@@ -10,6 +10,9 @@ from src.domain.value_objects.floor_plan import (
     GOAL_MAX_CHARS, TONE_MAX_CHARS, FloorPlan, item_count_for_floor,
     scale_spawn_count, validate_floor_plan,
 )
+from src.domain.value_objects.strategy_knobs import (
+    current_knob_values, format_knobs_for_prompt, validate_knob_overrides,
+)
 from src.domain.value_objects.item_points import (
     item_point_budget, item_power_points, rarity_for_points,
 )
@@ -44,6 +47,13 @@ class TestFloorPlanValidation:
         assert plan.tone == "cold stone"
         assert len(plan.goal) == GOAL_MAX_CHARS
         assert len(plan.tone) <= TONE_MAX_CHARS
+
+    def test_long_goal_cuts_on_a_word_boundary(self):
+        goal = "Beware the echoes of the forgotten gods who still count every " * 3
+        plan = validate_floor_plan({"strategy": "quiet", "goal": goal})
+        assert len(plan.goal) <= GOAL_MAX_CHARS
+        assert plan.goal.endswith("\u2026")
+        assert not plan.goal[:-1].endswith(" ")
 
     def test_wrong_text_types_are_dropped(self):
         plan = validate_floor_plan({"strategy": "gauntlet", "tone": 5, "goal": ["x"]})
@@ -119,6 +129,130 @@ class TestFloorPlanDirector:
 
     def test_missing_agent_is_no_change(self):
         assert self._plan(None) == FloorPlan.standard()
+
+    def test_knobs_text_is_passed_to_agent(self):
+        agent = FakeAgent({"strategy": "quiet"})
+        FloorPlanDirector(agent).plan(
+            depth=2, branch="main", pressure=1.0,
+            knobs="- adventurer_chance = 0.25 (range 0..1)",
+        )
+        assert "adventurer_chance" in agent.calls[0]["knobs"]
+
+
+class TestStrategyKnobs:  # (mosan: p_mxwe83yx_d93bf4)
+    def test_prompt_lists_current_values_and_ranges(self):
+        cfg = {
+            "dungeon": {"guarded_resource_room_chance": 0.35},
+            "encounters": {"adventurer_chance": 0.25},
+            "gameplay": {"level_drift_rate": 0.05},
+        }
+        text = format_knobs_for_prompt(cfg)
+        assert "adventurer_chance = 0.25" in text
+        assert "range 0..1" in text
+        assert "guarded_resource_room_chance = 0.35" in text
+        assert current_knob_values(cfg)["guarded_resource_room_chance"] == 0.35
+
+    def test_overrides_are_whitelisted_and_clamped(self):
+        raw = {
+            "adventurer_chance": 5.0,
+            "guarded_resource_room_guards": 99,
+            "unknown_knob": 1,
+            "level_drift_rate": "fast",
+            "adventurer_chasers": True,
+        }
+        out = validate_knob_overrides(raw)
+        assert out["adventurer_chance"] == 1.0
+        assert out["guarded_resource_room_guards"] == 4
+        assert "unknown_knob" not in out
+        assert "level_drift_rate" not in out
+        assert "adventurer_chasers" not in out
+
+    def test_floor_plan_carries_validated_knobs(self):
+        plan = validate_floor_plan({
+            "strategy": "quiet",
+            "knobs": {"adventurer_chance": 0.5, "nope": 3},
+        })
+        assert plan.knobs == {"adventurer_chance": 0.5}
+        assert validate_floor_plan({"strategy": "quiet"}).knobs == {}
+
+    def test_design_floor_plan_prompt_contains_knobs(self):
+        from unittest.mock import Mock
+        from src.domain.agents.dungeon_master_agent import DungeonMasterAgent
+        from src.domain.value_objects.llm_logging import LLMLogger
+        import tempfile
+
+        ollama = Mock()
+        ollama.generate.return_value = '{"strategy": "standard"}'
+        with tempfile.TemporaryDirectory() as tmpdir:
+            agent = DungeonMasterAgent(ollama, Mock(), LLMLogger(log_dir=tmpdir))
+            agent._entity_memory_path = f"{tmpdir}/entity_memory.json"
+            agent.design_floor_plan(
+                depth=2, branch="main", pressure=1.0,
+                knobs="- adventurer_chance = 0.25 (range 0..1): test",
+            )
+            prompt = ollama.generate.call_args[0][0]
+        assert "GAME KNOBS" in prompt
+        assert "adventurer_chance = 0.25" in prompt
+        assert '"knobs"' in prompt
+        # M6: metrics recorded
+        assert len(agent._floor_plan_metrics) == 1
+        assert agent._floor_plan_metrics[0]['cached'] is False
+
+    def test_design_floor_plan_prompt_contains_player_stats_and_history(self):
+        from unittest.mock import Mock
+        from src.domain.agents.dungeon_master_agent import DungeonMasterAgent
+        from src.domain.value_objects.llm_logging import LLMLogger
+        import tempfile
+
+        ollama = Mock()
+        ollama.generate.return_value = '{"strategy": "standard"}'
+        with tempfile.TemporaryDirectory() as tmpdir:
+            agent = DungeonMasterAgent(ollama, Mock(), LLMLogger(log_dir=tmpdir))
+            agent._entity_memory_path = f"{tmpdir}/entity_memory.json"
+            agent.design_floor_plan(
+                depth=3, branch="main", pressure=1.0,
+                player_stats="hp=20, power=12",
+                level_history="floor1 | floor2",
+            )
+            prompt = ollama.generate.call_args[0][0]
+        assert "PLAYER STATS: hp=20, power=12" in prompt
+        assert "LEVEL HISTORY: floor1 | floor2" in prompt
+        assert "DEPTH: 3" in prompt
+
+    def test_design_floor_plan_caches_repeat_call(self):
+        from unittest.mock import Mock
+        from src.domain.agents.dungeon_master_agent import DungeonMasterAgent
+        from src.domain.value_objects.llm_logging import LLMLogger
+        import tempfile
+
+        ollama = Mock()
+        ollama.generate.return_value = '{"strategy": "standard"}'
+        with tempfile.TemporaryDirectory() as tmpdir:
+            agent = DungeonMasterAgent(ollama, Mock(), LLMLogger(log_dir=tmpdir))
+            agent._entity_memory_path = f"{tmpdir}/entity_memory.json"
+            agent.design_floor_plan(depth=2, branch="main", pressure=1.0)
+            agent.design_floor_plan(depth=2, branch="main", pressure=1.0)
+        assert ollama.generate.call_count == 1
+
+    def test_plan_knob_override_beats_config_default(self):
+        from types import SimpleNamespace
+        from darkdelve import Game
+
+        game = object.__new__(Game)
+        game.floor_plan = FloorPlan(strategy="quiet", knobs={"adventurer_chance": 0.5})
+        assert game._plan_knob("adventurer_chance", 0.25) == 0.5
+        assert game._plan_knob("other", 0.25) == 0.25
+
+
+class TestStrategyCadenceDefaults:
+    def test_dm_is_strategy_only_and_normal_log_is_quiet(self):
+        import darkdelve
+        dm = darkdelve.CONFIG["dungeon_master"]
+        assert dm["enable_behavior_generation"] is False
+        assert dm["max_calls_per_turn"] == 1
+        assert dm["enable_floor_plan"] is True
+        assert dm["enable_run_theme"] is True
+        assert darkdelve.CONFIG["gameplay"]["verbose"] is False
 
 
 class TestItemPointBudget:

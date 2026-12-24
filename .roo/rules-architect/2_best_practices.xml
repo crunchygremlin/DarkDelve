@@ -41,7 +41,7 @@
     <rule>Import statements must be complete and use src. prefix</rule>
     <rule>Test code must be complete and runnable — no placeholders</rule>
     <rule>Integration notes must reference specific files and functions</rule>
-    <rule>Risks section must reference architecture/gotchas.md when applicable</rule>
+    <rule>Risks section must reference the DarkDelve graph (darkdelve_query kind=gotcha) when applicable</rule>
   </output_rules>
 
   <common_pitfalls>
@@ -65,7 +65,7 @@
   <quality_checklist>
     <category name="before_output">
       <item>Read all relevant existing source files</item>
-      <item>Checked architecture/gotchas.md for risks</item>
+      <item>Checked the graph (darkdelve_query kind=gotcha) for risks</item>
       <item>Picked all design options (no "either/or")</item>
       <item>Verified all referenced files exist or are in "Files to Create"</item>
     </category>
@@ -77,4 +77,5 @@
       <item>Line ranges specified for all file modifications</item>
     </category>
   </quality_checklist>
+<!-- architecture paths updated to graph queries (mosan: p_mxvvp6aw_0966ee) -->
 </best_practices>

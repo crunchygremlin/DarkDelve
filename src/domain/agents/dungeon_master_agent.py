@@ -469,7 +469,9 @@ Return JSON: {{"difficulty_modifier": 1.0}}"""
         Returns:
             MapBuilder if successful, None on failure
         """
-        return self._llm_map_generator.generate_map(description, width, height, depth)
+        # Unpack (builder, used_llm); callers expect a MapBuilder or None (mosan: p_my0mtcdy_c6b835).
+        builder, _used_llm = self._llm_map_generator.generate_map(description, width, height, depth)
+        return builder
 
     def refresh_memory(self, level_number: int, narrative: str) -> None:
         """Refresh DM memory with new narrative.
@@ -536,6 +538,19 @@ Return JSON: {{"difficulty_modifier": 1.0}}"""
     def get_mood(self) -> str:
         """Return the current mood."""
         return self._entity_memory.mood
+
+    def set_default_run_theme(self) -> None:
+        """Apply the deterministic theme/mood when no theme is set yet.
+
+        Called before the async run-theme request so a slow local model never
+        blocks startup and the game still has a stable story theme.
+        """
+        mem = self._entity_memory
+        if mem.theme:
+            return
+        mood = "insane_hostile" if mem.hostile else "cynical"
+        mem.set_theme(self._default_theme(), mood)
+        mem.persist(self._entity_memory_path)
 
     def set_run_theme(self, logs_path: str = "logs/llm_activity.json",
                       max_depth: int = 26) -> None:
@@ -620,33 +635,91 @@ Return JSON: {{"clues": [{{"kind":"note|mural|bark","text":"...","target_mob":""
                           theme: str = "", mood: str = "",
                           stones_taken: int = 0,
                           player_power: int = 0,
-                          last_floor: str = "") -> Dict[str, Any]:
-        """Ask the model for floor intent only: strategy, tone, and a local goal.
+                          last_floor: str = "",
+                          knobs: str = "",
+                          player_stats: str = "",
+                          level_history: str = "",
+                          current_depth: int = 0,
+                          current_mobs: str = "",
+                          previous_mobs: str = "",
+                          dials: str = "") -> Dict[str, Any]:
+        """Ask the model for floor intent: strategy, tone, goal and knob tweaks.
 
-        The model never sets numbers; ``FloorPlanDirector`` validates the answer
-        and maps the strategy onto spawn/loot counts.
+        The model sees the current engine knob values and ranges. Every value it
+        proposes is whitelisted and clamped by ``validate_floor_plan``.
+        (mosan: p_mxwe83yx_d93bf4)
+
+        Called while the party is still on the floor below, so the plan is ready
+        at the stairs. The current floor's mobs are passed in; some of them will
+        appear on the next floor, and the model must keep the floors connected.
         """
         strategies = "\n".join(
             f"- {s.name}: {s.description}" for s in STRATEGIES.values()
         )
         prompt = f"""You are the designer of a dungeon floor, not its referee.
-Design floor {depth} ({branch}) as a whole before it exists.
+You are preparing floor {depth} ({branch}) while the party is still on floor {current_depth or depth - 1}.
+Design floor {depth} as a whole before it exists.
 ENTITY THEME: {theme or self._entity_memory.theme}
 ENTITY MOOD: {mood or self._entity_memory.mood}
+{dials or ""}
 GUARDIAN PRESSURE: {pressure:.2f} (1.0 = full garrison, 0.18 = almost drained)
 STONES TAKEN: {stones_taken}
 PLAYER POWER: {player_power}
+PLAYER STATS: {player_stats or "(unknown)"}
+LEVEL HISTORY: {level_history or "(none yet)"}
 LAST FLOOR: {last_floor or "none (first floor)"}
+DEPTH: {depth}
+CURRENT FLOOR CREATURES: {current_mobs or "(none)"}
+CREATURES FROM EARLIER FLOORS: {previous_mobs or "(none)"}
+The engine carries a few of the current floor's creatures onto floor {depth} as survivors.
+Keep the two floors connected: the next floor should read as the same place, one level down.
 Choose exactly ONE strategy:
 {strategies}
+GAME KNOBS (current values; the engine enforces the listed ranges):
+{knobs or "(none listed)"}
 You set intent only. The engine sets every number, band, cap and spawn count.
 Use the last floor to keep the next contest legible: do not answer a walkover with
 another walkover, and do not answer a near-death floor with a wall.
 A floor goal is a local objective for this floor, never a new win condition.
-Return JSON: {{"strategy": "...", "tone": "...", "goal": "..."}}"""
+Optionally return knob changes for this floor in "knobs" (unknown names are
+ignored and values are clamped to the listed ranges; omit to keep current values).
+Use only names from GAME KNOBS above. GUARDIAN PRESSURE and STONES TAKEN are
+inputs you cannot set; they come from the player's actions.
+Return JSON: {{"strategy": "...", "tone": "...", "goal": "...", "knobs": {{...}}}}"""
+        # M6: simple cache to reduce repeat calls (same inputs => same plan).
+        cache_key = (depth, branch, round(float(pressure), 2), stones_taken,
+                     player_power, last_floor, knobs, player_stats, level_history,
+                     theme or self._entity_memory.theme, mood or self._entity_memory.mood,
+                     current_depth, current_mobs, previous_mobs, dials)
+        cache = getattr(self, '_floor_plan_cache', None)
+        if cache is None:
+            cache = {}
+            self._floor_plan_cache = cache
+        if cache_key in cache:
+            return dict(cache[cache_key])
+
+        import time as _t
+        start = _t.time()
         try:
-            return self._parse_json(self.ollama.generate(prompt)) or {}
+            raw = self.ollama.generate(prompt)
+            elapsed_ms = round((_t.time() - start) * 1000, 2)
+            result = self._parse_json(raw) or {}
+            # Record latency/cost metric (M6).
+            metrics = getattr(self, '_floor_plan_metrics', None)
+            if metrics is None:
+                metrics = []
+                self._floor_plan_metrics = metrics
+            metrics.append({'depth': depth, 'elapsed_ms': elapsed_ms, 'cached': False,
+                            'prompt_chars': len(prompt), 'response_chars': len(raw or '')})
+            cache[cache_key] = dict(result)
+            return result
         except Exception:
+            elapsed_ms = round((_t.time() - start) * 1000, 2)
+            metrics = getattr(self, '_floor_plan_metrics', None)
+            if metrics is None:
+                metrics = []
+                self._floor_plan_metrics = metrics
+            metrics.append({'depth': depth, 'elapsed_ms': elapsed_ms, 'cached': False, 'error': True})
             return {}
 
     def design_level(

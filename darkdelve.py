@@ -207,7 +207,15 @@ def main():
     parser = argparse.ArgumentParser(description="DarkDelve - A Traditional Roguelike")
     parser.add_argument("--playtest", action="store_true", help="Run in AI playtest mode")
     parser.add_argument("--turns", type=int, default=500, help="Max turns for playtest mode")
+    parser.add_argument(
+        "--verbose", "--debug", dest="verbose", action="store_true",
+        help="Show debug log lines (out-of-range attack tries, etc.)",
+    )
     args = parser.parse_args()
+
+    # Verbose filter for debug logs (mosan: p_mxwe83yx_d93bf4).
+    if args.verbose:
+        CONFIG.setdefault("gameplay", {})["verbose"] = True
 
     # Set random seed if provided
     if CONFIG['game']['seed'] is not None:

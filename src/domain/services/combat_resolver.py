@@ -14,6 +14,7 @@ from src.shared.utils.dice import parse_dice
 
 
 class CombatResolver:
+    # Natural 1/10 outcomes are surfaced in CombatEvent.__str__ (mosan: p_mxw9rk09_88eda6).
     @staticmethod
     def resolve_attack(attacker, defender, weapon_dice="1d6", max_range=1) -> CombatEvent:
         # Range guard: melee attacks only work at adjacent distance

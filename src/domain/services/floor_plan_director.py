@@ -2,6 +2,7 @@
 
 One call per floor, before the floor is generated. Any failure — no agent,
 malformed JSON, an unknown strategy — produces the no-change plan.
+Strategy knobs passed to the DM are validated here (mosan: p_mxwe83yx_d93bf4).
 """
 
 from typing import Any
@@ -19,7 +20,8 @@ class FloorPlanDirector:
 
     def plan(self, *, depth: int, branch: str, pressure: float,
              theme: str = "", mood: str = "", stones_taken: int = 0,
-             player_power: int = 0, last_floor: str = "") -> FloorPlan:
+             player_power: int = 0, last_floor: str = "",
+             knobs: str = "") -> FloorPlan:
         if self.agent is None:
             return FloorPlan.standard()
         try:
@@ -32,6 +34,7 @@ class FloorPlanDirector:
                 stones_taken=stones_taken,
                 player_power=player_power,
                 last_floor=last_floor,
+                knobs=knobs,
             )
         except Exception:
             raw = None

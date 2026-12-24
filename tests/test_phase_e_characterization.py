@@ -102,7 +102,9 @@ def test_content_generator_caches_llm_result_and_uses_it_on_next_call():
     assert theme.name == "Fresh Theme"
     assert ollama.calls == 1
     assert len(cache.set_calls) == 1
-    assert cache.set_calls[0][0] == "level_2_main"
+    # The key carries the theme/mood/dial fingerprint so a different tone is a
+    # different cache entry (mosan: n_my14mq8_1ff4fc).
+    assert cache.set_calls[0][0].startswith("level_2_main")
     assert cache.set_calls[0][3] == "test-model"
 
 

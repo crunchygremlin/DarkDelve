@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // server.js — DarkDelve MCP server (zero dependencies, stdio JSON-RPC 2.0).
-// DarkDelve-specific superset of the copied Mosan 0.20.0 server: the 12
+// DarkDelve-specific superset of the copied Mosan 0.24.0 server: the 12
 // generic Mosan tools plus darkdelve_status, darkdelve_query, darkdelve_topic,
 // darkdelve_step_check and the content/playtest front ends (darkdelve_item,
 // darkdelve_monster, darkdelve_level, darkdelve_area, darkdelve_playtest,
@@ -17,7 +17,7 @@ const nodesDb = require("./darkdelve-nodes");
 const contentNodes = require("./content-nodes");
 
 const PROTOCOL_VERSION = "2024-11-05";
-const SERVER_INFO = { name: "darkdelve", version: "0.20.0-darkdelve.2" };
+const SERVER_INFO = { name: "darkdelve", version: "0.24.0-darkdelve.1" };
 const DARKDELVE = "darkdelve";
 const ROUTE = "1. Call darkdelve_status (or mosan_status) first and after compaction. " +
   "2. Search the graph before reading docs: darkdelve_query (kind, tag, concept, contains, file, related_to, depth, limit) or darkdelve_topic topic=<system>. " +
@@ -54,7 +54,8 @@ const SENTINEL = "MOSAN-MCP-v1";
 
 const CONTRACT =
   "Usage contract: status first and after compaction; before a long run write step in one line with mosan_state; " +
-  "state after each finished step; search past notes first (mosan_read, mosan_links) before you wing a decision or action; if you wing it (no note covers the case), save a note tagged wip with what you did and the result so the next session can improve it; tool descriptions and server instructions are the hard rules, notes are working suggestions/WIP until confirmed; note for a kept fact, choice or wall as soon as it is kept, during the work - do not wait for closeout or review; save a note by default, skip only secrets, raw logs or one-off debug chatter with no choice kept; if you state a fact or a choice in your final answer, save a Mosan note for it first; a kept choice includes keeping a default, for example keeping CRLF line ends, or a repeat count or timing bound; end order: closeout, then review, then a notes sweep that only back-checks that facts and kept choices already have notes and saves any missing one (it should normally find none), then mosan_propose if the review found a skill/rule change, then a final mosan_state as the last call; log after a run you will report; " +
+  "state after each finished step; search past notes first (mosan_read, mosan_links) before you wing a decision or action; if you wing it (no note covers the case), save a note tagged wip with what you did and the result so the next session can improve it; tool descriptions and server instructions are the hard rules, notes are working suggestions/WIP until confirmed; note for a kept fact, choice or wall as soon as it is kept, during the work - do not wait for closeout or review; save a note by default, skip only secrets, raw logs or one-off debug chatter with no choice kept; if you state a fact or a choice in your final answer, save a Mosan note for it first; a kept choice includes keeping a default, for example keeping CRLF line ends, or a repeat count or timing bound; plan mode: when a project or idea has more than one step and state has no plan, write plan and an ordered list of milestones in mosan_state before you work: plan is a short text; each milestone is {id, title, done_when, status} where status is open, active, done or dropped and done_when is the proof or check that shows the milestone is done; work the current milestone (the active one, or the first open one); mark a milestone done only when its done_when proof passes, then make the next open milestone active; keep the loop going while milestones are open, and do not call the goal done while milestones are open; end order: closeout, then review, then a notes sweep that only back-checks that facts and kept choices already have notes and saves any missing one (it should normally find none), then the integrator pass: one mosan_propose per review cause, checked for fit against the target, its rules and past proposals, with the smallest safe change and a final status applied (do now), deferred (queue) or rejected (no); then the test lead call: did this turn change code, a rule or balance? if yes, a re-test is required: run the smallest re-test (command, check or seed) now and continue the loop until it passes; do not end the turn with the re-test only written in next; say no re-test needed only when nothing changed or the re-test already passed this turn; if state has milestones, check the current milestone's done_when proof in the same test lead call, and mark it done with the next open milestone active only when the proof passes; then a final mosan_state as the last call; log after a run you will report; " +
+  "role calls: proposals take an integrator call in integrator={decision: take|queue|reject, reason}; take maps to status applied (do now), queue to deferred (queue), reject to rejected (no); a final proposal status is refused without an integrator call; in the final mosan_state the playtester makes a call in state.playtest={goals, achieved, evidence} to say whether this run achieved its playtest goals, then the director makes a call in state.director={decision: advance|hold, reason} to decide whether the plan moves to the next step; advance needs playtest.achieved true and marks the current milestone done with the next open active; a final state with a current milestone is refused unless that mosan_state call includes both playtest and director calls; " +
   "read and propose before a skill/rule edit; before you edit PLAN.md or any skill, rule or instruction file, even in the middle of the work, read past proposals for that file/target (mosan_read kind=proposal, file or target), then call mosan_propose first; closeout before every final answer, even when no file changed (text then says what you checked); " +
   "skill-update contract: the model writes the real rule/change into the skill or plan and adds the proposal ref id on that rule, for example (mosan: p_...). The proposal stores the full record: reason, evidence, change, check, result, files and target. A rejected proposal writes nothing to the skill. Before a new change, read old proposals for the same file/target to avoid loops; " +
   "that last state text (last_result) names each proposal id and its status (applied, rejected, or deferred), or says none found; do not end a turn on a review result; review is also the place for helped/blocked/better and the helpfulness counts (useful_nodes, not_useful_nodes, node_writes); " +
@@ -68,7 +69,7 @@ const TOOLS = [
   {
     name: "mosan_status",
     description:
-      "You start a session, or you returned after compaction and no longer see " + SENTINEL + ". or you have lost your place.Call this first. It returns the registry and the selected project's state plus recent notes/proposals. If project is omitted, it also tries to pick the project from the current folder. Example: first call in a new project returns found:false and the registry, then you register the project. " + CONTRACT,
+      "You start a session, or you returned after compaction and no longer see " + SENTINEL + ". or you have lost your place.Call this first. It returns the registry and the selected project's state plus recent notes/proposals. If project is omitted, it also tries to pick the project from the current folder. Example: first call in a new project returns found:false and the registry, then you register the project. For the selected project, current_milestone is the active or first open milestone, and plan_hint warns when a goal or plan has no milestones. " + CONTRACT,
     inputSchema: {
       type: "object",
       properties: {
@@ -95,7 +96,7 @@ const TOOLS = [
   {
     name: "mosan_state",
     description:
-      "You just started or completed working on a plan step, or you just finished the review proposals. Use this to record your state. so a compacted or interupted session can resume (step, next, last_result, active_files, invariants, open_questions, goal, blocked). Example: after setup, write step='setup done', next='run the bench'. Skip if you are about to call mosan_closeout in the same turn; it writes the same fields. Do not skip the final mosan_state after review/propose: it is the required last call, it is a state write and not a note, and its last_result must name each proposal id and its status (applied or rejected), or say none found. A final state (step contains done/complete/finished, or patch.final is true) is refused while any warning is open. A deferred proposal (status deferred, with defer_reason) does not block the final state; it stays in open_deferred in status until applied or rejected. Writes to a project whose root does not contain server_cwd are refused unless confirm_root:true (set it only when the user asked you to switch projects).",
+      "You just started or completed working on a plan step, or you just finished the review proposals. Use this to record your state. so a compacted or interupted session can resume (step, next, last_result, active_files, invariants, open_questions, goal, blocked, plan, milestones, playtest, director). Role calls: in a final state with a current milestone, the playtester makes a call in patch.playtest={goals, achieved, evidence} to say whether this run achieved its playtest goals, then the director makes a call in patch.director={decision: advance|hold, reason} to decide whether the plan moves to the next step; advance needs achieved=true and marks the current milestone done with the next open active; this mosan_state call must include both calls. Example: after setup, write step='setup done', next='run the bench'. Skip if you are about to call mosan_closeout in the same turn; it writes the same fields. Do not skip the final mosan_state after review/propose: it is the required last call, it is a state write and not a note, and its last_result must name each proposal id and its status (applied, rejected, or deferred), or say none found. A final state (step contains done/complete/finished, or patch.final is true) is refused while any warning is open. A deferred proposal (status deferred, with defer_reason) does not block the final state; it stays in open_deferred in status until applied or rejected. Test lead call: if this turn changed code, a rule or balance, run the smallest re-test (command, check or seed) now and continue the loop until it passes; do not end the turn with the re-test only written in next. If milestones are set, the re-test includes the current milestone's done_when proof; update the milestone list only when that proof passes. Set next to the next action, or to no re-test needed only when nothing changed or the re-test already passed this turn. Plan mode: state.plan is a short plan; state.milestones is an ordered list of {id, title, done_when, status} where status is open, active, done or dropped. Every milestone needs done_when: the proof or check that shows it is done. Only one milestone can be active; a missing id defaults to m1, m2, and a missing status defaults to open. Work the current milestone (the active one, or the first open one). Mark it done only when its done_when proof passes, then make the next open milestone active. Keep the loop going while milestones are open; do not call the goal done while milestones are open. Writes to a project whose root does not contain server_cwd are refused unless confirm_root:true (set it only when the user asked you to switch projects).",
     inputSchema: {
       type: "object",
       properties: {
@@ -112,6 +113,40 @@ const TOOLS = [
             invariants: { type: "array", items: { type: "string" } },
             open_questions: { type: "array", items: { type: "string" } },
             goal: { type: "string" },
+            plan: { type: "string", description: "Plan mode: short plan for the project or idea." },
+            milestones: {
+              type: "array",
+              description: "Plan mode: ordered milestones. Each needs title and done_when (the proof or check); status defaults to open and id to m1, m2.",
+              items: {
+                type: "object",
+                properties: {
+                  id: { type: "string" },
+                  title: { type: "string" },
+                  done_when: { type: "string", description: "The proof or check that shows the milestone is done." },
+                  status: { type: "string", enum: ["open", "active", "done", "dropped"] },
+                },
+                required: ["title", "done_when"],
+              },
+            },
+            playtest: {
+              type: "object",
+              description: "Playtester call: says whether this run achieved its playtest goals.",
+              properties: {
+                goals: { anyOf: [{ type: "string" }, { type: "array", items: { type: "string" } }], description: "The playtest goal(s) for this run." },
+                achieved: { type: "boolean", description: "True when the run achieved the playtest goals." },
+                evidence: { type: "string", description: "Short proof or result from the run." },
+              },
+              required: ["goals", "achieved"],
+            },
+            director: {
+              type: "object",
+              description: "Director call: decides whether the plan moves to the next step.",
+              properties: {
+                decision: { type: "string", enum: ["advance", "hold"] },
+                reason: { type: "string" },
+              },
+              required: ["decision", "reason"],
+            },
             blocked: {},
             meta: { type: "object" },
             final: { type: "boolean" },
@@ -163,7 +198,7 @@ const TOOLS = [
   {
     name: "mosan_read",
     description:
-      "Search Mosan first before you wing a decision or action, and before you edit a skill, rule or instruction file. Search past notes, logs and proposals before you change a rule or debug a repeat fault. Example: before changing a rule, read proposals for that file or target to see old changes and why. Returns newest first; filter by kind, tag, contains, file, target or from_review, or expand one item by id. Use kind='proposal' with file/target/tag to get change history for one concept in one call. Use type='node' or type='all' to include graph nodes (graphify.js and mosan_node records), and near_id with depth to read notes and nodes reachable around a node id, file:<path> or concept:... anchor, sorted by hop distance. Skip at session start when mosan_status already returned the recent notes you need.",
+      "Search Mosan first before you wing a decision or action, and before you edit a skill, rule or instruction file. Search past notes, logs and proposals before you change a rule or debug a repeat fault. Example: before changing a rule, read proposals for that file or target to see old changes and why. Returns newest first; filter by kind, tag, contains, file, target or from_review, or expand one item by id. Use kind='proposal' with file/target/tag to get change history for one concept in one call. Use type='node' or type='all' to include graph nodes (graphify.js and mosan_node records), and near_id with depth to read notes and nodes reachable around a node id, file:<path> or concept:... anchor, sorted by hop distance. Use type='sessions' to sample recent Freebuff chat history instead of notes: one row per recent chat with steps, tool calls, Mosan tool count and a chars/4 token-cost estimate, plus a comparison of sessions with and without Mosan tools. Skip at session start when mosan_status already returned the recent notes you need.",
     inputSchema: {
       type: "object",
       properties: {
@@ -171,16 +206,17 @@ const TOOLS = [
         kind: { type: "string", description: "Filter notes by kind, or 'proposal' to read proposals." },
         id: { type: "string", description: "Expand one note/proposal by id." },
         tag: { type: "string" },
-        contains: { type: "string", description: "Substring match in note/proposal text, reason, target or files." },
+        contains: { type: "string", description: "Substring match in note/proposal text, reason, target or files. In sessions mode: substring match in the session transcript." },
         file: { type: "string", description: "Proposal history filter: file path/name touched by the proposal." },
         target: { type: "string", description: "Proposal history filter: target file/rule/concept." },
         from_review: { type: "string", description: "Proposal history filter: review note id." },
         status: { type: "string", description: "Proposal status filter: proposed|checked|applied|rejected|deferred." },
-        limit: { type: "number", description: "Max items (default 20, max 200)." },
+        limit: { type: "number", description: "Max items (default 20, max 200); in sessions mode default 5, max 50." },
         offset: { type: "number" },
-        since: { type: "string", description: "ISO timestamp; return notes at or after it." },
+        since: { type: "string", description: "ISO timestamp; return notes (or sessions) at or after it." },
         model: { type: "string", description: "Filter notes/proposals by the model that made them." },
-        type: { type: "string", description: "Record type to read: note | node | proposal | all. Default note; near_id without type reads note and node records." },
+        type: { type: "string", description: "Record type to read: note | node | proposal | all | sessions. Default note; near_id without type reads note and node records. sessions samples recent Freebuff chat history and estimates token cost." },
+        session_project: { type: "string", description: "Sessions mode: only this Freebuff project folder name (e.g. 'Code', 'stardrive-ship-lab')." },
         near_id: { type: "string", description: "Anchor node id, file:<path>, concept:... or raw file path. Return records reachable within depth hops, excluding the anchor, sorted by hop distance then newest." },
         depth: { type: "number", description: "Traversal depth in hops for near_id (1-2, default 1)." },
       },
@@ -190,19 +226,53 @@ const TOOLS = [
   {
     name: "mosan_closeout",
     description:
-      "You are about to give your final answer. Call this after the work, before that answer, even when no file changed; then text says what you checked and that nothing changed. End order: closeout, then mosan_review, then mosan_propose if the review found a change, then a final mosan_state as the last call. One call writes the final state plus one closeout note. Example: text='bench done; the output file has header + 6 rows', with data_ref to that file. this is also your review stage. read back your mosan writes and compare to the steps. is there a problem? note it here. if you have a goal, did you reach it? if not, note why. if you did, note what you learned. if you are blocked, note what is missing. if you are done, note what is next. pay attention",
+      "You are about to give your final answer. Call this after the work, before that answer, even when no file changed; then text says what you checked and that nothing changed. End order: closeout, then mosan_review, then mosan_propose if the review found a change, then a final mosan_state as the last call. One call writes the final state plus one closeout note. Example: text='bench done; the output file has header + 6 rows', with data_ref to that file. this is also your review stage. read back your mosan writes and compare to the steps. is there a problem? note it here. if you have a goal, did you reach it? if not, note why. if you did, note what you learned. if you are blocked, note what is missing. if you are done, note what is next. pay attention. Test lead call: if this turn changed code, a rule or balance, run the smallest re-test (command, check or seed) now; a needed re-test means continue the loop, not end the turn. If it fails, fix and loop back through closeout and review. Do not end with the re-test only written in next. Set next to the next action, or to no re-test needed only when nothing changed or the re-test already passed this turn. Role calls: pass playtest={goals, achieved, evidence} and director={decision: advance|hold, reason} to record the playtester call on whether this run achieved its playtest goals and the director call on whether the plan moves to the next step; advance needs playtest.achieved true and marks the current milestone done with the next open active; the final mosan_state still needs both calls in that call when a milestone is current. Plan mode: pass plan and milestones to update them; mark the current milestone done only when its done_when proof passes, then make the next open milestone active; do not call the goal done while milestones are open.",
     inputSchema: {
       type: "object",
       properties: {
         project: { type: "string" },
         text: { type: "string", description: "Small summary of finished work. Also sets last_result if last_result is omitted. " },
         step: { type: "string", description: "Final step, e.g. 'done; crawl complete'." },
-        next: { type: "string", description: "Next action for the next session." },
+        next: { type: "string", description: "Next action after the test lead call; no re-test needed only when nothing changed or the re-test passed." },
         last_result: { type: "string", description: "Last result. Defaults to text." },
         active_files: { type: "array", items: { type: "string" } , description: "files for the next session to open first." },
         open_questions: { type: "array", items: { type: "string" } },
         invariants: { type: "array", items: { type: "string" } },
         goal: { type: "string" },
+        plan: { type: "string", description: "Plan mode: short plan for the project or idea." },
+        milestones: {
+          type: "array",
+          description: "Plan mode: ordered milestones. Each needs title and done_when (the proof or check); status defaults to open and id to m1, m2.",
+          items: {
+            type: "object",
+            properties: {
+              id: { type: "string" },
+              title: { type: "string" },
+              done_when: { type: "string", description: "The proof or check that shows the milestone is done." },
+              status: { type: "string", enum: ["open", "active", "done", "dropped"] },
+            },
+            required: ["title", "done_when"],
+          },
+        },
+        playtest: {
+          type: "object",
+          description: "Playtester call: says whether this run achieved its playtest goals.",
+          properties: {
+            goals: { anyOf: [{ type: "string" }, { type: "array", items: { type: "string" } }], description: "The playtest goal(s) for this run." },
+            achieved: { type: "boolean", description: "True when the run achieved the playtest goals." },
+            evidence: { type: "string", description: "Short proof or result from the run." },
+          },
+          required: ["goals", "achieved"],
+        },
+        director: {
+          type: "object",
+          description: "Director call: decides whether the plan moves to the next step.",
+          properties: {
+            decision: { type: "string", enum: ["advance", "hold"] },
+            reason: { type: "string" },
+          },
+          required: ["decision", "reason"],
+        },
         blocked: {},
         files: { type: "array", items: { type: "string" }, description: "Files touched. files this note is about." },
         data_ref: { type: "object", description: "Optional pointer to backing data: {path, kind, lines, command, note}." },
@@ -217,7 +287,7 @@ const TOOLS = [
   {
     name: "mosan_review",
     description:
-      "Review your work through the mosan process. call this after closeout to review what you did and verify your results. look for problems and possible enhancements. incorrect results. if working with a skill or a plan use this review process to decide and record if changes should be made to them. then use the propose tool to make those changes. Helpfulness review: count the Mosan nodes you read this session and pass useful_nodes (how many were useful: they changed or confirmed your next action), not_useful_nodes (how many were not useful: they did not apply to this task, or were stale) and node_writes (how many nodes you wrote to Mosan this session: mosan_note, mosan_log, mosan_node, mosan_closeout, mosan_review, mosan_propose). The three counts are saved in the review meta and added to the review text as 'Helpfulness: useful nodes=N, not useful nodes=M, node writes=K.' Notes sweep is a back-check only: list facts and kept choices from the work and confirm each already has a mosan_note saved during the work; save a note only for a missing one (including a kept default such as CRLF line ends). Review must not be the first place a fact is recorded. Do not end the turn on this result: after the sweep, do mosan_propose if a change is due, then a final mosan_state as the last call. Example: after a closeout, review the notes and logs to see if you are blocked or if you learned something that should be added to the skill/rules. like what blocked you or a gotcha you ran into that you dont have a solution to yet, or a lesson learned. ",
+      "Review your work through the mosan process. call this after closeout to review what you did and verify your results. look for problems and possible enhancements. incorrect results. if working with a skill or a plan use this review process to decide and record if changes should be made to them. then use the propose tool to make those changes. Helpfulness review: count the Mosan nodes you read this session and pass useful_nodes (how many were useful: they changed or confirmed your next action), not_useful_nodes (how many were not useful: they did not apply to this task, or were stale) and node_writes (how many nodes you wrote to Mosan this session: mosan_note, mosan_log, mosan_node, mosan_closeout, mosan_review, mosan_propose). The three counts are saved in the review meta and added to the review text as 'Helpfulness: useful nodes=N, not useful nodes=M, node writes=K.' Notes sweep is a back-check only: list facts and kept choices from the work and confirm each already has a mosan_note saved during the work; save a note only for a missing one (including a kept default such as CRLF line ends). Review must not be the first place a fact is recorded. Do not end the turn on this result: after the sweep, do the integrator pass (one mosan_propose per cause, checked for fit against the target and its past proposals, with the smallest safe change and status applied = do now, deferred = queue, or rejected = no), then the test lead call (if this turn changed code, a rule or balance, run the smallest re-test now and continue the loop until it passes; do not end with it only in next), then a final mosan_state as the last call. If state has milestones, verify the current milestone's done_when proof and name the pass or fail in the review. Example: after a closeout, review the notes and logs to see if you are blocked or if you learned something that should be added to the skill/rules. like what blocked you or a gotcha you ran into that you dont have a solution to yet, or a lesson learned. ",
     inputSchema: {
       type: "object",
       properties: {
@@ -242,13 +312,22 @@ const TOOLS = [
   {
         name: "mosan_propose",
     description:
-      "You are about to edit PLAN.md, a skill, rule or instruction file, even in the middle of the work. First read past proposals for the same file/target (mosan_read kind='proposal', file or target). Then call this to record target, reason, evidence note ids and the proposed change. When the proposal answers a cause in a review, set from_review to that review note id: one proposal per cause, and the server counts them against the causes in that review. The model makes the real skill/plan edit. Put the rule/change in the skill and add the proposal ref id on that rule, for example: (mosan: p_...). Keep the full reason, evidence, check and result here in the proposal, not copied into the skill. If you reject the proposal, write nothing to the skill. After your check, update status to checked, applied or rejected with the result. If you cannot settle a review cause this turn, file it deferred instead of rejected: status deferred, from_review set, defer_reason saying why it stays open, defer_until saying when or what closes it. A deferred proposal counts for its cause and does not block the final state, and it shows in status open_deferred until you apply or reject it later. After the last proposal, the next call must be a final mosan_state; its last_result names each proposal id and its status (applied, rejected, or deferred), or says none found.",
+      "You are about to edit PLAN.md, a skill, rule or instruction file, even in the middle of the work. First read past proposals for the same file/target (mosan_read kind='proposal', file or target). Then call this to record target, reason, evidence note ids and the proposed change. Integrator pass: check the change fits what exists - read the target, its rules and invariants, and past proposals for it; decide do it now (applied), queue it (deferred), or reject it (rejected) with the reason; pick the smallest safe change. Integrator call: set integrator={decision: take|queue|reject, reason}; take maps to applied, queue to deferred, reject to rejected; a final proposal status is refused without an integrator call. When the proposal answers a cause in a review, set from_review to that review note id: one proposal per cause, and the server counts them against the causes in that review. The model makes the real skill/plan edit. Put the rule/change in the skill and add the proposal ref id on that rule, for example: (mosan: p_...). Keep the full reason, evidence, check and result here in the proposal, not copied into the skill. If you reject the proposal, write nothing to the skill. After your check, update status to checked, applied or rejected with the result. If you cannot settle a review cause this turn, file it deferred instead of rejected: status deferred, from_review set, defer_reason saying why it stays open, defer_until saying when or what closes it. A deferred proposal counts for its cause and does not block the final state, and it shows in status open_deferred until you apply or reject it later. After the last proposal, the next call must be a final mosan_state; its last_result names each proposal id and its status (applied, rejected, or deferred), or says none found.",
     inputSchema: {
       type: "object",
       properties: {
         project: { type: "string" },
         id: { type: "string", description: "Existing proposal id to update." },
         status: { type: "string", description: "proposed|checked|applied|rejected|deferred" },
+        integrator: {
+          type: "object",
+          description: "Integrator call: whether the proposal is taken. decision take maps to applied, queue to deferred, reject to rejected; a final status needs this call.",
+          properties: {
+            decision: { type: "string", enum: ["take", "queue", "reject"] },
+            reason: { type: "string" },
+          },
+          required: ["decision", "reason"],
+        },
         target: { type: "string", description: "File/rule to change." },
         reason: { type: "string", description: "Why the change is needed." },
         evidence: { type: "array", items: { type: "string" }, description: "Note ids or short evidence refs." },
@@ -701,6 +780,7 @@ function statusPayload(project, recent) {
         root: p.root,
         updated: p.updated,
         state,
+        current_milestone: currentMilestone(state),
         recent_notes: notes.notes,
         recent_note_count: notes.notes.length,
         total_notes: notes.total,
@@ -711,6 +791,9 @@ function statusPayload(project, recent) {
       };
       const activeContext = activeFileContext(slug, state, new Set((notes.notes || []).map((n) => n.id)));
       if (activeContext) projectPayload.active_context = activeContext;
+      if ((state.goal || state.plan) && !(Array.isArray(state.milestones) && state.milestones.length)) {
+        projectPayload.plan_hint = "Plan mode: a goal or plan is set but state has no milestones. Write plan and milestones (id, title, done_when, status: open|active|done|dropped) in mosan_state before the next work step.";
+      }
       payload.project = projectPayload;
     }
   }
@@ -740,6 +823,108 @@ function handleProject(args) {
   return textResult(withWarnings({ sentinel: SENTINEL, ok: true, project: p, server_cwd: process.cwd() }, warnings));
 }
 
+const MILESTONE_STATUSES = ["open", "active", "done", "dropped"];
+function normalizeMilestones(v) {
+  if (!Array.isArray(v)) return { error: "milestones must be an array of {id, title, done_when, status}" };
+  const out = [];
+  const seen = new Set();
+  let active = 0;
+  for (let i = 0; i < v.length; i++) {
+    const m = v[i];
+    if (!m || typeof m !== "object" || Array.isArray(m)) return { error: "milestone " + (i + 1) + " must be an object {id, title, done_when, status}" };
+    const id = String(m.id == null ? "" : m.id).trim() || ("m" + (i + 1));
+    const title = String(m.title == null ? "" : m.title).trim();
+    const doneWhen = String(m.done_when == null ? "" : m.done_when).trim();
+    const status = String(m.status == null ? "" : m.status).trim().toLowerCase() || "open";
+    if (!title) return { error: "milestone " + id + " needs a title" };
+    if (!doneWhen) return { error: "milestone " + id + " needs done_when: the proof or check that shows it is done" };
+    if (!MILESTONE_STATUSES.includes(status)) return { error: "milestone " + id + " status must be one of open, active, done, dropped" };
+    if (seen.has(id)) return { error: "duplicate milestone id: " + id };
+    seen.add(id);
+    if (status === "active") active++;
+    out.push({ id, title, done_when: doneWhen, status });
+  }
+  if (active > 1) return { error: "only one milestone can be active" };
+  return { milestones: out };
+}
+function currentMilestone(state) {
+  const list = state && Array.isArray(state.milestones) ? state.milestones : [];
+  return list.find((m) => m.status === "active") || list.find((m) => m.status === "open") || null;
+}
+
+// Role calls (v0.24.0): integrator on proposals; playtester and director in state.
+const INTEGRATOR_DECISION_STATUS = { take: "applied", queue: "deferred", reject: "rejected" };
+function normalizeIntegrator(v) {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return { error: "integrator must be an object {decision: take|queue|reject, reason}" };
+  const decision = String(v.decision == null ? "" : v.decision).trim().toLowerCase();
+  if (!Object.prototype.hasOwnProperty.call(INTEGRATOR_DECISION_STATUS, decision)) return { error: "integrator decision must be take, queue or reject" };
+  const reason = String(v.reason == null ? "" : v.reason).trim();
+  if (!reason) return { error: "integrator needs a reason" };
+  return { integrator: { decision, reason }, status: INTEGRATOR_DECISION_STATUS[decision] };
+}
+function normalizePlaytest(v) {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return { error: "playtest must be an object {goals, achieved, evidence}" };
+  let goals = v.goals;
+  if (typeof goals === "string") goals = [goals];
+  if (!Array.isArray(goals)) return { error: "playtest needs goals: a string or a non-empty array of strings" };
+  const cleanGoals = goals.map((g) => String(g == null ? "" : g).trim()).filter(Boolean);
+  if (!cleanGoals.length) return { error: "playtest needs goals: a string or a non-empty array of strings" };
+  let achieved = v.achieved;
+  if (achieved === "true") achieved = true; else if (achieved === "false") achieved = false;
+  if (typeof achieved !== "boolean") return { error: "playtest needs achieved: true or false" };
+  const evidence = v.evidence == null ? "" : String(v.evidence).trim();
+  return { playtest: { goals: cleanGoals, achieved, evidence } };
+}
+function normalizeDirector(v) {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return { error: "director must be an object {decision: advance|hold, reason}" };
+  const decision = String(v.decision == null ? "" : v.decision).trim().toLowerCase();
+  if (decision !== "advance" && decision !== "hold") return { error: "director decision must be advance or hold" };
+  const reason = String(v.reason == null ? "" : v.reason).trim();
+  if (!reason) return { error: "director needs a reason" };
+  return { director: { decision, reason } };
+}
+function advanceMilestones(milestones) {
+  const out = milestones.map((m) => ({ ...m }));
+  const cur = out.find((m) => m.status === "active") || out.find((m) => m.status === "open");
+  if (!cur) return out;
+  cur.status = "done";
+  const next = out.find((m) => m.status === "open");
+  if (next) next.status = "active";
+  return out;
+}
+function normalizeRolePatch(slug, patch) {
+  if (Object.prototype.hasOwnProperty.call(patch, "playtest")) {
+    const np = normalizePlaytest(patch.playtest);
+    if (np.error) return np.error;
+    patch.playtest = np.playtest;
+  }
+  if (Object.prototype.hasOwnProperty.call(patch, "director")) {
+    const nd = normalizeDirector(patch.director);
+    if (nd.error) return nd.error;
+    patch.director = nd.director;
+    const old = store.getState(slug) || {};
+    const pt = Object.prototype.hasOwnProperty.call(patch, "playtest") ? patch.playtest : old.playtest;
+    if (!pt || typeof pt !== "object" || Array.isArray(pt)) return "director call needs a playtest call first: set playtest {goals, achieved, evidence}";
+    if (patch.director.decision === "advance") {
+      if (pt.achieved !== true) return "director cannot advance when playtest.achieved is false; use decision hold";
+      if (Object.prototype.hasOwnProperty.call(patch, "milestones")) {
+        const prevCur = currentMilestone(old);
+        if (prevCur) {
+          const hit = patch.milestones.find((m) => m.id === prevCur.id);
+          if (hit && (hit.status === "open" || hit.status === "active")) return "director advance needs the current milestone " + prevCur.id + " marked done or dropped (or omit milestones so the server advances it)";
+        }
+      } else if (Array.isArray(old.milestones) && old.milestones.length) {
+        const nm = normalizeMilestones(advanceMilestones(old.milestones));
+        if (nm.error) return nm.error;
+        patch.milestones = nm.milestones;
+      }
+    }
+  }
+  return null;
+}
+
+// Plan mode: plan + milestones with done_when proof, current_milestone/plan_hint and test lead check: (mosan: p_mxzyjnso_7deb15).
+// Review loop roles (v0.22.0; test lead call wording v0.22.1: run the re-test now and continue the loop): integrator pass (proposal fit and final status) and test lead call: (mosan: p_mxzwpme9_387b61) (mosan: p_mxzy2ml5_fb3bfe).
 function handleState(args) {
   if (!args.project) return err("project is required");
   const guard = rootGuardError(args.project, args.confirm_root ?? (args.patch && args.patch.confirm_root));
@@ -748,16 +933,35 @@ function handleState(args) {
   const slug = store.slugOf(args.project);
   store.ensureProject(args.project);
   if (args.patch && typeof args.patch === "object") {
+    if (Object.prototype.hasOwnProperty.call(args.patch, "plan") && typeof args.patch.plan !== "string") return err("plan must be a string");
+    if (Object.prototype.hasOwnProperty.call(args.patch, "milestones")) {
+      const nm = normalizeMilestones(args.patch.milestones);
+      if (nm.error) return err(nm.error);
+      args.patch.milestones = nm.milestones;
+    }
+    const roleError = normalizeRolePatch(slug, args.patch);
+    if (roleError) return err(roleError);
     if (isFinalStatePatch(args.patch)) {
       const open = allWarnings(slug);
       if (open.length) return err("Final state refused: " + open.length + " warning(s) are open. " + open.join(" ") + " Fix each warning or close it (rejected proposal with a reason is fine), then call mosan_state again.");
+      const before = store.getState(slug) || {};
+      const after = { ...before, ...args.patch };
+      if (currentMilestone(before) || currentMilestone(after)) {
+        if (!Object.prototype.hasOwnProperty.call(args.patch, "playtest")) return err("Final state needs playtest call in this mosan_state call: set patch.playtest {goals, achieved, evidence} to say whether this run achieved its playtest goals.");
+        if (!Object.prototype.hasOwnProperty.call(args.patch, "director")) return err("Final state needs director call in this mosan_state call: set patch.director {decision: 'advance'|'hold', reason} to decide whether the plan moves to the next step.");
+      }
     }
     const state = store.patchState(slug, args.patch);
     const warnings = [...reviewProposalWarnings(slug), ...planEditWarnings(slug), ...lessonWarnings(slug), ...pointerWarnings(slug), ...deferredWarnings(slug)];
-    return textResult(withWarnings({ sentinel: SENTINEL, ok: true, action: "write", state }, warnings));
+    const out = { sentinel: SENTINEL, ok: true, action: "write", state, current_milestone: currentMilestone(state) };
+    const hints = [];
+    if (isFinalStatePatch(args.patch) && !state.next) hints.push("Test lead call: state.next is empty. If a re-test is needed, run the smallest re-test (command, check or seed) now and continue the loop until it passes; do not end the turn with it only in next. Set next to the next action, or to no re-test needed only when nothing changed or the re-test already passed this turn.");
+    if (!isFinalStatePatch(args.patch) && (state.goal || state.plan) && !(Array.isArray(state.milestones) && state.milestones.length)) hints.push("Plan mode: a goal or plan is set but state has no milestones. Write plan and milestones (id, title, done_when, status: open|active|done|dropped) in mosan_state before the next work step.");
+    if (hints.length) out.hints = hints;
+    return textResult(withWarnings(out, warnings));
   }
   const state = store.getState(slug);
-  return textResult({ sentinel: SENTINEL, ok: true, action: "read", state });
+  return textResult({ sentinel: SENTINEL, ok: true, action: "read", state, current_milestone: currentMilestone(state) });
 }
 
 function handleNote(args) {
@@ -790,8 +994,223 @@ function handleLog(args) {
   return textResult(withWarnings({ sentinel: SENTINEL, ok: true, log: rec }, pathWarnings(args.project, args.files, args.data_ref)));
 }
 
+// Session-history sampling (v0.21.0): read-only sample of recent Freebuff chat
+// transcripts under MOSAN_SESSIONS_DIR (default ~/.config/manicode/projects)
+// with a chars/4 token-cost estimate and a with/without Mosan comparison.
+function sessionsDir() {
+  return process.env.MOSAN_SESSIONS_DIR || path.join(os.homedir(), ".config", "manicode", "projects");
+}
+function sessionStartedMs(name) {
+  const m = /^(\d{4}-\d{2}-\d{2})T(\d{2})-(\d{2})-(\d{2})(?:\.(\d+))?Z$/.exec(String(name || ""));
+  if (!m) return null;
+  const ms = (m[5] || "000").slice(0, 3).padEnd(3, "0");
+  const t = Date.parse(m[1] + "T" + m[2] + ":" + m[3] + ":" + m[4] + "." + ms + "Z");
+  return Number.isNaN(t) ? null : t;
+}
+function listSessionChats() {
+  const root = sessionsDir();
+  const chats = [];
+  let projDirs = [];
+  try { projDirs = fs.readdirSync(root, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name); } catch { return { root, chats }; }
+  for (const project of projDirs) {
+    const chatRoot = path.join(root, project, "chats");
+    let dirs = [];
+    try { dirs = fs.readdirSync(chatRoot, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name); } catch { continue; }
+    for (const chat of dirs) {
+      const dir = path.join(chatRoot, chat);
+      if (!fs.existsSync(path.join(dir, "chat-messages.json")) && !fs.existsSync(path.join(dir, "run-state.json"))) continue;
+      chats.push({ project, chat, dir, startedMs: sessionStartedMs(chat) });
+    }
+  }
+  chats.sort((a, b) => (b.startedMs || 0) - (a.startedMs || 0) || String(b.chat).localeCompare(String(a.chat)));
+  return { root, chats };
+}
+function estTok(chars) { return Math.ceil((Number(chars) || 0) / 4); }
+function sessionItemChars(it) {
+  if (!it || typeof it !== "object") return 0;
+  if (it.type === "text" || it.type === "reasoning") return String(it.text || "").length;
+  if (it.type === "tool-call") return String(it.toolName || "").length + 1 + JSON.stringify(it.input === undefined ? null : it.input).length;
+  if (it.type === "json") return JSON.stringify(it.value === undefined ? null : it.value).length;
+  return JSON.stringify(it).length;
+}
+function sessionMsgChars(m) {
+  const c = m && m.content;
+  if (typeof c === "string") return c.length + 4;
+  let n = 4;
+  if (Array.isArray(c)) for (const it of c) n += sessionItemChars(it);
+  return n;
+}
+function isMosanToolName(name) {
+  return /^(mosan__|darkdelve__|stardrive-ship-lab__)/.test(String(name || ""));
+}
+function sessionTextMatches(dir, needle) {
+  if (!needle) return true;
+  for (const file of ["chat-messages.json", "run-state.json"]) {
+    try { if (fs.readFileSync(path.join(dir, file), "utf8").toLowerCase().includes(needle)) return true; } catch {}
+  }
+  return false;
+}
+function sessionStats(entry, meta) {
+  const out = {
+    project: entry.project,
+    chat: entry.chat,
+    started: entry.startedMs != null ? new Date(entry.startedMs).toISOString() : null,
+    first_prompt: String(meta.firstPrompt || "").replace(/\s+/g, " ").slice(0, 160),
+    steps: null,
+    tool_calls: 0,
+    mosan_calls: 0,
+    mosan_used: false,
+    measured: false,
+    chat_bytes: Number(meta.messagesSize) || null,
+    tokens: null,
+  };
+  let rs = null;
+  try { rs = JSON.parse(fs.readFileSync(path.join(entry.dir, "run-state.json"), "utf8")); } catch {}
+  const st = rs && rs.sessionState && rs.sessionState.mainAgentState ? rs.sessionState.mainAgentState : null;
+  const mh = st && Array.isArray(st.messageHistory) ? st.messageHistory : null;
+  if (st && mh && mh.length) {
+    const sysChars = String(st.systemPrompt || "").length;
+    const toolsChars = JSON.stringify(st.toolDefinitions || {}).length;
+    const base = estTok(sysChars) + estTok(toolsChars);
+    const prefix = [];
+    let run = 0;
+    for (const m of mh) { run += sessionMsgChars(m); prefix.push(run); }
+    const runs = [];
+    for (let i = 0; i < mh.length; i++) {
+      if (mh[i].role === "assistant" && (i === 0 || mh[i - 1].role !== "assistant")) {
+        let j = i;
+        while (j + 1 < mh.length && mh[j + 1].role === "assistant") j++;
+        runs.push([i, j]);
+        i = j;
+      }
+    }
+    let prompt = 0, output = 0;
+    const toolCalls = [];
+    for (const [a, b] of runs) {
+      prompt += base + estTok(a > 0 ? prefix[a - 1] : 0);
+      for (let i = a; i <= b; i++) {
+        const items = Array.isArray(mh[i].content) ? mh[i].content : [];
+        for (const it of items) {
+          if (!it || typeof it !== "object") continue;
+          if (it.type === "reasoning" || it.type === "text") output += estTok(sessionItemChars(it));
+          else if (it.type === "tool-call") { output += estTok(sessionItemChars(it)); toolCalls.push(it); }
+        }
+      }
+    }
+    let steps = runs.length;
+    if (mh[mh.length - 1].role !== "assistant") {
+      prompt += base + estTok(prefix[prefix.length - 1]);
+      steps += 1;
+    }
+    const id2name = {};
+    for (const m of mh) {
+      if (m.role === "assistant" && Array.isArray(m.content)) {
+        for (const it of m.content) if (it && it.type === "tool-call") id2name[it.toolCallId] = it.toolName;
+      }
+    }
+    let mosanRes = 0, otherRes = 0;
+    for (const m of mh) {
+      if (m.role !== "tool") continue;
+      const name = m.toolName || id2name[m.toolCallId] || "";
+      const t = estTok(sessionMsgChars(m));
+      if (isMosanToolName(name)) mosanRes += t; else otherRes += t;
+    }
+    const mosanCalls = toolCalls.filter((it) => isMosanToolName(it.toolName)).length;
+    out.steps = steps;
+    out.tool_calls = toolCalls.length;
+    out.mosan_calls = mosanCalls;
+    out.mosan_used = mosanCalls > 0;
+    out.measured = true;
+    out.tokens = {
+      total: prompt + output,
+      prompt,
+      output,
+      fixed_overhead: steps * base,
+      end_context: typeof st.contextTokenCount === "number" ? st.contextTokenCount : estTok(sysChars + toolsChars + (prefix.length ? prefix[prefix.length - 1] : 0)),
+      result_tokens: { mosan: mosanRes, other: otherRes },
+    };
+    if (!out.chat_bytes) { try { out.chat_bytes = fs.statSync(path.join(entry.dir, "chat-messages.json")).size; } catch {} }
+    return out;
+  }
+  // Fallback: no run-state.json; one-pass chars/4 estimate from chat-messages.json.
+  try {
+    const raw = fs.readFileSync(path.join(entry.dir, "chat-messages.json"), "utf8");
+    out.chat_bytes = out.chat_bytes || raw.length;
+    const recs = JSON.parse(raw);
+    let chars = 0, calls = 0, mosanCalls = 0;
+    for (const rec of Array.isArray(recs) ? recs : []) {
+      if (!rec || typeof rec !== "object") continue;
+      if (typeof rec.content === "string") chars += rec.content.length;
+      for (const b of Array.isArray(rec.blocks) ? rec.blocks : []) {
+        if (!b || typeof b !== "object") continue;
+        if (b.type === "tool") {
+          calls++;
+          if (isMosanToolName(b.toolName)) mosanCalls++;
+          chars += JSON.stringify(b.input === undefined ? {} : b.input).length + String(b.output || "").length + 20;
+        } else if (b.type === "text") chars += String(b.content || b.text || "").length;
+      }
+    }
+    out.tool_calls = calls;
+    out.mosan_calls = mosanCalls;
+    out.mosan_used = mosanCalls > 0;
+    out.tokens = { total: estTok(chars), prompt: null, output: null, fixed_overhead: 0, end_context: null, result_tokens: { mosan: 0, other: 0 } };
+  } catch {}
+  return out;
+}
+function round2(x) { return Math.round(x * 100) / 100; }
+function sampleSessions(args) {
+  const list = listSessionChats();
+  const sinceMs = args.since ? Date.parse(String(args.since)) : null;
+  const limit = Math.min(Math.max(parseInt(args.limit, 10) || 5, 1), 50);
+  const offset = Math.max(parseInt(args.offset, 10) || 0, 0);
+  const projFilter = args.session_project ? String(args.session_project).toLowerCase() : null;
+  const needle = args.contains ? String(args.contains).toLowerCase() : null;
+  const matched = [];
+  for (const c of list.chats) {
+    if (projFilter && c.project.toLowerCase() !== projFilter) continue;
+    if (sinceMs != null && !Number.isNaN(sinceMs) && (c.startedMs == null || c.startedMs < sinceMs)) continue;
+    if (needle && !sessionTextMatches(c.dir, needle)) continue;
+    matched.push(c);
+  }
+  const sessions = matched.slice(offset, offset + limit).map((c) => {
+    let meta = {};
+    try { meta = JSON.parse(fs.readFileSync(path.join(c.dir, "chat-meta.json"), "utf8")); } catch {}
+    return sessionStats(c, meta);
+  });
+  const measured = sessions.filter((s) => s.measured && s.tokens);
+  const avg = (arr, f) => arr.length ? Math.round(arr.reduce((sum, s) => sum + f(s), 0) / arr.length) : null;
+  const group = (arr) => ({
+    sessions: arr.length,
+    total_tokens: arr.reduce((sum, s) => sum + (s.tokens.total || 0), 0),
+    avg_total_tokens: avg(arr, (s) => s.tokens.total || 0),
+    avg_steps: avg(arr, (s) => s.steps || 0),
+    avg_tool_calls: avg(arr, (s) => s.tool_calls || 0),
+  });
+  const withM = group(measured.filter((s) => s.mosan_used));
+  const withoutM = group(measured.filter((s) => !s.mosan_used));
+  return {
+    sentinel: SENTINEL,
+    ok: true,
+    type: "sessions",
+    sessions_dir: list.root,
+    total: matched.length,
+    offset,
+    limit,
+    token_method: "chars/4 estimate; end_context is the client contextTokenCount when run-state.json has it",
+    sessions,
+    comparison: {
+      basis: "returned measured sessions; token total is the cumulative chars/4 estimate",
+      measured_sessions: measured.length,
+      with_mosan: withM,
+      without_mosan: withoutM,
+      ratio_avg_tokens: (withM.avg_total_tokens && withoutM.avg_total_tokens) ? round2(withM.avg_total_tokens / withoutM.avg_total_tokens) : null,
+    },
+  };
+}
+
 function handleRead(args) {
   if (!args.project) return err("project is required");
+  if (args.type === "sessions" || args.type === "session") return textResult(sampleSessions(args));
   const wantsProposal = !args.near_id && (args.type === "proposal" || args.kind === "proposal" || args.status || args.file || args.target || args.from_review);
   if (wantsProposal) {
     const out = store.listProposals(args.project, {
@@ -997,9 +1416,16 @@ function handleCloseout(args) {
   }
 
   const patch = { last_result: args.last_result || text };
-  for (const k of ["step", "next", "active_files", "open_questions", "invariants", "goal", "blocked"]) {
+  for (const k of ["step", "next", "active_files", "open_questions", "invariants", "goal", "blocked", "plan", "playtest", "director"]) {
     if (Object.prototype.hasOwnProperty.call(args, k)) patch[k] = args[k];
   }
+  if (Object.prototype.hasOwnProperty.call(args, "milestones")) {
+    const nm = normalizeMilestones(args.milestones);
+    if (nm.error) return err(nm.error);
+    patch.milestones = nm.milestones;
+  }
+  const roleError = normalizeRolePatch(slug, patch);
+  if (roleError) return err(roleError);
   const state = store.patchState(slug, patch);
   const tags = Array.isArray(args.tags) ? [...new Set(["closeout", ...args.tags])] : ["closeout"];
   const note = store.appendNote(slug, {
@@ -1021,6 +1447,9 @@ function handleCloseout(args) {
     const recentNotes = store.readNotes(slug, { limit: 50 }).notes || [];
     if (!recentNotes.some((n) => n.kind === "lesson")) hints.push("Your closeout names a fault or bug. Add a mosan_note with kind lesson naming the fault and the fix; closeout text alone is not searchable later.");
   }
+  if (!state.next) hints.push("Test lead call: state.next is empty. Did this turn change code, a rule or balance? If yes, run the smallest re-test (command, check or seed) now and continue the loop until it passes; do not end the turn with it only in next. Set next to the next action, or to no re-test needed only when nothing changed or the re-test already passed this turn.");
+  if ((state.goal || state.plan) && !(Array.isArray(state.milestones) && state.milestones.length)) hints.push("Plan mode: a goal or plan is set but state has no milestones. Write plan and milestones (id, title, done_when, status: open|active|done|dropped) in mosan_state before the next work step.");
+  if (currentMilestone(state) && (!state.playtest || !state.director)) hints.push("Plan mode role calls: the final mosan_state must include playtest {goals, achieved, evidence} then director {decision: advance|hold, reason} while a milestone is current.");
   return textResult(withWarnings({ sentinel: SENTINEL, ok: true, action: "closeout", state, note, hints }, [...pathWarnings(slug, args.files, args.data_ref), ...reviewProposalWarnings(slug), ...planEditWarnings(slug), ...lessonWarnings(slug), ...pointerWarnings(slug), ...deferredWarnings(slug)]));
 }
 
@@ -1067,7 +1496,7 @@ function handleReview(args) {
     model: args.model,
   });
   const hints = [];
-  if (isRealCauseText(blocked) || isRealCauseText(better)) hints.push("Next: do the notes sweep if needed, then file one mosan_propose per cause named in blocked/better (a rejected proposal with a reason is fine), then a final mosan_state as the last call. Do not end the turn on this review.");
+  if (isRealCauseText(blocked) || isRealCauseText(better)) hints.push("Next: do the notes sweep if needed, then the integrator pass: file one mosan_propose per cause named in blocked/better (checked for fit against the target and its past proposals, smallest safe change; applied = do now, deferred = queue, a rejected proposal with a reason is fine), then the test lead call: if this turn changed code, a rule or balance, run the smallest re-test (command, check or seed) now and continue the loop until it passes (do not end with it only in next), then a final mosan_state as the last call. Do not end the turn on this review.");
   const missingCounts = [];
   if (usefulNodes === null) missingCounts.push("useful_nodes");
   if (notUsefulNodes === null) missingCounts.push("not_useful_nodes");
@@ -1081,11 +1510,23 @@ function handlePropose(args) {
   if (!args.project) return err("project is required");
   const guard = rootGuardError(args.project, args.confirm_root);
   if (guard) return err(guard);
+  const finalStatus = ["applied", "deferred", "rejected"];
+  if (Object.prototype.hasOwnProperty.call(args, "integrator")) {
+    const ni = normalizeIntegrator(args.integrator);
+    if (ni.error) return err(ni.error);
+    if (args.status && String(args.status) !== ni.status) return err("integrator decision '" + ni.integrator.decision + "' maps to status '" + ni.status + "' (got '" + args.status + "')");
+    args.integrator = ni.integrator;
+    args.status = ni.status;
+  } else if (finalStatus.includes(String(args.status || ""))) {
+    return err("Proposal final status needs integrator call: pass integrator {decision: 'take'|'queue'|'reject', reason}. take = applied (do now), queue = deferred (queue), reject = rejected (no).");
+  }
   const rec = store.upsertProposal(args.project, args);
   const warnings = [];
   if (rec.status === "deferred" && !rec.defer_reason) warnings.push("Deferred proposal " + rec.id + " has no defer_reason. Set defer_reason to why it stays open, and defer_until to when or what closes it.");
   if (rec.status === "applied" && !rec.result && !rec.check) warnings.push("Applied proposal " + rec.id + " has no check/result. Record how it was checked.");
-  return textResult(withWarnings({ sentinel: SENTINEL, ok: true, proposal: rec }, warnings));
+  const out = { sentinel: SENTINEL, ok: true, proposal: rec };
+  if (rec.status === "proposed" || rec.status === "checked") out.hints = ["Integrator pass: proposal " + rec.id + " is still " + rec.status + ". Check it fits the target and its past proposals, pick the smallest safe change, then set integrator {decision: take|queue|reject, reason} (take = applied, queue = deferred, reject = rejected)."];
+  return textResult(withWarnings(out, warnings));
 }
 
 // --- DarkDelve graph tool handlers -----------------------------------------
@@ -1112,10 +1553,14 @@ function handleDarkdelveStatus() {
   const notes = recent.length ? recent.map((n) => "[" + n.id + " | " + n.kind + "] " + String(n.text || "").replace(/\s+/g, " ").slice(0, 100)).join("; ") : "none";
   const lines = [
     SENTINEL + " next: call darkdelve_query or darkdelve_topic before reading docs.",
-    "status: darkdelve MCP (Mosan 0.20.0 store + DarkDelve graph tools)",
+    "status: darkdelve MCP (Mosan 0.24.0 store + DarkDelve graph tools)",
     "mosan_db=" + st.db + " nodes=" + st.nodes + " edges=" + st.edges + " tags=" + st.tags,
     "kinds: " + (kindText || "(none)"),
     "state: step=" + (state.step || "none") + "; next=" + (state.next || "none") + "; last_result=" + (state.last_result || "none"),
+    ...(state.plan ? ["plan: " + state.plan] : []),
+    ...(currentMilestone(state) ? ["current milestone: " + currentMilestone(state).id + " — " + currentMilestone(state).title + " (done_when: " + currentMilestone(state).done_when + ")"] : []),
+    ...(state.playtest ? ["playtest: achieved=" + state.playtest.achieved + "; goals=" + (Array.isArray(state.playtest.goals) ? state.playtest.goals.join("; ") : state.playtest.goals) + (state.playtest.evidence ? "; evidence=" + state.playtest.evidence : "")] : []),
+    ...(state.director ? ["director: " + state.director.decision + " — " + state.director.reason] : []),
     "recent notes: " + notes,
     "open warnings: " + (warnings.length ? warnings.join("; ") : "none"),
     "route: " + ROUTE,

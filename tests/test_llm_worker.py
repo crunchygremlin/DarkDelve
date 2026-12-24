@@ -1,4 +1,8 @@
-"""Tests for LLM worker thread."""
+"""Tests for LLM worker thread.
+
+Map generation branch returns get_map_data and logs accepted maps
+(mosan: p_my11r0mt_7379a5).
+"""
 
 import pytest
 import threading
@@ -60,6 +64,47 @@ class TestLLMWorker:
         
         # Verify DM agent was called
         dm_agent.generate_behavior_script.assert_called_once()
+
+    def test_worker_processes_map_generation(self):
+        """Map requests return map_data through get_map_data (not to_map_data)."""
+        from src.domain.services.map_builder import MapBuilder
+
+        request_queue = queue.Queue()
+        response_queue = queue.Queue()
+        logger = LLMLogger(log_path="/tmp/test_llm_worker_map.json")
+
+        builder = MapBuilder(width=20, height=20)
+        builder.create_room(2, 2, 6, 5, "entrance")
+
+        dm_agent = Mock(spec=DungeonMasterAgent)
+        dm_agent.generate_map.return_value = builder
+
+        request_queue.put({
+            'type': 'map_generation',
+            'description': 'test floor',
+            'width': 20,
+            'height': 20,
+            'depth': 2,
+            'turn_number': 0,
+        })
+
+        worker_thread = threading.Thread(
+            target=llm_worker_func,
+            args=(request_queue, response_queue, dm_agent, logger, 1),
+            daemon=True,
+        )
+        worker_thread.start()
+        time.sleep(0.3)
+
+        assert not response_queue.empty()
+        response = response_queue.get_nowait()
+        assert response['type'] == 'map_generation'
+        assert response['depth'] == 2
+        assert response['success'] is True
+        assert response['map_data']['width'] == 20
+        assert len(logger.call_log) == 1
+        assert logger.call_log[0].call_type == 'map_generation'
+        assert logger.call_log[0].success is True
 
     def test_worker_respects_max_calls(self):
         """Test that worker respects max_calls_per_turn throttle."""
@@ -210,6 +255,30 @@ class TestLLMWorker:
         assert len(logger.call_log) == 1
         assert logger.call_log[0].turn_number == 1
         assert logger.call_log[0].call_type == "behavior_generation"
+
+    def test_worker_processes_run_theme(self):
+        """The async run-theme strategy request runs in the worker (mosan: p_mxwe83yx_d93bf4)."""
+        request_queue = queue.Queue()
+        response_queue = queue.Queue()
+        logger = LLMLogger(log_path="/tmp/test_llm_worker_theme.json")
+
+        dm_agent = Mock(spec=DungeonMasterAgent)
+        dm_agent.get_theme.return_value = "A forgotten prison"
+
+        request_queue.put({
+            'type': 'run_theme',
+            'turn_number': 0,
+            'prompt_summary': 'Run theme and mood',
+        })
+        request_queue.put(None)
+
+        llm_worker_func(request_queue, response_queue, dm_agent, logger, 1)
+
+        assert not response_queue.empty()
+        response = response_queue.get_nowait()
+        assert response['success'] is True
+        dm_agent.set_run_theme.assert_called_once()
+        assert logger.call_log[0].call_type == "run_theme"
 
     def test_worker_converts_perception_dict_to_object(self):
         """Test that worker converts perception dict to PerceptionStatus object."""

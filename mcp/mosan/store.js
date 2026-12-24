@@ -272,7 +272,8 @@ function patchState(name, patch) {
   return withTxn((d) => {
     const r = d.prepare("SELECT body FROM states WHERE slug=?").get(slug);
     const cur = r ? JSON.parse(r.body) : { project: slug, active_files: [], invariants: [], open_questions: [] };
-    const allowed = ["step", "next", "last_result", "active_files", "invariants", "open_questions", "goal", "blocked"];
+    // Plan mode state fields (mosan: p_mxzyjnso_7deb15); role calls (mosan: p_my005jtj_8358f0).
+    const allowed = ["step", "next", "last_result", "active_files", "invariants", "open_questions", "goal", "blocked", "plan", "milestones", "playtest", "director"];
     for (const k of allowed) {
       if (Object.prototype.hasOwnProperty.call(patch, k)) cur[k] = patch[k];
     }
@@ -607,7 +608,7 @@ function upsertProposal(name, proposal) {
       const r = d.prepare("SELECT * FROM nodes WHERE project=? AND id=? AND type='proposal'").get(slug, proposal.id);
       if (r) {
         const cur = bodyOf(r);
-        const allowed = ["status", "target", "reason", "evidence", "change", "check", "result", "files", "data_ref", "tags", "from_review", "defer_reason", "defer_until"];
+        const allowed = ["status", "target", "reason", "evidence", "change", "check", "result", "files", "data_ref", "tags", "from_review", "defer_reason", "defer_until", "integrator"];
         for (const k of allowed) if (Object.prototype.hasOwnProperty.call(proposal, k)) cur[k] = proposal[k];
         // keep the model that made the proposal; fill it only if it was unknown
         if (!cur.model) { const m = modelOf(proposal); if (m) cur.model = m; }
@@ -638,6 +639,7 @@ function upsertProposal(name, proposal) {
       defer_until: proposal.defer_until ? String(proposal.defer_until) : null,
       data_ref: proposal.data_ref && typeof proposal.data_ref === "object" ? proposal.data_ref : (proposal.data_ref ? { ref: String(proposal.data_ref) } : null),
       tags: Array.isArray(proposal.tags) ? proposal.tags.slice(0, 30).map(String) : [],
+      integrator: proposal.integrator && typeof proposal.integrator === "object" && !Array.isArray(proposal.integrator) ? { decision: String(proposal.integrator.decision || ""), reason: String(proposal.integrator.reason || "") } : null,
       model: modelOf(proposal),
     };
     d.prepare("INSERT INTO nodes(id,project,type,kind,status,model,text,body,created,updated) VALUES (?,?,?,?,?,?,?,?,?,?)")

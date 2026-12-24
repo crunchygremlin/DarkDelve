@@ -12,28 +12,78 @@ from typing import Dict, List, Optional, Any, Tuple
 from dataclasses import dataclass, field
 
 from src.domain.services.map_builder import MapBuilder
+from src.domain.value_objects.llm_logging import LLMCallLog
 
 
-# JSON schema expected from LLM for map generation
-MAP_JSON_SCHEMA = """
-{
-  "width": 60,
-  "height": 40,
-  "rooms": [
-    {"x": 5, "y": 5, "width": 10, "height": 8, "room_id": "entrance"}
-  ],
-  "corridors": [
-    {"start": [15, 9], "end": [25, 9], "width": 1}
-  ],
-  "stairs": [
-    {"x": 7, "y": 7, "direction": "up"},
-    {"x": 30, "y": 15, "direction": "down"}
-  ],
-  "entities": [
-    {"x": 10, "y": 10, "type": "goblin", "name": "Goblin Scout"}
-  ]
-}
-"""
+def build_map_schema(width: int, height: int) -> str:
+    """
+    Build a JSON example that obeys its own rules for the requested size.
+
+    The example uses real coordinates for this map: every corridor starts and
+    ends at a room centre, both stairs sit inside rooms, the entity sits inside
+    a room, and the size matches the request. A small model copies the example,
+    so the example must be valid (mosan: p_my11r0n2_a8f630).
+
+    Args:
+        width: Map width
+        height: Map height
+
+    Returns:
+        JSON string example
+    """
+    room_w = max(6, width // 8)
+    room_h = max(5, height // 6)
+    left = 3
+    top = 3
+    right = width - 3 - room_w
+    bottom = height - 3 - room_h
+
+    # (x, y, room_id) in entrance -> exit order
+    anchors = [(left, top, "entrance")]
+    mid_x = (width - room_w) // 2
+    mid_y = (height - room_h) // 2
+    # Keep the middle room only when it does not overlap its neighbours.
+    if mid_x > left + room_w + 1 and right > mid_x + room_w + 1:
+        anchors.append((mid_x, mid_y, "hall"))
+    anchors.append((right, bottom, "exit"))
+
+    rooms = []
+    centers = []
+    for x, y, room_id in anchors:
+        rooms.append({"x": x, "y": y, "width": room_w,
+                      "height": room_h, "room_id": room_id})
+        centers.append([x + room_w // 2, y + room_h // 2])
+
+    corridors = [
+        {"start": centers[i], "end": centers[i + 1], "width": 1}
+        for i in range(len(centers) - 1)
+    ]
+
+    first_x, first_y = anchors[0][0], anchors[0][1]
+    last_x, last_y = anchors[-1][0], anchors[-1][1]
+    stairs = [
+        {"x": first_x + 2, "y": first_y + 2, "direction": "up"},
+        {"x": last_x + 2, "y": last_y + 2, "direction": "down"},
+    ]
+    entities = [{
+        "x": first_x + room_w - 2,
+        "y": first_y + 2,
+        "type": "goblin",
+        "name": "Goblin Scout",
+    }]
+
+    return json.dumps({
+        "width": width,
+        "height": height,
+        "rooms": rooms,
+        "corridors": corridors,
+        "stairs": stairs,
+        "entities": entities,
+    }, indent=2)
+
+
+# Default example (60x40) for callers that import the constant directly.
+MAP_JSON_SCHEMA = build_map_schema(60, 40)
 
 
 class LLMMapGenerator:
@@ -79,14 +129,16 @@ Design a dungeon with:
 2. Stairs up (near entrance) and stairs down (far from entrance)
 3. Entity placements appropriate to depth {depth}
 
-Return ONLY valid JSON in this exact format:
-{MAP_JSON_SCHEMA}
+Return ONLY valid JSON in this exact format. This example is valid for a {width} x {height} map:
+{build_map_schema(width, height)}
 
 Rules:
+- "width" must be exactly {width} and "height" must be exactly {height}
 - Rooms must not overlap (leave at least 2 tiles gap)
-- Corridors connect room centers
+- Every corridor must start at one room centre and end at another room centre
 - Stairs must be inside rooms
 - Entity positions must be on floor tiles (inside rooms)
+- Every room must be reachable from the entrance through corridors
 - All coordinates must be within map bounds (0 to {width-1}, 0 to {height-1})
 """
 
@@ -154,19 +206,33 @@ Rules:
             map_data = self.parse_map_response(response)
 
             if map_data is None:
+                self._log_rejection(
+                    "reply did not parse as map JSON", width, height, depth
+                )
                 return None, False
 
             # Create MapBuilder from parsed data
             builder = MapBuilder.from_map_data(map_data)
 
-            # Validate the generated map
+            # Validate the generated map, then repair small model mistakes
+            # (entity off the floor, an unconnected room) before rejecting.
+            # Repair call site (mosan: p_my132dca_137915).
             validation = builder.validate_map()
             if not validation["valid"]:
+                validation = builder.repair_map()
+            if not validation["valid"]:
+                self._log_rejection(
+                    "; ".join(validation["errors"]), width, height, depth,
+                    validation=validation,
+                )
                 return None, False
 
             return builder, True
 
-        except Exception:
+        except Exception as exc:
+            self._log_rejection(
+                f"map build failed: {exc}", width, height, depth
+            )
             return None, False
 
     def generate_map_async(
@@ -225,10 +291,55 @@ Rules:
             builder = MapBuilder.from_map_data(map_data)
             validation = builder.validate_map()
             if not validation["valid"]:
+                validation = builder.repair_map()
+            if not validation["valid"]:
+                self._log_rejection(
+                    "; ".join(validation["errors"]),
+                    builder.width, builder.height, 0,
+                    validation=validation,
+                )
                 return None
             return builder
-        except Exception:
+        except Exception as exc:
+            self._log_rejection(f"map build failed: {exc}", 0, 0, 0)
             return None
+
+    def _log_rejection(
+        self,
+        reason: str,
+        width: int,
+        height: int,
+        depth: int,
+        validation: Optional[Dict[str, Any]] = None,
+    ) -> None:
+        """Record why a generated map was rejected (mosan: p_my11r0mt_7379a5)."""
+        if self.logger is None:
+            return
+        counts = ""
+        if validation is not None:
+            counts = (
+                f" rooms={validation.get('room_count', 0)}"
+                f" corridors={validation.get('corridor_count', 0)}"
+                f" stairs={validation.get('stair_count', 0)}"
+                f" entities={validation.get('entity_count', 0)}"
+            )
+        error = f"{width}x{height} depth {depth}{counts}: {reason}"
+        try:
+            self.logger.log_call(LLMCallLog(
+                call_id=f"map_rejected_{time.time()}",
+                timestamp=time.time(),
+                context="map_generation",
+                entity_id=None,
+                prompt_summary=f"Map {width}x{height} depth {depth}",
+                response_summary=error[:200],
+                latency_ms=0.0,
+                tokens_used=0,
+                success=False,
+                error=error,
+                call_type="map_generation_rejected",
+            ))
+        except Exception:
+            pass
 
     def generate_fallback(
         self,

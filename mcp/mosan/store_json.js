@@ -111,7 +111,8 @@ function patchState(name, patch) {
   const slug = slugOf(name);
   ensureProject(name);
   const cur = getState(slug);
-  const allowed = ["step", "next", "last_result", "active_files", "invariants", "open_questions", "goal", "blocked"];
+  // Plan mode state fields (mosan: p_mxzyjnso_7deb15); role calls (mosan: p_my005jtj_8358f0).
+  const allowed = ["step", "next", "last_result", "active_files", "invariants", "open_questions", "goal", "blocked", "plan", "milestones", "playtest", "director"];
   for (const k of allowed) {
     if (Object.prototype.hasOwnProperty.call(patch, k)) cur[k] = patch[k];
   }
@@ -222,7 +223,7 @@ function upsertProposal(name, proposal) {
     const i = props.findIndex((p) => p.id === proposal.id);
     if (i >= 0) {
       const cur = props[i];
-      const allowed = ["status", "target", "reason", "evidence", "change", "check", "result", "files", "data_ref", "tags", "from_review", "defer_reason", "defer_until"];
+      const allowed = ["status", "target", "reason", "evidence", "change", "check", "result", "files", "data_ref", "tags", "from_review", "defer_reason", "defer_until", "integrator"];
       for (const k of allowed) if (Object.prototype.hasOwnProperty.call(proposal, k)) cur[k] = proposal[k];
       // keep the model that made the proposal; fill it only if it was unknown
       if (!cur.model && typeof proposal.model === "string" && proposal.model.trim()) cur.model = proposal.model.trim().slice(0, 120);
@@ -251,6 +252,7 @@ function upsertProposal(name, proposal) {
     defer_until: proposal.defer_until ? String(proposal.defer_until) : null,
     data_ref: proposal.data_ref && typeof proposal.data_ref === "object" ? proposal.data_ref : (proposal.data_ref ? { ref: String(proposal.data_ref) } : null),
     tags: Array.isArray(proposal.tags) ? proposal.tags.slice(0, 30).map(String) : [],
+    integrator: proposal.integrator && typeof proposal.integrator === "object" && !Array.isArray(proposal.integrator) ? { decision: String(proposal.integrator.decision || ""), reason: String(proposal.integrator.reason || "") } : null,
     model: typeof proposal.model === "string" && proposal.model.trim() ? proposal.model.trim().slice(0, 120) : null,
   };
   props.push(rec);

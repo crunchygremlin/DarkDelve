@@ -80,6 +80,16 @@ The game uses a local Ollama instance to generate:
 
 All generations are cached in SQLite for instant reuse.
 
+## Milestones
+
+Plan: DM LLM impact on play and fun. Three milestones are done.
+
+- **m8 — Tone dials.** Alignment (-2 evil..+2 good), grit (-2 clean..+2 gritty) and a free-text genre reach the level theme and floor-plan prompts. The theme prompt now asks for three concrete `tone_markers`, bans gore words at grit -2 and requires blood/rot at grit +2. The floor-plan `tone` is shown to the player in the floor-goal message. New tests: `tests/test_theme_dials.py`.
+- **m9 — Melee range.** One rule: Manhattan distance <= 1, matching `CombatResolver`. The AI stepped in first before attacking. New tests: `tests/test_melee_range_gap.py`.
+- **m10 — Remove dead knob.** Removed `enable_level_design` from `config/game.yaml`; no code read it. An unseeded test (`test_floor1_telemetry`) was made deterministic by pinning seed 20260605.
+
+Suite: 1472 passed, 24 subtests. Playtest seed 20260605, 120 turns, depth 3, alive, 22 kills.
+
 ## Configuration
 
 Edit `config/game.yaml` to customize:

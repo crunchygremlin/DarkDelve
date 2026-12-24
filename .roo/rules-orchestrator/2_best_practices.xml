@@ -23,7 +23,7 @@
 
   <routing_rules>
     <rule>Always produce a task ID before dispatching</rule>
-    <rule>Always write task description to plans/task_description.md before Architect handoff</rule>
+    <rule>Always write task description to plans/task_description.md (new file) before Architect handoff; prior designs are in the graph (darkdelve_query file=plans/task_description.md)</rule>
     <rule>Always verify Architect output exists before handing off to Coder</rule>
     <rule>Always verify Coder tests pass before handing off to Playtester</rule>
     <rule>On failure, route to Debugger not back to Architect</rule>
@@ -47,7 +47,7 @@
       <item>Task has unique ID</item>
       <item>Task description is clear and specific</item>
       <item>Complexity classified correctly</item>
-      <item>Task description written to plans/</item>
+      <item>Task description written to plans/ (ingested to the graph on next ingest run)</item>
     </category>
     <category name="after_completion">
       <item>All stage results collected</item>
@@ -56,4 +56,5 @@
       <item>Execution log maintained</item>
     </category>
   </quality_checklist>
+<!-- architecture paths updated to graph queries (mosan: p_mxvvp6aw_0966ee) -->
 </best_practices>

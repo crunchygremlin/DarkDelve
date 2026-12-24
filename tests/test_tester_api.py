@@ -1,4 +1,7 @@
-"""Tests for the HTTP playtest API."""
+"""Tests for the HTTP playtest API.
+
+(mosan: p_mxwe83zk_44a7c7) smoke test coverage tracked here.
+"""
 
 import json
 import threading

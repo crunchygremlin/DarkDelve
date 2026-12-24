@@ -9,8 +9,15 @@ class TestFloor1Telemetry:
     """Verify floor 1 game state meets expectations."""
 
     @pytest.fixture
-    def game(self):
-        """Create a game instance and generate floor 1."""
+    def game(self, monkeypatch):
+        """Create a game instance and generate floor 1.
+
+        The seed is pinned: an unseeded floor can roll an entity count outside
+        15-35 and turn this file red by chance (mosan: p_my18on27_1cca6f).
+        A search by this file finds the flaky-test note (mosan: p_my18oxbl_5f0d88).
+        """
+        import darkdelve
+        monkeypatch.setitem(darkdelve.CONFIG["game"], "seed", 20260605)
         from darkdelve import Game
         g = Game()
         g.initialize()

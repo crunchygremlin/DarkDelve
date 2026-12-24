@@ -44,12 +44,18 @@ from src.domain.services.bark_channel import BarkChannel, line_clear
 from src.domain.story.prison import PRISON
 from src.domain.value_objects.bark import Bark, tongue_for_theme
 from src.domain.value_objects.bark_codex import BarkCodex
-from src.domain.value_objects.depth_scaling import monster_theme_for_depth
+from src.domain.value_objects.depth_scaling import (
+    depth_defense_band,
+    depth_power_band,
+    monster_theme_for_depth,
+)
 from src.domain.value_objects.entity_memory import EntityMemory
 from src.domain.value_objects.final_challenge import FINAL_CHALLENGE
 from src.domain.value_objects.floor_plan import (
-    FloorPlan, item_count_for_floor, scale_spawn_count,
+    FloorPlan, item_count_for_floor, scale_spawn_count, validate_floor_plan,
 )
+from src.domain.value_objects.strategy_knobs import format_knobs_for_prompt
+from src.domain.value_objects.theme_dials import format_theme_dials, theme_dials
 from src.domain.value_objects.floor_record import FloorRecord
 from src.domain.value_objects.guardian_ledger import GuardianLedger, should_place_stone
 from src.domain.value_objects.llm_logging import LLMLogger
@@ -73,13 +79,14 @@ from src.presentation.ui import UI
 class Game:
     def __init__(self):
         self.config = CONFIG
+        self.verbose = bool(self.config.get('gameplay', {}).get('verbose', False))
         self.running = True
         self.state = GameState()
         self.player: Optional[Entity] = None
         self.dungeon_map: Optional[np.ndarray] = None
         self.entities: List[Entity] = []
         self.energy_system = EnergySystem()
-        self.fov_system = FOVSystem(radius=8)
+        self.fov_system = FOVSystem(radius=self.config.get('gameplay', {}).get('fov_radius', 8))
         self.combat_log = CombatLog()
         self.combat_damage_log = CombatDamageLog()
         self.dungeon_generator = DungeonGenerator(self.config)
@@ -92,6 +99,19 @@ class Game:
         self.survival = SurvivalSystem(self.config)
         self.current_theme: Optional[LevelTheme] = None
         self.floor_plan: Optional[FloorPlan] = None
+        # Pending async strategy results, applied on the next floor (mosan: p_mxye2urj_c84dd3).
+        self._pending_floor_plan: Optional[Dict[str, Any]] = None
+        # Plans keyed by the floor they describe: the DM designs floor N+1 during
+        # floor N, so the plan is ready when the player reaches the stairs.
+        self._pending_floor_plans: Dict[int, Dict[str, Any]] = {}
+        # Maps the DM prepared during the previous floor, keyed by depth.
+        self._pending_next_map: Dict[int, Any] = {}
+        # Mob types on the floor now, and on the floor the player came from.
+        self._floor_mob_types: List[str] = []
+        self._previous_floor_mobs: List[str] = []
+        # Mobs of this floor that the next floor carries over as survivors.
+        self._carry_over_mobs: Dict[str, Any] = {}
+        self._pending_clues: Optional[List[Any]] = None
         self.stair_down_pos: Optional[Tuple[int, int]] = None
         self.stair_up_pos: Optional[Tuple[int, int]] = None
         self.fov: Optional[np.ndarray] = None
@@ -140,6 +160,30 @@ class Game:
         self.bark_codex: Optional[BarkCodex] = None
         self._final_challenge_entity: Optional[Entity] = None
         self._final_defeated: bool = False
+        # Remember visited levels so going back does not regenerate them.
+        # Key: (depth, branch). Value: snapshot dict. Drift (respawns) is
+        # controlled by config gameplay.level_drift_rate (default 0.0).
+        self.level_cache: Dict[Tuple[int, str], Dict[str, Any]] = {}
+
+    def _plan_knob(self, name: str, default: Any) -> Any:
+        """Read a per-floor DM knob override, falling back to the config value."""
+        # Verbose filter and DM strategy knobs: (mosan: p_mxwe83yx_d93bf4)
+        plan = getattr(self, "floor_plan", None)
+        knobs = getattr(plan, "knobs", None) or {}
+        if name in knobs:
+            return knobs[name]
+        return default
+
+    def _enqueue_dm_request(self, request: Dict[str, Any]) -> bool:
+        """Queue one background DM strategy request; never block the game."""
+        q = getattr(self, "llm_request_queue", None)
+        if q is None:
+            return False
+        try:
+            q.put_nowait(request)
+            return True
+        except queue.Full:
+            return False
     
     @property
     def console(self):
@@ -161,10 +205,12 @@ class Game:
         self.config['dungeon'].setdefault('room_max_size', CONFIG['dungeon']['room_max_size'])
         self.screen_width = self.config['display']['width']
         self.screen_height = self.config['display']['height']
+        self.verbose = bool(self.config.get('gameplay', {}).get('verbose', False))
         
         # Rebuild the dungeon generator after config overrides so tests and callers
         # that construct Game() then replace game.config do not use stale defaults.
         self.dungeon_generator = DungeonGenerator(self.config)
+        self.fov_system = FOVSystem(radius=self.config.get('gameplay', {}).get('fov_radius', 8))
         
         # Initialize Ollama
         self.ollama = EmbeddedOllama(
@@ -198,7 +244,7 @@ class Game:
         self.llm_logger = LLMLogger(log_path=dm_config.get('log_path', 'logs/llm_activity.json'))
         self.llm_request_queue = queue.Queue(maxsize=50)
         self.llm_response_queue = queue.Queue(maxsize=50)
-        self.llm_max_calls = dm_config.get('max_calls_per_turn', 5)
+        self.llm_max_calls = dm_config.get('max_calls_per_turn', 1)
         self.llm_calls_this_turn = 0
         
         if self.dm_enabled:
@@ -216,13 +262,20 @@ class Game:
             entity_memory_path = dm_config.get('entity_memory_path', 'cache/entity_memory.json')
             self.dm_agent._entity_memory_path = entity_memory_path
             self.dm_agent._entity_memory = EntityMemory.load(entity_memory_path)
-            # Set run theme once per run (reads logs + memory, asks LLM for theme/mood)
-            self.dm_agent.set_run_theme()
+            # Set a deterministic theme/mood now; ask the model in the background
+            # so a slow local model never blocks startup (one strategy call per run).
+            self.dm_agent.set_default_run_theme()
             self.llm_worker = threading.Thread(target=llm_worker_func, args=(
                 self.llm_request_queue, self.llm_response_queue,
                 self.dm_agent, self.llm_logger, self.llm_max_calls
             ), daemon=True)
             self.llm_worker.start()
+            if dm_config.get('enable_run_theme', True):
+                self._enqueue_dm_request({
+                    'type': 'run_theme',
+                    'turn_number': self.turn,
+                    'prompt_summary': 'Run theme and mood',
+                })
         
         # Initialize tcod
         tileset_path = ASSETS_PATH / "tilesets" / self.config['display']['tileset']
@@ -247,6 +300,7 @@ class Game:
     def new_game(self):
         # A run starts with no floor history; the DM has not seen this delver yet.
         self.dm_context = self._new_dm_context()
+        self.level_cache = {}
         # Character creation would go here
         self.create_player()
         self.generate_level(1, "main")
@@ -312,7 +366,11 @@ class Game:
     def generate_level(self, depth: int, branch: str):
         # Close the floor we are leaving before the state moves to the new depth.
         previous_depth = getattr(self.state, "depth", 0)
+        previous_branch = getattr(self.state, "branch", "main")
         if depth != previous_depth:
+            # Save current level state before leaving so revisits restore it.
+            if getattr(self, "dungeon_map", None) is not None and getattr(self, "player", None) is not None:
+                self._cache_current_level((previous_depth, previous_branch))
             # A siphon node is a one-pass offer: walk out and the den seals.
             self._close_stone_den(previous_depth)
 
@@ -324,17 +382,138 @@ class Game:
 
         self.state.depth = depth
         self.state.branch = branch
-        
+
+        # Remembered level: restore instead of regenerating when revisiting.
+        cache_key = (depth, branch)
+        cached = self.level_cache.get(cache_key)
+        descending = depth > previous_depth
+        # Only restore a remembered level when actually transitioning to it;
+        # regenerating the same depth in place overwrites the cache.
+        if cached is not None and previous_depth != depth:
+            self._restore_cached_level(cached, descending)
+            self._begin_floor_tracking()
+            return
+
         # Use specialized floor 1 generator for entrance level
         if depth == 1:
             self._generate_floor1()
         else:
             self._generate_standard_level(depth, branch)
 
+        # Cache the freshly generated level for later revisits.
+        self._cache_current_level(cache_key)
         self._begin_floor_tracking()
     
+    def _apply_level_drift(self, drift, turns_away=0, roster=None):
+        """Add creatures to a revisited floor while the player was away.
+
+        The layout and the surviving population stay as they were when the
+        player left. The player's turns away add new creatures: one per
+        ``1 / drift`` turns away, capped by ``level_drift_max_new``. After
+        ``level_drift_elite_turns`` turns away, tougher roster mobs can join.
+        """
+        if drift <= 0 or turns_away <= 0:
+            return 0
+        gameplay = self.config.get('gameplay', {})
+        max_new = int(self._plan_knob(
+            'level_drift_max_new', gameplay.get('level_drift_max_new', 6)) or 6)
+        new_count = min(max_new, int(turns_away * drift))
+        if new_count <= 0:
+            return 0
+        templates = list(getattr(roster, 'mobs', {}).values()) if roster is not None else []
+        if not templates:
+            return 0
+        elite_turns = int(self._plan_knob(
+            'level_drift_elite_turns', gameplay.get('level_drift_elite_turns', 100)) or 100)
+        if turns_away < elite_turns:
+            milder = [t for t in templates if getattr(t, 'tier', None) != MobTier.BOSS]
+            templates = milder or templates
+        spawned = 0
+        attempts = 0
+        while spawned < new_count and attempts < new_count * 20:
+            attempts += 1
+            x, y = self._find_free_floor()
+            if x is None:
+                break
+            if max(abs(x - self.player.x), abs(y - self.player.y)) < 4:
+                continue
+            template = random.choice(templates)
+            self._spawn_monster(template, x, y)
+            spawned += 1
+        if spawned:
+            self.add_message(
+                f"While you were away the floor changed: {spawned} new creature(s) arrived."
+            )
+        return spawned
+
+    def _cache_current_level(self, cache_key):
+        """Snapshot the current level so revisiting restores it."""
+        try:
+            energy = [{"id": getattr(e["entity"], "id", None),
+                      "energy": e["energy"], "speed": e["speed"]}
+                     for e in self.energy_system.entities]
+        except Exception:
+            energy = []
+        snapshot = {
+            "dungeon_map": (self.dungeon_map.copy() if (getattr(self, "dungeon_map", None) is not None and hasattr(self.dungeon_map, 'copy')) else getattr(self, "dungeon_map", None)),
+            "entities": [e for e in self.entities if e is not self.player],
+            "stair_down_pos": getattr(self, "stair_down_pos", None),
+            "stair_up_pos": getattr(self, "stair_up_pos", None),
+            "explored": (self.explored.copy() if (getattr(self, "explored", None) is not None and hasattr(self.explored, 'copy')) else getattr(self, "explored", None)),
+            "current_theme": self.current_theme,
+            "energy": energy,
+            "turn_left": self.turn,
+            "roster": getattr(self, "_current_roster", None),
+            "floor_plan": getattr(self, "floor_plan", None),
+        }
+        cache = getattr(self, 'level_cache', None)
+        if cache is None:
+            cache = {}
+            self.level_cache = cache
+        cache[cache_key] = snapshot
+
+    def _restore_cached_level(self, cached, descending):
+        """Restore a remembered level instead of regenerating it."""
+        self.dungeon_map = cached["dungeon_map"].copy() if cached.get("dungeon_map") is not None else self.dungeon_map
+        # Keep surviving entities (dead ones already removed when cached).
+        self.entities = [self.player] + list(cached.get("entities", []))
+        self.stair_down_pos = cached.get("stair_down_pos")
+        self.stair_up_pos = cached.get("stair_up_pos")
+        if cached.get("explored") is not None:
+            self.explored = cached["explored"].copy()
+        if cached.get("current_theme") is not None:
+            self.current_theme = cached["current_theme"]
+        self._current_roster = cached.get("roster")
+        self.floor_plan = cached.get("floor_plan") or FloorPlan.standard()
+        # Place player at the stair they entered through.
+        if descending:
+            if self.stair_up_pos is not None:
+                self.player.x, self.player.y = self.stair_up_pos
+        else:
+            if self.stair_down_pos is not None:
+                self.player.x, self.player.y = self.stair_down_pos
+        # Optional drift: the floor adds creatures as turns pass while away.
+        drift = float(self._plan_knob(
+            'level_drift_rate',
+            self.config.get('gameplay', {}).get('level_drift_rate', 0.0)) or 0.0)
+        turns_away = max(0, self.turn - int(cached.get("turn_left", self.turn) or 0))
+        if drift > 0 and turns_away > 0:
+            self._apply_level_drift(drift, turns_away, cached.get("roster"))
+        # Rebuild energy system.
+        self.energy_system = EnergySystem()
+        for entity in self.entities:
+            initial_energy = 100 if entity is self.player else 0
+            self.energy_system.add_entity(entity, initial_energy=initial_energy)
+        # Reset FOV for the restored floor.
+        self.fov_system.explored = self.explored.copy() if self.explored is not None else None
+        self.fov = self.fov_system.compute(self.dungeon_map, self.player.x, self.player.y)
+        if self.explored is None:
+            self.explored = self.fov_system.explored.copy()
+        self._setup_bark_squads() if hasattr(self, "_setup_bark_squads") else None
+
     def _generate_floor1(self):
         """Generate floor 1 (dungeon entrance) with specialized layout."""
+        self._current_roster = None
         from src.application.services.floor1_generator import Floor1Generator
         from src.application.services.floor1_spawner import Floor1Spawner
         
@@ -388,24 +567,40 @@ class Game:
                 agent = RandomAgent(entity, agent_type=AgentType.MONSTER)
             self.agent_manager.register_agent(agent)
         
-        # Request behavior scripts from LLM for non-player entities
-        if self.dm_enabled and self.config.get('dungeon_master', {}).get('enable_behavior_generation', True):
+        # Request behavior scripts from LLM for non-player entities (M3: perf-gated).
+        if self.dm_enabled and self.config.get('dungeon_master', {}).get('enable_behavior_generation', False):
+            import time as _t
+            _start = _t.time()
+            _queued = 0
+            _max_entities = int(self.config.get('dungeon_master', {}).get('behavior_max_entities', 5))
             for entity in self.entities:
+                if _queued >= _max_entities:
+                    break
                 if entity is self.player:
                     continue
                 if not hasattr(entity, 'behavior_script'):
                     perception = self._get_perception_for_entity(entity)
-                    self.llm_request_queue.put({
-                        'type': 'behavior',
-                        'entity_id': entity.id,
-                        'mob_type': getattr(entity, 'mob_type', 'default'),
-                        'perception': perception.as_dict() if perception else {},
-                        'social_context': '',
-                        'valid_conditions': ['can_see_player', 'can_hear_player', 'health_below', 'in_combat'],
-                        'valid_actions': ['attack', 'flee', 'patrol', 'wait'],
-                        'turn_number': self.turn,
-                        'prompt_summary': f'Behavior for {entity.name}',
-                    })
+                    try:
+                        self.llm_request_queue.put({
+                            'type': 'behavior',
+                            'entity_id': entity.id,
+                            'mob_type': getattr(entity, 'mob_type', 'default'),
+                            'perception': perception.as_dict() if perception else {},
+                            'social_context': '',
+                            'valid_conditions': ['can_see_player', 'can_hear_player', 'health_below', 'in_combat'],
+                            'valid_actions': ['attack', 'flee', 'patrol', 'wait'],
+                            'turn_number': self.turn,
+                            'prompt_summary': f'Behavior for {entity.name}',
+                        })
+                        _queued += 1
+                    except Exception:
+                        break
+            # Record perf check (elapsed ms, queued count).
+            self._last_behavior_perf = {
+                'elapsed_ms': round((_t.time() - _start) * 1000, 2),
+                'queued': _queued,
+                'max_entities': _max_entities,
+            }
 
         # Initialize energy system
         self.energy_system = EnergySystem()
@@ -420,7 +615,239 @@ class Game:
         
         self._setup_bark_squads()
         self.add_message("You enter the dungeon entrance. The air smells of damp stone and something rotten.")
+
+        # Floor 1 creatures can follow the player down: keep one template per
+        # creature type so floor 2 has a real survivor from the floor above (mosan: p_my10z0mo_71c63e).
+        carry = {}
+        for entity in self.entities:
+            if entity is self.player or not getattr(entity, 'is_alive', False):
+                continue
+            if getattr(entity, 'item', None) is not None:
+                continue
+            if getattr(entity, 'power', 0) <= 0:
+                continue
+            name = str(getattr(entity, 'name', '') or '')
+            key = name.lower().replace(' ', '_')
+            if not key or key in carry:
+                continue
+            carry[key] = MobTemplate(
+                name=name,
+                symbol=str(getattr(entity, 'char', 'm'))[:1],
+                color=tuple(getattr(entity, 'color', (120, 180, 120))),
+                tier=MobTier.SOLDIER,
+                hp=max(1, int(getattr(entity, 'max_hp', 8))),
+                power=max(1, int(getattr(entity, 'power', 1))),
+                defense=max(0, int(getattr(entity, 'defense', 0))),
+                speed=max(1, int(getattr(entity, 'speed', 100))),
+                ai_type='aggressive',
+            )
+        self._carry_over_mobs = carry
+
+        # Start the design of floor 2 while floor 1 is being played.
+        self._enqueue_next_floor_design(1, 'main')
     
+    def _generate_llm_floor_content(self, depth: int, pressure: float) -> Optional[Dict[str, Any]]:
+        """Generate extra floor content via the DM LLM when enabled (M2).
+
+        Gated by dungeon_master.enable_content_generation. Clamps generated
+        monster stats to the depth bands. Returns None on any failure so the
+        caller falls back to the existing roster/items.
+        """
+        dm_config = self.config.get('dungeon_master', {})
+        if not dm_config.get('enable_content_generation', False):
+            return None
+        if not getattr(self, 'dm_enabled', False) or getattr(self, 'dm_agent', None) is None:
+            return None
+        try:
+            from src.domain.services.content_generation_service import ContentGenerationService
+            from src.application.services.content_seeder import ContentSeeder
+            from src.infrastructure.repositories.content_repository import ContentRepository
+            from src.application.services.content_generator import _coerce_int
+            from src.domain.value_objects.depth_scaling import clamp
+
+            repo = ContentRepository(self.cache.conn)
+            seeder = ContentSeeder(repo)
+            svc = ContentGenerationService(repo, seeder, self.dm_agent.ollama, self.llm_logger)
+            tags_items = dm_config.get('content_tags_items', ['martial', 'arcane', 'primal'])
+            tags_monsters = dm_config.get('content_tags_monsters', ['dungeon'])
+            items_per = int(dm_config.get('content_items_per_floor', 3))
+            monsters_per = int(dm_config.get('content_monsters_per_floor', 2))
+            result = svc.generate_game_content(
+                item_tags=tags_items,
+                monster_tags=tags_monsters,
+                level_tags=['dungeon'],
+                player_summary='Unknown',
+                items_per_batch=items_per,
+                monsters_per_batch=monsters_per,
+            )
+            if not isinstance(result, dict):
+                return None
+            # Clamp generated monster stats to depth bands.
+            max_depth = self.config['dungeon'].get('max_depth', 26)
+            band = depth_power_band(depth, max_depth, pressure)
+            def_band = depth_defense_band(depth, max_depth, pressure)
+            for m in (result.get('monsters') or []):
+                if isinstance(m, dict):
+                    if 'power' in m:
+                        m['power'] = clamp(_coerce_int(m['power']), band[0], band[1])
+                    if 'defense' in m:
+                        m['defense'] = clamp(_coerce_int(m['defense']), def_band[0], def_band[1])
+                    if 'hp' in m:
+                        m['hp'] = max(1, _coerce_int(m['hp']))
+            return result
+        except Exception:
+            return None
+
+    def _level_from_map_builder(self, builder):
+        """Turn a MapBuilder into the (map, _, start, stair_down, stair_up, rooms) tuple."""
+        stair_down = None
+        stair_up = None
+        for s in getattr(builder, 'stairs', []) or []:
+            if getattr(s, 'direction', '') == 'down':
+                stair_down = (s.x, s.y)
+            elif getattr(s, 'direction', '') == 'up':
+                stair_up = (s.x, s.y)
+        rooms = [(r.x, r.y, r.x + r.width - 1, r.y + r.height - 1,
+                  (r.x + r.width // 2), (r.y + r.height // 2))
+                 for r in (getattr(builder, 'rooms', []) or [])]
+        if rooms:
+            player_start = (rooms[0][4], rooms[0][5])
+        elif stair_up:
+            player_start = stair_up
+        else:
+            player_start = (1, 1)
+        if stair_down is None:
+            stair_down = player_start
+        if stair_up is None:
+            stair_up = player_start
+        return (builder.dungeon_map, None, player_start, stair_down, stair_up, rooms)
+
+    def _floor_mob_names(self) -> List[str]:
+        """Distinct living mob names on the floor the player is on now."""
+        names: List[str] = []
+        for entity in getattr(self, 'entities', []) or []:
+            if entity is self.player or not getattr(entity, 'is_alive', False):
+                continue
+            # Only creatures: skip items, crates and other props.
+            if getattr(entity, 'item', None) is not None:
+                continue
+            if getattr(entity, 'power', 0) <= 0 and not getattr(entity, 'is_commander', False):
+                continue
+            name = str(getattr(entity, 'name', '') or getattr(entity, 'mob_type', '') or '')
+            if name and name not in names:
+                names.append(name)
+        return names
+
+    def _enqueue_next_floor_design(self, depth: int, branch: str) -> None:
+        """Start the next floor's design while this floor is being played.
+
+        The floor plan and (when enabled) the map are requested now, keyed by
+        depth + 1, so both are ready when the player reaches the stairs. The
+        DM sees the current and earlier floor mobs; some current floor mobs
+        are meant to carry over to the next floor.
+        """
+        if not getattr(self, 'dm_enabled', False):
+            return
+        q = getattr(self, 'llm_request_queue', None)
+        if q is None:
+            return
+        max_depth = int(self.config.get('dungeon', {}).get('max_depth', 26))
+        next_depth = depth + 1
+        if next_depth > max_depth:
+            return
+        dm_config = self.config.get('dungeon_master', {})
+        mobs = self._floor_mob_names()
+        previous = list(getattr(self, '_previous_floor_mobs', []) or [])
+        stones_taken = getattr(self.state, 'stones_taken', 0)
+        if not isinstance(stones_taken, int):
+            stones_taken = 0
+        pressure = GuardianLedger(stones_taken=stones_taken).pressure
+
+        if dm_config.get('enable_floor_plan', True):
+            self._enqueue_dm_request({
+                'type': 'floor_plan',
+                'depth': next_depth,
+                'current_depth': depth,
+                'branch': branch,
+                'pressure': pressure,
+                'theme': self.dm_agent.get_theme(),
+                'mood': self.dm_agent.get_mood(),
+                'stones_taken': stones_taken,
+                'player_power': getattr(self.player, "power", 0),
+                'last_floor': self._last_floor_context(),
+                'knobs': format_knobs_for_prompt(self.config),
+                'player_stats': self._player_stats_context(),
+                'level_history': self._level_history_context(),
+                'current_mobs': ", ".join(mobs[:6]),
+                'previous_mobs': ", ".join(previous[:6]),
+                'dials': format_theme_dials(self.config),
+                'turn_number': self.turn,
+                'prompt_summary': f'Next floor plan depth {next_depth}',
+            })
+
+        if dm_config.get('enable_map_generation', False):
+            theme_name = getattr(self.current_theme, 'name', '') or ''
+            theme_desc = getattr(self.current_theme, 'description', '') or ''
+            goal = getattr(self.floor_plan, 'goal', '') or ''
+            dials = format_theme_dials(self.config)
+            self._enqueue_dm_request({
+                'type': 'map_generation',
+                'depth': next_depth,
+                'description': f"{theme_name} dungeon, depth {next_depth}, {branch} branch. "
+                               f"{theme_desc} {goal} {dials}".strip(),
+                'width': self.config['dungeon'].get('width', 60),
+                'height': self.config['dungeon'].get('height', 40),
+                'turn_number': self.turn,
+                'prompt_summary': f'Next floor map depth {next_depth}',
+            })
+
+        self._floor_mob_types = mobs
+        self._previous_floor_mobs = mobs
+
+    def _generate_dungeon_map(self, depth: int, branch: str):
+        """Generate the dungeon map (M5: optional LLM map gen behind flag).
+
+        Returns the same tuple as DungeonGenerator.generate_level:
+        (dungeon_map, _, player_start, stair_down, stair_up, rooms).
+        Falls back to procedural generation on any failure or when disabled.
+        """
+        # Marker starts as procedural so every early return is reported truthfully (mosan: p_my0mtcdy_c6b835).
+        self._last_map_gen = 'procedural'
+        dm_config = self.config.get('dungeon_master', {})
+        if not dm_config.get('enable_map_generation', False) or not getattr(self, 'dm_enabled', False):
+            return self.dungeon_generator.generate_level(depth, branch, self.current_theme)
+
+        # Use a map the DM prepared while the player was on the floor above.
+        pending = getattr(self, '_pending_next_map', None)
+        if pending is not None:
+            prepared = pending.pop(depth, None)
+            if prepared is not None:
+                try:
+                    level = self._level_from_map_builder(prepared)
+                    self._last_map_gen = 'llm'
+                    return level
+                except Exception:
+                    self._last_map_gen = 'procedural'
+
+        try:
+            if getattr(self, 'dm_agent', None) is None:
+                return self.dungeon_generator.generate_level(depth, branch, self.current_theme)
+            builder = self.dm_agent.generate_map(
+                description=f"{self.current_theme.name} dungeon, depth {depth}, {branch} branch",
+                width=self.config['dungeon'].get('width', 60),
+                height=self.config['dungeon'].get('height', 40),
+                depth=depth,
+            )
+            if builder is None:
+                self._last_map_gen = 'procedural'
+                return self.dungeon_generator.generate_level(depth, branch, self.current_theme)
+            level = self._level_from_map_builder(builder)
+            self._last_map_gen = 'llm'
+            return level
+        except Exception:
+            self._last_map_gen = 'procedural'
+            return self.dungeon_generator.generate_level(depth, branch, self.current_theme)
+
     def _generate_standard_level(self, depth: int, branch: str):
         """Generate standard dungeon level (depth > 1)."""
         # The Guardian's ledger is the floor's budget; read it before anything is built.
@@ -431,27 +858,42 @@ class Game:
 
         # The DM designs the floor as intent (strategy/tone/goal) before it exists.
         # FloorPlanDirector validates it and falls back to no change on any failure.
+        # Async: use a pending plan from the previous floor if available; otherwise
+        # standard. Enqueue an async request so the next floor can use it (mosan: p_mxye2urj_c84dd3).
         self.floor_plan = FloorPlan.standard()
-        if self.dm_enabled:
-            self.floor_plan = FloorPlanDirector(self.dm_agent).plan(
-                depth=depth, branch=branch, pressure=pressure,
-                theme=self.dm_agent.get_theme(), mood=self.dm_agent.get_mood(),
-                stones_taken=stones_taken,
-                player_power=getattr(self.player, "power", 0),
-                last_floor=self._last_floor_context(),
-            )
+        dm_config = self.config.get('dungeon_master', {})
+        if self.dm_enabled and dm_config.get('enable_floor_plan', True):
+            # The DM designed this floor while the player was on the floor above.
+            pending = self._pending_floor_plans.pop(depth, None)
+            if pending is None:
+                old = getattr(self, "_pending_floor_plan", None)
+                if old and old.get('depth') == depth:
+                    pending = old
+                    self._pending_floor_plan = None
+            if pending and pending.get('success') and pending.get('floor_plan'):
+                try:
+                    self.floor_plan = validate_floor_plan(pending['floor_plan'])
+                except Exception:
+                    self.floor_plan = FloorPlan.standard()
             EntityStoryTelemetry.emit_floor_plan(
                 depth, self.floor_plan.strategy, self.floor_plan.tone,
                 self.floor_plan.goal, pressure,
             )
             if self.floor_plan.goal:
-                self.add_message(f"Floor goal: {self.floor_plan.goal}")
+                # The tone is part of the floor's intent, so the player sees it
+                # (mosan: n_my14pavz_86e8f3).
+                goal_line = self.floor_plan.goal
+                if self.floor_plan.tone:
+                    goal_line = f"{goal_line} (tone: {self.floor_plan.tone})"
+                self.add_message(f"Floor goal: {goal_line}")
 
         # Generate theme
         self.current_theme = self.content_generator.generate_level_theme(
             depth, branch,
             entity_theme=self.dm_agent.get_theme() if self.dm_enabled else "",
-            entity_mood=self.dm_agent.get_mood() if self.dm_enabled else ""
+            entity_mood=self.dm_agent.get_mood() if self.dm_enabled else "",
+            dials=format_theme_dials(self.config),
+            dial_values=theme_dials(self.config),
         )
         self.add_message(f"Entering {self.current_theme.name}: {self.current_theme.description}")
 
@@ -462,9 +904,9 @@ class Game:
         if self.dm_enabled:
             EntityStoryTelemetry.emit_entity_mood(depth, self.dm_agent.get_mood(), self.dm_agent.get_theme())
         
-        # Generate dungeon
+        # Generate dungeon (M5: optional LLM map gen behind flag, fallback to procedural).
         (self.dungeon_map, _, player_start, stair_down, stair_up, rooms) = \
-            self.dungeon_generator.generate_level(depth, branch, self.current_theme)
+            self._generate_dungeon_map(depth, branch)
         self.stair_down_pos = stair_down
         self.stair_up_pos = stair_up
         
@@ -472,6 +914,52 @@ class Game:
         # leaves less denial, so the next floor is measurably quieter.
         roster = self.content_generator.generate_monster_roster(
             self.current_theme.monster_theme, depth, pressure=pressure)
+        # Survivors: a few of the floor above's creatures came down with the player.
+        base_mobs = dict(roster.mobs)
+        carried = getattr(self, '_carry_over_mobs', None) or {}
+        for key, template in list(carried.items())[:2]:
+            carried_key = key if key not in roster.mobs else f"{key}_carried"
+            roster.add_mob(carried_key, template)
+        # Optional LLM content generation (M2, off by default): add a few monsters.
+        llm_content = self._generate_llm_floor_content(depth, pressure)
+        if llm_content and isinstance(llm_content.get('monsters'), list):
+            from src.application.services.content_generator import _coerce_int as _cint
+            max_depth = self.config['dungeon'].get('max_depth', 26)
+            band = depth_power_band(depth, max_depth, pressure)
+            def_band = depth_defense_band(depth, max_depth, pressure)
+            added = 0
+            for m in llm_content.get('monsters', []):
+                if not isinstance(m, dict):
+                    continue
+                name = str(m.get('name') or f'LLM Mob {added}')
+                key = name.lower().replace(' ', '_')
+                if key in roster.mobs:
+                    key = f"{key}_{added}"
+                try:
+                    tier_name = str(m.get('tier', 'minion')).lower()
+                    tier = MobTier(tier_name) if tier_name in ('minion', 'soldier', 'elite', 'boss') else MobTier.MINION
+                except Exception:
+                    tier = MobTier.MINION
+                tpl = MobTemplate(
+                    name=name,
+                    symbol=str(m.get('symbol') or 'm')[:1],
+                    color=(120, 180, 120),
+                    tier=tier,
+                    hp=max(1, _cint(m.get('hp', 8))),
+                    power=max(band[0], min(band[1], _cint(m.get('power', band[0])))),
+                    defense=max(def_band[0], min(def_band[1], _cint(m.get('defense', def_band[0])))),
+                    speed=max(50, _cint(m.get('speed', 100))),
+                    skills=list(m.get('skills') or [])[:3],
+                    ai_type=str(m.get('ai_type', 'aggressive')),
+                )
+                roster.add_mob(key, tpl)
+                added += 1
+                if added >= int(self.config.get('dungeon_master', {}).get('content_monsters_per_floor', 2)):
+                    break
+        # Remember the roster so a revisit can add matching creatures over time.
+        self._current_roster = roster
+        # Next floor carries a couple of this floor's own creatures (one hop only).
+        self._carry_over_mobs = base_mobs
         
         # Spawn entities
         self.entities = [self.player]
@@ -525,11 +1013,24 @@ class Game:
             # home is placed deliberately; light random fill
             scatter_count = scale_spawn_count(random.randint(3, 5), pressure, self.floor_plan)
         else:
-            scatter_count = scale_spawn_count(random.randint(8, 15), pressure, self.floor_plan)
+            scatter_count = scale_spawn_count(random.randint(5, 10), pressure, self.floor_plan)
+        # Early-depth survival knob: thinner scatter on the first floors. (mosan: p_mxx3244z_7ee9d9)
+        dungeon_cfg = self.config.get('dungeon', {})
+        if depth <= int(dungeon_cfg.get('early_depth_max', 2)):
+            early_scale = float(self._plan_knob(
+                'early_depth_scatter_scale',
+                dungeon_cfg.get('early_depth_scatter_scale', 1.0)) or 1.0)
+            scatter_count = max(1, int(round(scatter_count * early_scale)))
 
-        # Spawn monsters in rooms
-        for _ in range(scatter_count):
-            template = random.choice(list(roster.mobs.values()))
+        # Spawn monsters in rooms. The first spawn is a survivor from the floor
+        # above when one exists, so the carried mob is always on the floor.
+        survivor = next(iter(carried.values())) if carried else None
+        for spawn_index in range(scatter_count):
+            if spawn_index == 0 and survivor is not None:
+                template = survivor
+                survivor = None
+            else:
+                template = random.choice(list(roster.mobs.values()))
             # Find valid spawn position
             for _ in range(50):
                 x = random.randint(1, self.dungeon_map.shape[0] - 2)
@@ -563,8 +1064,62 @@ class Game:
                     self.entities.append(entity)
                     break
 
+        # Optional LLM content items (M2, off by default): spawn a few extra items.
+        if llm_content and isinstance(llm_content.get('items'), list):
+            from src.application.services.content_generator import _coerce_int
+            dm_config = self.config.get('dungeon_master', {})
+            max_items = int(dm_config.get('content_items_per_floor', 3))
+            spawned_items = 0
+            for it in llm_content.get('items', []):
+                if not isinstance(it, dict):
+                    continue
+                try:
+                    type_str = str(it.get('type', 'misc')).strip().lower()
+                    try:
+                        item_type = ItemType(type_str)
+                    except ValueError:
+                        item_type = ItemType.MISC
+                    item = Item(
+                        id=str(it.get('name', f'llm_item_{spawned_items}')).lower().replace(' ', '_'),
+                        name=str(it.get('name', f'LLM Item {spawned_items}')),
+                        item_type=item_type,
+                        symbol=str(it.get('symbol', '?'))[:1] or '?',
+                        weight=_coerce_int(it.get('weight', 1), 1),
+                        value=_coerce_int(it.get('value', 10), 10),
+                        damage_bonus=_coerce_int(it.get('damage', 0)),
+                        defense_bonus=_coerce_int(it.get('defense', 0)),
+                        to_hit_bonus=_coerce_int(it.get('to_hit', 0)),
+                        description=str(it.get('description', '')),
+                    )
+                except Exception:
+                    continue
+                for _ in range(20):
+                    x = random.randint(1, self.dungeon_map.shape[0] - 2)
+                    y = random.randint(1, self.dungeon_map.shape[1] - 2)
+                    if not self.dungeon_map[x, y] and not any(e.x == x and e.y == y for e in self.entities):
+                        entity = Entity(
+                            x=x, y=y,
+                            char=item.symbol, color=COLORS.get('item', (255, 255, 255)),
+                            name=item.name, blocks=False,
+                            hp=1, max_hp=1, power=0, defense=0,
+                            speed=0, intel_tier=0, is_commander=False,
+                        )
+                        entity.item = item
+                        self.entities.append(entity)
+                        spawned_items += 1
+                        break
+                if spawned_items >= max_items:
+                    break
+
         # A siphon node on selected floors: optional, telegraphed and guarded.
         self._place_stone_den(rooms, roster, depth)
+
+        # Pacing milestone: a named event on early depths so the run has a clear moment. (mosan: p_mxx0x5uy_8fc84f) (mosan: p_mxx0jeeo_00c204) (mosan: p_mxx30xne_96b6a6)
+        self._place_milestone_marker(rooms, depth)
+
+        # Optional guarded resource room and fleeing-adventurer encounter.
+        self._place_guarded_resource_room(rooms, roster, depth, pressure, self.current_theme)
+        self._place_adventurer_encounter(rooms, roster, depth)
 
         # Register AI agents for floor 1 monsters
         for entity in self.entities:
@@ -597,6 +1152,9 @@ class Game:
         self.fov = self.fov_system.compute(self.dungeon_map, self.player.x, self.player.y)
         self.explored = self.fov_system.explored.copy()
         self._reveal_clues()
+
+        # Let the DM design the next floor now, during this one.
+        self._enqueue_next_floor_design(depth, branch)
     
     def _place_clue_directives(self, depth: int, branch: str,
                                plan: Optional[FloorPlan] = None) -> None:
@@ -605,13 +1163,35 @@ class Game:
             return
         configured = self.config.get('entity', {}).get('clue_max_per_level', 3)
         max_clues = plan.config.clue_count if plan is not None else configured
-        directives = self.dm_agent.generate_clue_directives(
-            depth, branch, max_clues=max_clues,
-            floor_goal=plan.goal if plan else "",
-            tone=plan.tone if plan else "",
-        )
+        directives = None
+        dm_config = self.config.get('dungeon_master', {})
+        if dm_config.get('enable_clue_generation', True):
+            # Async: use pending clues from previous floor when available (mosan: p_mxye2urj_c84dd3).
+            pending = getattr(self, "_pending_clues", None)
+            if pending:
+                from src.domain.value_objects.clue_directive import ClueDirective
+                directives = []
+                for c in pending:
+                    try:
+                        directives.append(ClueDirective(**c))
+                    except Exception:
+                        pass
+                if not directives:
+                    directives = None
+            self._pending_clues = None
+            # Enqueue async request for the next floor.
+            self._enqueue_dm_request({
+                'type': 'clues',
+                'depth': depth,
+                'branch': branch,
+                'max_clues': max_clues,
+                'floor_goal': plan.goal if plan else "",
+                'tone': plan.tone if plan else "",
+                'turn_number': self.turn,
+                'prompt_summary': f'Clue directives depth {depth}',
+            })
         if not directives:
-            # No model (or a failed call): the story banks still fill the floor.
+            # No model (or a failed/async-pending call): the story banks still fill the floor.
             directives = self._story_clue_directives(depth, max_clues)
         for d in directives:
             self._spawn_clue(d)
@@ -830,6 +1410,366 @@ class Game:
                 template = random.choice(list(roster.mobs.values()))
                 self._spawn_monster(template, guard_pos[0], guard_pos[1])
 
+    def _spawn_item_entity(self, item, x: int, y: int):
+        """Place a ground item entity at a floor tile."""
+        entity = Entity(
+            x=x, y=y, char=item.symbol,
+            color=getattr(item, 'color', COLORS['item']),
+            name=item.name, blocks=False,
+            hp=1, max_hp=1, power=0, defense=0,
+            speed=0, intel_tier=0, is_commander=False,
+        )
+        entity.item = item
+        self.entities.append(entity)
+        return entity
+
+    def _room_has_any(self, room, positions) -> bool:
+        x1, y1, x2, y2 = room[0], room[1], room[2], room[3]
+        return any(x1 <= px <= x2 and y1 <= py <= y2 for px, py in positions)
+
+    def _place_guarded_resource_room(self, rooms, roster, depth: int,
+                                     pressure: float = 1.0, theme=None):
+        """Place an optional guarded cache room with provisions and loot.
+
+        Knobs: dungeon.guarded_resource_room_chance, ..._guards, ..._items.
+        """
+        cfg = self.config.get('dungeon', {})
+        chance = float(self._plan_knob(
+            'guarded_resource_room_chance',
+            cfg.get('guarded_resource_room_chance', 0.0)) or 0.0)
+        min_depth = int(cfg.get('guarded_resource_room_min_depth', 1) or 1)
+        if chance <= 0 or depth < min_depth or not rooms or random.random() >= chance:
+            return None
+        reserved = [p for p in (self.stair_up_pos, self.stair_down_pos) if p]
+        reserved += [(e.x, e.y) for e in self.entities
+                     if getattr(e, 'is_stone', False) or getattr(e, 'is_milestone', False)
+                     or getattr(e, 'is_adventurer', False)]
+        candidates = [r for r in rooms if not self._room_has_any(r, reserved)]
+        if not candidates:
+            return None
+        room = random.choice(candidates)
+        cx, cy = room[4], room[5]
+
+        guard_count = int(self._plan_knob(
+            'guarded_resource_room_guards',
+            cfg.get('guarded_resource_room_guards', 2)) or 0)
+        templates = list(getattr(roster, 'mobs', {}).values()) if roster is not None else []
+        for _ in range(guard_count):
+            if not templates:
+                break
+            pos = self._find_valid_near(cx, cy, 3)
+            if pos is None:
+                break
+            guard = self._spawn_monster(random.choice(templates), pos[0], pos[1])
+            guard.is_room_guard = True
+
+        item_count = int(self._plan_knob(
+            'guarded_resource_room_items',
+            cfg.get('guarded_resource_room_items', 3)) or 0)
+        loot_theme = getattr(theme, 'loot_theme', 'martial') if theme is not None else 'martial'
+        items = []
+        try:
+            items = list(self.content_generator.generate_items(
+                loot_theme, item_count, depth=depth, pressure=pressure))
+        except Exception:
+            items = []
+        for _ in range(2):
+            items.append(Item(
+                f"ration_{uuid.uuid4().hex[:6]}", "ration", ItemType.FOOD, ",",
+                2, 10, special_effect="nutrition", effect_strength=300,
+                description="Provisions from a guarded cache."))
+        for item in items:
+            pos = self._find_valid_near(cx, cy, 4)
+            if pos is None:
+                break
+            self._spawn_item_entity(item, pos[0], pos[1])
+        self.add_message("You notice a guarded cache room somewhere on this floor.")
+        return room
+
+    def _place_adventurer_encounter(self, rooms, roster, depth: int):
+        """Place a fleeing adventurer chased by monsters (optional encounter).
+
+        Knobs: encounters.adventurer_chance (rarity), adventurer_chasers,
+        adventurer_rescue_turns, adventurer_stay_price.
+        """
+        cfg = self.config.get('encounters', {})
+        chance = float(self._plan_knob(
+            'adventurer_chance', cfg.get('adventurer_chance', 0.0)) or 0.0)
+        min_depth = int(cfg.get('adventurer_min_depth', 1) or 1)
+        if chance <= 0 or depth < min_depth or not rooms or random.random() >= chance:
+            return None
+        reserved = [p for p in (self.stair_up_pos, self.stair_down_pos) if p]
+        reserved += [(e.x, e.y) for e in self.entities
+                     if getattr(e, 'is_stone', False) or getattr(e, 'is_milestone', False)
+                     or getattr(e, 'is_adventurer', False)]
+        candidates = [r for r in rooms if not self._room_has_any(r, reserved)]
+        if not candidates:
+            return None
+        room = random.choice(candidates)
+        pos = self._find_valid_near(room[4], room[5], 3)
+        if pos is None:
+            return None
+        ax, ay = pos
+
+        adv = Entity(
+            x=ax, y=ay, char="A", color=(255, 235, 120),
+            name="Fleeing Adventurer", blocks=True,
+            hp=16, max_hp=16, power=3, defense=2, speed=100,
+            intel_tier=2, is_commander=False,
+        )
+        adv.is_adventurer = True
+        adv.adventurer_state = "fleeing"
+        adv.adventurer_depth = depth
+        adv.adventurer_spawn_turn = self.turn
+        adv.adventurer_trade_items = []
+        try:
+            trade_items = list(self.content_generator.generate_items(
+                'martial', 2, depth=depth)) or []
+        except Exception:
+            trade_items = []
+        adv.adventurer_trade_items = trade_items
+        if not adv.adventurer_trade_items:
+            adv.adventurer_trade_items = [Item(
+                f"ration_{uuid.uuid4().hex[:6]}", "ration", ItemType.FOOD, ",",
+                2, 10, special_effect="nutrition", effect_strength=300,
+                description="An adventurer's spare food.")]
+        self.entities.append(adv)
+
+        chaser_count = int(self._plan_knob(
+            'adventurer_chasers', cfg.get('adventurer_chasers', 2)) or 0)
+        templates = list(getattr(roster, 'mobs', {}).values()) if roster is not None else []
+        chasers_spawned = 0
+        for _ in range(chaser_count):
+            if not templates:
+                break
+            cpos = self._find_valid_near(ax, ay, 3)
+            if cpos is None:
+                break
+            chaser = self._spawn_monster(random.choice(templates), cpos[0], cpos[1])
+            chaser.is_adventurer_chaser = True
+            chaser.adventurer_target = adv.id
+            chasers_spawned += 1
+        if chasers_spawned == 0:
+            # No chasers means no danger: make the encounter friendly at once.
+            adv.adventurer_state = "saved"
+        self.add_message("You hear cries for help: someone is being chased!")
+        return adv
+
+    def _take_encounter_turn(self, actor) -> bool:
+        """Handle adventurer and chaser turns; True when this handled the actor."""
+        if getattr(actor, 'is_adventurer', False):
+            return self._adventurer_turn(actor)
+        if getattr(actor, 'is_adventurer_chaser', False):
+            return self._chaser_turn(actor)
+        return False
+
+    def _chaser_turn(self, actor) -> bool:
+        if not actor.is_alive:
+            return True
+        target = next((e for e in self.entities
+                       if getattr(e, 'is_adventurer', False) and e.is_alive), None)
+        if target is None or getattr(target, 'adventurer_state', '') == 'staying':
+            # Target is gone or now protected by the player: return to normal AI.
+            actor.is_adventurer_chaser = False
+            return False
+        if max(abs(actor.x - target.x), abs(actor.y - target.y)) <= 1:
+            self.attack(actor, target)
+        else:
+            self._advance_toward(actor, target.x, target.y)
+        return True
+
+    def _adventurer_turn(self, adv) -> bool:
+        if not adv.is_alive:
+            return True
+        state = getattr(adv, 'adventurer_state', 'fleeing')
+        if state == 'fleeing':
+            chasers = [c for c in self.entities
+                       if getattr(c, 'is_adventurer_chaser', False) and c.is_alive]
+            threats = chasers or [m for m in self.entities
+                                  if m is not adv and m is not self.player
+                                  and getattr(m, 'is_alive', False) and getattr(m, 'blocks', False)
+                                  and not getattr(m, 'is_adventurer', False)]
+            if threats:
+                threat = min(threats, key=lambda m: max(abs(adv.x - m.x), abs(adv.y - m.y)))
+                dx = adv.x - threat.x
+                dy = adv.y - threat.y
+                sx = (dx > 0) - (dx < 0)
+                sy = (dy > 0) - (dy < 0)
+                for ox, oy in ((sx, sy), (sx, 0), (0, sy), (sx, -sy), (-sx, sy)):
+                    if ox == 0 and oy == 0:
+                        continue
+                    if adv.move_to(adv.x + ox, adv.y + oy, self.dungeon_map, self.entities):
+                        break
+            return True
+        if state == 'staying':
+            monsters = [m for m in self.entities
+                        if m is not self.player and m is not adv
+                        and getattr(m, 'is_alive', False) and getattr(m, 'blocks', False)
+                        and not getattr(m, 'is_adventurer', False)]
+            adjacent = [m for m in monsters
+                        if max(abs(adv.x - m.x), abs(adv.y - m.y)) <= 1]
+            if adjacent:
+                self.attack(adv, adjacent[0])
+                return True
+            if self.player is not None:
+                near_player = monsters and min(
+                    max(abs(adv.x - m.x), abs(adv.y - m.y)) for m in monsters) <= 8
+                if near_player:
+                    target = min(monsters, key=lambda m: max(abs(adv.x - m.x), abs(adv.y - m.y)))
+                    self._advance_toward(adv, target.x, target.y)
+                elif max(abs(adv.x - self.player.x), abs(adv.y - self.player.y)) > 2:
+                    self._advance_toward(adv, self.player.x, self.player.y)
+            return True
+        # 'saved': stand by where the player found them.
+        return True
+
+    def _update_adventurer_encounter(self) -> None:
+        """Resolve the chase: rescue on chaser death, timeout, or adventurer death."""
+        cfg = self.config.get('encounters', {})
+        rescue_turns = int(self._plan_knob(
+            'adventurer_rescue_turns',
+            cfg.get('adventurer_rescue_turns', 15)) or 15)
+        for adv in [e for e in self.entities if getattr(e, 'is_adventurer', False)]:
+            if adv.is_alive and getattr(adv, 'adventurer_state', '') == 'fleeing':
+                chasers = [c for c in self.entities
+                           if getattr(c, 'is_adventurer_chaser', False) and c.is_alive]
+                if not chasers:
+                    adv.adventurer_state = 'saved'
+                    self.add_message("You saved the adventurer. They thank you and offer to trade.")
+                elif self.turn - int(getattr(adv, 'adventurer_spawn_turn', self.turn) or 0) >= rescue_turns:
+                    for c in chasers:
+                        c.is_adventurer_chaser = False
+                    adv.adventurer_state = 'saved'
+                    self.add_message("The adventurer escapes the chase and offers to trade.")
+        for adv in list(self.entities):
+            if (getattr(adv, 'is_adventurer', False) and not adv.is_alive
+                    and not getattr(adv, 'adventurer_handled', False)):
+                adv.adventurer_handled = True
+                self.add_message("The adventurer falls.")
+                for item in list(getattr(adv, 'adventurer_trade_items', []) or []):
+                    self.drop_item(item, adv.x, adv.y)
+
+    def _adjacent_adventurer(self):
+        if self.player is None:
+            return None
+        for e in self.entities:
+            if (e is not self.player and getattr(e, 'is_adventurer', False)
+                    and e.is_alive
+                    and max(abs(e.x - self.player.x), abs(e.y - self.player.y)) <= 1):
+                return e
+        return None
+
+    def interact_with_adjacent(self) -> bool:
+        """Trade with an adjacent saved adventurer (action 'e')."""
+        adv = self._adjacent_adventurer()
+        if adv is None:
+            return False
+        state = getattr(adv, 'adventurer_state', '')
+        if state not in ('saved', 'staying'):
+            self.add_message("The adventurer is too busy fleeing to trade.")
+            return False
+        items = list(getattr(adv, 'adventurer_trade_items', []) or [])
+        if not items:
+            self.add_message("The adventurer has nothing left to trade.")
+            return False
+        item = items[0]
+        price = max(1, int(getattr(item, 'value', 0) or 0))
+        if self.player.gold < price:
+            self.add_message(f"The adventurer asks {price} gold for {item.name}.")
+            return False
+        if self.player.inventory.add_item(item):
+            self.player.gold -= price
+            items.remove(item)
+            adv.adventurer_trade_items = items
+            self.add_message(f"You trade {price} gold for {item.name}.")
+            return True
+        self.add_message("Inventory full!")
+        return False
+
+    def ask_adventurer_to_stay(self) -> bool:
+        """Ask an adjacent saved adventurer to stay and fight for gold (action 't')."""
+        adv = self._adjacent_adventurer()
+        if adv is None:
+            return False
+        state = getattr(adv, 'adventurer_state', '')
+        if state == 'staying':
+            self.add_message("The adventurer already fights at your side.")
+            return False
+        if state != 'saved':
+            self.add_message("The adventurer is in danger and cannot stay.")
+            return False
+        price = int(self._plan_knob(
+            'adventurer_stay_price',
+            self.config.get('encounters', {}).get('adventurer_stay_price', 50)) or 50)
+        if self.player.gold < price:
+            self.add_message(f"The adventurer asks {price} gold to stay and fight.")
+            return False
+        self.player.gold -= price
+        adv.adventurer_state = 'staying'
+        self.add_message("The adventurer agrees to stay and fight at your side.")
+        return True
+
+    def _place_milestone_marker(self, rooms, depth: int) -> None:
+        """Place a named milestone marker on early depths (2 and 3).
+
+        The marker is a visible pickup that gives a small reward and a message,
+        giving the run a clear progress moment. It is non-blocking (no guards).
+        """
+        milestone_depths = self.config.get('dungeon', {}).get('milestone_depths', [2, 3])
+        if depth not in milestone_depths:
+            return
+        if not rooms or len(rooms) < 2:
+            return
+        # Pick a room a couple of steps from the start so the player explores.
+        idx = min(2, len(rooms) - 1)
+        room = rooms[idx]
+        pos = self._find_valid_near(room[4], room[5], 3)
+        if pos is None:
+            return
+        x, y = pos
+        names = {2: "Waystone of the First Descent", 3: "Guard Post Ledger"}
+        name = names.get(depth, "Milestone Marker")
+        marker = Entity(
+            x=x, y=y, char="!", color=(255, 215, 0),
+            name=name, blocks=False,
+            hp=1, max_hp=1, power=0, defense=0, speed=0,
+            intel_tier=0, is_commander=False,
+        )
+        marker.is_milestone = True
+        marker.milestone_depth = depth
+        marker.item = Item(
+            id=f"milestone_{depth}",
+            name=name,
+            item_type=ItemType.MISC,
+            symbol="!",
+            weight=0,
+            description=f"A milestone of depth {depth}.",
+        )
+        self.entities.append(marker)
+
+    def _auto_claim_milestone(self) -> None:
+        for entity in list(self.entities):
+            if (entity is not self.player and getattr(entity, 'is_milestone', False)
+                    and entity.x == self.player.x and entity.y == self.player.y):
+                self._claim_milestone(entity)
+
+    def _claim_milestone(self, entity) -> None:
+        depth = int(getattr(entity, "milestone_depth", 0) or 0)
+        name = getattr(entity, "name", "Milestone")
+        self.add_message(f"You reach the {name}. The way down feels shorter now.")
+        # Small reward: heal and feed (amounts from config).
+        if self.player is not None:
+            dungeon_cfg = self.config.get('dungeon', {})
+            heal = dungeon_cfg.get('milestone_heal', 15)
+            nutrition = dungeon_cfg.get('milestone_nutrition', 200)
+            self.player.hp = min(self.player.max_hp, self.player.hp + heal)
+            self.player.nutrition = min(
+                self.player.max_nutrition,
+                getattr(self.player, "nutrition", 0) + nutrition,
+            )
+        self.entities.remove(entity)
+        self.energy_system.remove_entity(entity)
+
     def _claim_stone(self, entity) -> None:
         """Siphon a node: one ledger point, one per-depth flag, never loot."""
         depth = int(getattr(entity, "stone_depth", 0)
@@ -1024,8 +1964,10 @@ class Game:
 
                     actors_processed += 1
                 else:
-                    # Monster turn - a squad order takes priority over own AI.
-                    if not self._take_bark_turn(actor):
+                    # Monster turn: a squad order or encounter role takes priority over own AI.
+                    handled = (self._take_bark_turn(actor)
+                               or self._take_encounter_turn(actor))
+                    if not handled:
                         agent = self.agent_manager.get_agent_for_entity(actor)
                         if agent and self.turn_processor:
                             # Use AgentTurnProcessor for agent-controlled entities
@@ -1035,6 +1977,9 @@ class Game:
                             self.monster_turn(actor)
                     actor.tick_effects()
                     actors_processed += 1
+
+            # Resolve the adventurer chase after all actors act.
+            self._update_adventurer_encounter()
 
             # Render after all monster turns so the player can see movement
             if render_to_stdout and actors_processed > 0:
@@ -1141,7 +2086,7 @@ class Game:
                     self.quit_no_save()
                 return False
 
-        if normalized in {"w", "a", "s", "d", "e", " ", "\r", "\n"}:
+        if normalized in {"w", "a", "s", "d", " ", "\r", "\n"}:
             dx, dy = 0, 0
             if normalized == "w":
                 dy = -1
@@ -1171,10 +2116,31 @@ class Game:
                     self.attack(self.player, target_entity)
                 elif self.dungeon_map is not None:
                     self.player.move_to(new_x, new_y, self.dungeon_map, self.entities)
+                    self._auto_claim_milestone()
+            return False
+
+        if normalized == "e":
+            self.interact_with_adjacent()
+            return False
+
+        if normalized == "t":
+            self.ask_adventurer_to_stay()
             return False
 
         if normalized in {",", "."}:
             self.pickup_item()
+            return False
+
+        if normalized in {"u", "use"}:
+            self._use_first_consumable()
+            return False
+
+        if normalized in {"equip", "e"} and normalized == "equip":
+            self._equip_first_upgrade()
+            return False
+
+        if normalized == "inventory":
+            # Observation already exposes inventory; keep this as a no-op.
             return False
 
         if normalized == ">":
@@ -1405,9 +2371,42 @@ class Game:
     
     def _process_llm_responses(self):
         """Process LLM responses from the response queue."""
+        # Drop preparations for floors the player has already passed.
+        here = getattr(self.state, 'depth', 0)
+        for store in (getattr(self, '_pending_floor_plans', {}), getattr(self, '_pending_next_map', {})):
+            for stale_depth in [d for d in store if isinstance(d, int) and d <= here]:
+                store.pop(stale_depth, None)
         while not self.llm_response_queue.empty():
             try:
                 result = self.llm_response_queue.get_nowait()
+                rtype = result.get('type')
+                if rtype == 'floor_plan':
+                    if result.get('success'):
+                        planned_depth = result.get('depth')
+                        if isinstance(planned_depth, int):
+                            # Keyed by the floor it describes; ready at the stairs.
+                            self._pending_floor_plans[planned_depth] = result
+                        else:
+                            self._pending_floor_plan = result
+                    # Store even on failure? No—keep None so standard is used.
+                    continue
+                if rtype == 'map_generation':
+                    if result.get('success') and result.get('map_data'):
+                        agent = getattr(self, 'dm_agent', None)
+                        gen = getattr(agent, '_llm_map_generator', None)
+                        if gen is not None:
+                            builder = gen.process_map_response(result)
+                            if builder is not None:
+                                planned_depth = result.get('depth')
+                                if isinstance(planned_depth, int):
+                                    self._pending_next_map[planned_depth] = builder
+                    continue
+                if rtype == 'clues':
+                    if result.get('success'):
+                        self._pending_clues = result.get('clues')
+                    continue
+                if rtype == 'run_theme':
+                    continue
                 entity_id = result.get('entity_id')
                 for entity in self.entities:
                     if getattr(entity, 'id', None) == entity_id:
@@ -1425,7 +2424,9 @@ class Game:
         dist = max(abs(entity.x - self.player.x), abs(entity.y - self.player.y))
         if dist <= 15:
             entity.move_towards(self.player.x, self.player.y, self.dungeon_map, self.entities)
-            if max(abs(entity.x - self.player.x), abs(entity.y - self.player.y)) <= 1:
+            if not self._adjacent(entity, self.player):
+                self._step_into_melee(entity)
+            if self._adjacent(entity, self.player):
                 self.attack(entity, self.player)
 
     # -- barks: the garrison's command channel ---------------------------
@@ -1645,7 +2646,28 @@ class Game:
         return None
 
     def _adjacent(self, actor, target) -> bool:
-        return max(abs(actor.x - target.x), abs(actor.y - target.y)) <= 1
+        # Melee range must match CombatResolver: orthogonal neighbours only
+        # (Manhattan <= 1). Diagonal neighbours are out of range there, so a
+        # diagonal check here made monsters attack forever and never hit
+        # (mosan: n_my14cow2_21e8e5). See _step_into_melee.
+        return abs(actor.x - target.x) + abs(actor.y - target.y) <= 1
+
+    def _step_into_melee(self, actor) -> bool:
+        """Take one step toward the player when standing diagonally.
+
+        Keeps every attack attempt inside the CombatResolver's melee range
+        (mosan: n_my14cow2_21e8e5).
+        """
+        dx = self.player.x - actor.x
+        dy = self.player.y - actor.y
+        if dx == 0 or dy == 0:
+            return False
+        steps = [(dx, 0), (0, dy)]
+        if abs(dx) < abs(dy):
+            steps.reverse()
+        return any(actor.move_to(actor.x + sx, actor.y + sy,
+                                 self.dungeon_map, self.entities)
+                   for sx, sy in steps)
 
     def monster_turn(self, entity: Entity):
         if not entity.is_alive:
@@ -1671,7 +2693,12 @@ class Game:
         action_type = action.action_type if hasattr(action, 'action_type') else str(action)
         
         if action_type == 'attack':
-            self.attack(entity, self.player)
+            # A scripted attack out of melee range is wasted: close in first.
+            if not self._adjacent(entity, self.player):
+                self._advance_toward(entity, self.player.x, self.player.y)
+                self._step_into_melee(entity)
+            if self._adjacent(entity, self.player):
+                self.attack(entity, self.player)
         elif action_type == 'flee':
             # Move away from player
             dx = entity.x - self.player.x
@@ -1692,7 +2719,12 @@ class Game:
     
     def attack(self, attacker: Entity, defender: Entity):
         event = CombatResolver.resolve_attack(attacker, defender)
-        self.combat_log.add_event(event)
+        # Out-of-range attack tries from monsters are debug noise: keep them out
+        # of visible logs unless verbose mode is on. Player range feedback stays.
+        oor_noise = (event.out_of_range and attacker is not self.player
+                     and not getattr(self, "verbose", False))
+        if not oor_noise:
+            self.combat_log.add_event(event)
         self.combat_damage_log.record_event(event, attacker, defender)
         
         # Determine perspective for message routing
@@ -1704,10 +2736,15 @@ class Game:
             perspective = "neutral"
         
         # Route to categorized combat message system
-        self.add_combat_message(event, attacker, defender, perspective)
+        if not oor_noise:
+            self.add_combat_message(event, attacker, defender, perspective)
         
-        # Also add to general message_log for backward compatibility
-        self.add_message(str(event))
+        # Also add to general message_log for backward compatibility.
+        # Non-player out-of-range messages appear only in verbose mode.
+        if event.out_of_range and attacker is not self.player and not getattr(self, "verbose", False):
+            pass
+        else:
+            self.add_message(str(event))
         
         if event.result in (HitResult.HIT, HitResult.CRITICAL):
             defender.hp -= event.damage
@@ -1736,6 +2773,12 @@ class Game:
                 "against_player": [],
                 "observable": [],
             }
+        
+        # Non-player out-of-range tries are hidden unless verbose mode is on.
+        if (getattr(event, "out_of_range", False)
+                and attacker is not self.player
+                and not getattr(self, "verbose", False)):
+            return
         
         # Generate the perspective-aware message
         msg = event.__str__(perspective)
@@ -1795,6 +2838,43 @@ class Game:
             self.player.hp = self.player.max_hp
             self.add_message(f"Level up! You are now level {self.player.level}!")
     
+    # Non-blocking item actions for playtest API (mosan: p_mxw9rjz2_f5e508).
+    def _use_first_consumable(self) -> bool:
+        """Use the first usable consumable in the player's inventory."""
+        player = self.player
+        if player is None or not getattr(player, "inventory", None):
+            return False
+        items = list(player.inventory.items)
+        for item in items:
+            if getattr(item, "item_type", None) in (ItemType.POTION, ItemType.SCROLL, ItemType.FOOD, ItemType.WAND):
+                result = player.use_item(item)
+                if result:
+                    self.add_message(f"Used {item.name}.")
+                    return True
+                self.add_message(f"Cannot use {item.name}.")
+                return False
+        self.add_message("No consumable to use.")
+        return False
+
+    def _equip_first_upgrade(self) -> bool:
+        """Equip the first unequipped weapon/armor/accessory that fits a slot."""
+        player = self.player
+        if player is None or not getattr(player, "inventory", None):
+            return False
+        items = list(player.inventory.items)
+        for item in items:
+            if getattr(item, "equipped", False):
+                continue
+            if getattr(item, "item_type", None) not in (ItemType.WEAPON, ItemType.ARMOR, ItemType.ACCESSORY):
+                continue
+            slots = player.inventory._get_valid_slots_for_item(item)
+            if slots:
+                player.inventory.equip(item.id, slots[0])
+                self.add_message(f"Equipped {item.name}.")
+                return True
+        self.add_message("Nothing to equip.")
+        return False
+
     def pickup_item(self):
         # Read a clue note standing underfoot before treating the tile as loot.
         for entity in list(self.entities):
@@ -1809,9 +2889,23 @@ class Game:
                     and entity.x == self.player.x and entity.y == self.player.y):
                 self._claim_stone(entity)
                 return True
+        for entity in list(self.entities):
+            if (entity is not self.player and getattr(entity, 'is_milestone', False)
+                    and entity.x == self.player.x and entity.y == self.player.y):
+                self._claim_milestone(entity)
+                return True
         for entity in self.entities:
             if entity is not self.player and hasattr(entity, 'item') and entity.item is not None and entity.x == self.player.x and entity.y == self.player.y:
-                if self.player.inventory.add_item(entity.item):
+                item = entity.item
+                if ("gold" in (getattr(item, "name", "") or "").lower()
+                        or str(getattr(item, "id", "")).startswith("gold_")):
+                    gold_value = max(1, int(getattr(item, "value", 0) or 0))
+                    self.player.gold += gold_value
+                    self.add_message(f"Picked up {gold_value} gold.")
+                    self.entities.remove(entity)
+                    self.energy_system.remove_entity(entity)
+                    return True
+                if self.player.inventory.add_item(item):
                     self.add_message(f"Picked up {entity.item.name}.")
                     self.entities.remove(entity)
                     self.energy_system.remove_entity(entity)
@@ -1819,6 +2913,31 @@ class Game:
                 else:
                     self.add_message("Inventory full!")
                     return False
+        # Corpse loot: adventurer's remains carry a list of items.
+        for entity in list(self.entities):
+            if (entity is not self.player and getattr(entity, 'is_corpse', False)
+                    and entity.x == self.player.x and entity.y == self.player.y):
+                loot = getattr(entity, 'loot', None) or []
+                if not loot:
+                    self.add_message("The remains hold nothing useful.")
+                    self.entities.remove(entity)
+                    self.energy_system.remove_entity(entity)
+                    return True
+                picked = 0
+                for item in list(loot):
+                    if self.player.inventory.add_item(item):
+                        self.add_message(f"Picked up {item.name}.")
+                        loot.remove(item)
+                        picked += 1
+                    else:
+                        self.add_message("Inventory full!")
+                        break
+                if not loot:
+                    self.entities.remove(entity)
+                    self.energy_system.remove_entity(entity)
+                else:
+                    entity.loot = loot
+                return picked > 0
         self.add_message("There is nothing here to pick up.")
         return False
 
@@ -2213,6 +3332,9 @@ class Game:
         if raw.get("is_stone"):
             entity.is_stone = True
             entity.stone_depth = int(raw.get("stone_depth", 0) or 0)
+        if raw.get("is_milestone"):
+            entity.is_milestone = True
+            entity.milestone_depth = int(raw.get("milestone_depth", 0) or 0)
         return entity
 
     def _restore_energy(self, entries: List[Dict[str, Any]]) -> None:
@@ -2590,6 +3712,35 @@ class Game:
         try:
             return FloorRecord.from_dict(context["levels"][-1]).to_prompt_line()
         except (TypeError, ValueError):
+            return ""
+
+    def _player_stats_context(self) -> str:
+        """Compact player stat summary for the floor-plan prompt (M4)."""
+        p = getattr(self, 'player', None)
+        if p is None:
+            return ""
+        stats = getattr(p, 'stats', None)
+        if isinstance(stats, dict) and stats:
+            return ", ".join(f"{k}={v}" for k, v in stats.items())
+        # Fallback to core attributes.
+        parts = []
+        for attr in ('hp', 'max_hp', 'power', 'defense', 'speed'):
+            val = getattr(p, attr, None)
+            if val is not None:
+                parts.append(f"{attr}={val}")
+        return ", ".join(parts)
+
+    def _level_history_context(self) -> str:
+        """Compact recent level history for the floor-plan prompt (M4)."""
+        context = getattr(self, 'dm_context', None)
+        if not context or not context.get('levels'):
+            return ""
+        try:
+            lines = []
+            for lvl in context['levels'][-3:]:
+                lines.append(str(lvl))
+            return " | ".join(lines)
+        except Exception:
             return ""
 
     def _begin_floor_tracking(self) -> None:

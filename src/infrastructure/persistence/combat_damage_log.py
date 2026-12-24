@@ -16,6 +16,7 @@ from typing import List, Dict, Any, Optional
 
 @dataclass
 class DamageEntry:
+    # Stores raw d10/total roll for fumble/crit analysis (mosan: p_mxw9rk09_88eda6).
     """A single combat damage event entry."""
     timestamp: str          # ISO 8601 format: "2026-06-27T05:18:10.858Z"
     turn: int               # Game turn number
@@ -25,7 +26,9 @@ class DamageEntry:
     hit: bool               # True if attack hit
     critical: bool          # True if critical hit
     event_type: str         # "hit", "miss", "critical", "critical_fail", "out_of_range"
-    flavor_text: str        # Human-readable message from CombatEvent.__str__()
+    d10_roll: int = 0       # Raw d10 roll (1 = natural fumble, 10 = natural crit)
+    total_roll: int = 0     # Modified total vs AC
+    flavor_text: str = ""    # Human-readable message from CombatEvent.__str__()
 
 
 class CombatDamageLog:
@@ -88,6 +91,8 @@ class CombatDamageLog:
             hit=is_hit,
             critical=(event.result == HitResult.CRITICAL),
             event_type=event_type,
+            d10_roll=getattr(event, "d10_roll", 0),
+            total_roll=getattr(event, "total_roll", 0),
             flavor_text=event.__str__("neutral")
         )
         self.entries.append(entry)

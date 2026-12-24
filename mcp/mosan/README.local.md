@@ -1,6 +1,6 @@
 # DarkDelve Mosan copy
 
-This folder is a copy of main Mosan, version 0.20.0 (server.js), copied 2026-12-20.
+This folder is a copy of main Mosan, version 0.24.0 (server.js), copied 2026-12-20; updated 2026-12-23.
 
 Files: `store.js`, `store_json.js`, `server.js`, `graphify.js`, `nodify.js`.
 

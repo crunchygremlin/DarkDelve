@@ -57,6 +57,7 @@ class SkillType(Enum):
 
 @dataclass
 class CombatEvent:
+    # Combat log shows raw d10 and natural 1/10 (mosan: p_mxw9rk09_88eda6).
     turn: int = 0
     attacker_name: str = ""
     defender_name: str = ""
@@ -89,15 +90,15 @@ class CombatEvent:
             else:
                 return f"{self.attacker_name} is out of range to attack {self.defender_name}!"
 
-        roll_text = f"[Roll: {self.total_roll} vs AC {self.target_ac}]"
+        roll_text = f"[d10: {self.d10_roll} total: {self.total_roll} vs AC {self.target_ac}]"
 
         if self.result == HitResult.CRITICAL:
             if perspective == "attacker_is_player":
-                return f"Player strikes {self.defender_name} critically! {roll_text} CRITICAL HIT! Damage: {self.damage}"
+                return f"Player strikes {self.defender_name} critically! {roll_text} CRITICAL HIT (natural 10)! Damage: {self.damage}"
             elif perspective == "defender_is_player":
-                return f"{self.attacker_name} lands a critical hit on you! {roll_text} CRITICAL HIT! Damage: {self.damage}"
+                return f"{self.attacker_name} lands a critical hit on you! {roll_text} CRITICAL HIT (natural 10)! Damage: {self.damage}"
             else:
-                return f"{self.attacker_name} strikes {self.defender_name} critically! {roll_text} CRITICAL HIT! Damage: {self.damage}"
+                return f"{self.attacker_name} strikes {self.defender_name} critically! {roll_text} CRITICAL HIT (natural 10)! Damage: {self.damage}"
 
         elif self.result == HitResult.HIT:
             if perspective == "attacker_is_player":
@@ -117,11 +118,11 @@ class CombatEvent:
 
         elif self.result == HitResult.CRITICAL_FAIL:
             if perspective == "attacker_is_player":
-                return f"Player attempts to strike {self.defender_name}... {roll_text} CRITICAL MISS!"
+                return f"Player attempts to strike {self.defender_name}... {roll_text} CRITICAL MISS (natural 1)!"
             elif perspective == "defender_is_player":
-                return f"{self.attacker_name} attempts to strike player... {roll_text} CRITICAL MISS!"
+                return f"{self.attacker_name} attempts to strike player... {roll_text} CRITICAL MISS (natural 1)!"
             else:
-                return f"{self.attacker_name} attempts to strike {self.defender_name}... {roll_text} CRITICAL MISS!"
+                return f"{self.attacker_name} attempts to strike {self.defender_name}... {roll_text} CRITICAL MISS (natural 1)!"
 
         # Fallback
         return f"Combat: {self.attacker_name} vs {self.defender_name}"

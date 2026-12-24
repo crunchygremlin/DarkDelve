@@ -287,6 +287,62 @@ class TestGameCombatMessageRouting(unittest.TestCase):
         self.assertGreater(len(self.game.message_log), 0)
 
 
+class TestOutOfRangeVerboseFilter(unittest.TestCase):
+    """Non-player out-of-range tries are hidden unless verbose mode is on (mosan: p_mxwe83yx_d93bf4)."""
+
+    def setUp(self):
+        import numpy as np
+        self.game = Game()
+        self.game.player = Entity(
+            x=0, y=0, char="@", color=(255, 255, 0), name="Adventurer",
+            blocks=True, hp=20, max_hp=20, power=5, defense=2, speed=100,
+        )
+        self.game.combat_message_log = {
+            "player_actions": [],
+            "against_player": [],
+            "observable": [],
+        }
+        self.game.message_log = []
+        self.game.combat_log.events.clear()
+        self.game.fov = np.ones((30, 30), dtype=bool)
+        self.verbose = False
+
+    def _monster(self, name, x, y):
+        return Entity(
+            x=x, y=y, char="g", color=(0, 255, 0), name=name,
+            blocks=True, hp=20, max_hp=20, power=5, defense=2, speed=100,
+        )
+
+    def test_monster_vs_monster_out_of_range_hidden_in_normal_mode(self):
+        guard = self._monster("Guard", 5, 5)
+        goblin = self._monster("Goblin", 8, 8)
+        self.game.verbose = False
+        self.game.attack(guard, goblin)
+        self.assertEqual(self.game.combat_message_log["observable"], [])
+        self.assertEqual(self.game.message_log, [])
+        self.assertEqual(len(self.game.combat_log.events), 0)
+        # Telemetry still records the event.
+        self.assertEqual(len(self.game.combat_damage_log.entries), 1)
+
+    def test_monster_vs_monster_out_of_range_shown_in_verbose_mode(self):
+        guard = self._monster("Guard", 5, 5)
+        goblin = self._monster("Goblin", 8, 8)
+        self.game.verbose = True
+        self.game.attack(guard, goblin)
+        self.assertEqual(len(self.game.combat_message_log["observable"]), 1)
+        self.assertEqual(len(self.game.message_log), 1)
+        self.assertIn("is out of range to attack", self.game.message_log[0])
+        self.assertEqual(len(self.game.combat_log.events), 1)
+
+    def test_player_out_of_range_feedback_stays_in_normal_mode(self):
+        goblin = self._monster("Goblin", 5, 5)
+        self.game.verbose = False
+        self.game.attack(self.game.player, goblin)
+        self.assertEqual(len(self.game.combat_message_log["player_actions"]), 1)
+        self.assertIn("is out of range to attack Goblin", self.game.message_log[0])
+        self.assertEqual(len(self.game.combat_log.events), 1)
+
+
 class TestUICombatMessageRendering(unittest.TestCase):
     """Test that UI renders three combat message lines correctly."""
 

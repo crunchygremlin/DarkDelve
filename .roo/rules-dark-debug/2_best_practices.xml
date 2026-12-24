@@ -114,7 +114,7 @@ def test_combat_resolver_damage():
     <rule>Read the complete error message and stack trace before reading code</rule>
     <rule>Identify the exact file, line number, and function from the stack trace</rule>
     <rule>Read at least 50 lines of context around the failure</rule>
-    <rule>Check architecture/gotchas.md for known pitfalls that match the symptom</rule>
+    <rule>Query the graph for known pitfalls that match the symptom: darkdelve_query kind=gotcha</rule>
     <rule>Form a hypothesis before touching code: "The bug is caused by X because Y"</rule>
     <rule>Verify the hypothesis by tracing the code path mentally</rule>
     <rule>If you cannot determine root cause, ask for more information</rule>
@@ -150,7 +150,7 @@ def test_combat_resolver_damage():
       <item>Test created that would have caught the bug</item>
       <item>Exact file and line identified</item>
       <item>Source code read with context</item>
-      <item>architecture/gotchas.md checked</item>
+      <item>graph checked (darkdelve_query kind=gotcha)</item>
       <item>Root cause hypothesis formed</item>
     </category>
     <category name="after_fix">
@@ -161,4 +161,5 @@ def test_combat_resolver_damage():
       <item>Report produced with root cause, fix, and test results</item>
     </category>
   </quality_checklist>
+<!-- architecture paths updated to graph queries (mosan: p_mxvvp6aw_0966ee) -->
 </best_practices>

@@ -25,10 +25,10 @@ database `.mosan/mosan.db` is committed as a development file; WAL/SHM and
 
 ## Layout
 
-- `mosan/` — copy of main Mosan 0.20.0 from `~/Code/mosan/mcp`. Only `store.js`
+- `mosan/` — copy of main Mosan 0.24.0 from `~/Code/mosan/mcp`. Only `store.js`
   differs: `dataRoot()` defaults to `<DarkDelve repo>/.mosan`. Do not edit code
   there; see `mosan/README.local.md`.
-- `server.js` — DarkDelve MCP server: copy of the Mosan server plus the 10
+- `server.js` — DarkDelve MCP server: copy of the Mosan 0.24.0 server plus the 10
   DarkDelve tools; uses `mosan/store.js`. The MCP entry `darkdelve` runs this.
 - `darkdelve-nodes.js` — read-only query layer (kinds, tags, concepts, systems,
   file and step lookup, concept inference).
@@ -56,11 +56,17 @@ database `.mosan/mosan.db` is committed as a development file; WAL/SHM and
 
 ## Tools (22)
 
-Generic Mosan 0.20.0 tools (12): `mosan_status`, `mosan_project`, `mosan_state`,
+Generic Mosan 0.24.0 tools (12): `mosan_status`, `mosan_project`, `mosan_state`,
 `mosan_note`, `mosan_log`, `mosan_read`, `mosan_closeout`, `mosan_review`,
 `mosan_propose`, `mosan_links`, `mosan_node`, `mosan_link`. Pass
 `project: "darkdelve"`. New notes and nodes get `system:<slug>` tags and
-`about concept:system:<slug>` edges inferred from the text.
+`about concept:system:<slug>` edges inferred from the text. The generic tools
+include plan mode (state `plan` and `milestones` with a `done_when` proof; the
+test lead call checks the current milestone), the structured role calls
+(proposal `integrator: {decision, reason}`; state `playtest: {goals, achieved,
+evidence}` then `director: {decision, reason}`), the integrator pass and test
+lead call wording, and session-history sampling (`mosan_read` type=sessions)
+(mosan: p_mxzz3j7h_d18605).
 
 DarkDelve tools (10):
 

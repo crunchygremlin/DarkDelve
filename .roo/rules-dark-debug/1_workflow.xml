@@ -29,7 +29,7 @@
       <actions>
         <action>Read the source code at the failure location</action>
         <action>Read up to 50 lines before and after the failure line</action>
-        <action>Check architecture/gotchas.md for known pitfalls</action>
+        <action>Query the graph for known pitfalls: darkdelve_query kind=gotcha (or file=architecture/gotchas.md)</action>
         <action>Form a hypothesis: "The bug is caused by X because Y"</action>
         <action>Verify the hypothesis by tracing the code path mentally</action>
       </actions>
@@ -190,9 +190,9 @@
   </stop_conditions>
 
   <architecture_upkeep>
-    <rule>After fixing, if the root cause was a new pitfall not in architecture/gotchas.md, add it with symptom/check/fix format.</rule>
-    <rule>After fixing, if the fix changed file structure or module layout, update architecture/INDEX.md file inventory.</rule>
-    <rule>If the fix changed the implementation status of a module, update architecture/system_overview.md.</rule>
+    <rule>After fixing, if the root cause was a new pitfall not in the graph (darkdelve_query kind=gotcha), add it via darkdelve_observe with symptom/check/fix format.</rule>
+    <rule>After fixing, if the fix changed file structure or module layout, update the graph: edit the archived doc under archive/graphed-2026-12-20/ and re-run node mcp/ingest.js.</rule>
+    <rule>If the fix changed the implementation status of a module, update the graph (re-run node mcp/ingest.js after editing the archived doc).</rule>
   </architecture_upkeep>
 
   <completion_criteria>
@@ -203,6 +203,7 @@
     <criterion>All tests pass: python -m pytest tests/ --tb=short -q</criterion>
     <criterion>Regression test added if one was missing</criterion>
     <criterion>Report produced with root cause, fix, and test results</criterion>
-    <criterion>architecture/gotchas.md updated if a new pitfall was discovered</criterion>
+    <criterion>Graph updated (darkdelve_observe) if a new pitfall was discovered</criterion>
   </completion_criteria>
+<!-- architecture paths updated to graph queries (mosan: p_mxvvp6aw_0966ee) -->
 </workflow_instructions>

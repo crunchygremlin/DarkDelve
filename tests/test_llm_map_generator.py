@@ -1,9 +1,16 @@
-"""Tests for LLM Map Generator."""
+"""Tests for LLM Map Generator.
+
+Covers the size-aware prompt example (mosan: p_my11r0n2_a8f630) and rejection
+logging (mosan: p_my11r0mt_7379a5).
+"""
 
 import pytest
 import json
 from unittest.mock import MagicMock, patch
-from src.domain.services.llm_map_generator import LLMMapGenerator
+from src.domain.services.llm_map_generator import (
+    LLMMapGenerator,
+    build_map_schema,
+)
 from src.domain.services.map_builder import MapBuilder
 
 
@@ -84,6 +91,41 @@ class TestLLMMapGenerator:
         assert used_llm
         assert len(result.rooms) == 2
 
+    def test_schema_example_is_valid_for_requested_size(self):
+        """The prompt example must obey its own rules at the real map size."""
+        for width, height in [(80, 43), (60, 40), (50, 30)]:
+            data = json.loads(build_map_schema(width, height))
+            assert data["width"] == width
+            assert data["height"] == height
+            builder = MapBuilder.from_map_data(data)
+            validation = builder.validate_map()
+            assert validation["valid"], validation["errors"]
+
+    def test_rejection_is_logged(self):
+        """A rejected map writes one failure entry with the validation errors."""
+        mock_ollama = MagicMock()
+        mock_ollama.generate.return_value = json.dumps({
+            "width": 60,
+            "height": 40,
+            "rooms": [],
+            "corridors": [],
+            "stairs": [],
+            "entities": [],
+        })
+        logger = MagicMock()
+        gen = LLMMapGenerator(ollama_service=mock_ollama, llm_logger=logger)
+
+        result, used_llm = gen.generate_map("test", 60, 40, 3)
+
+        assert result is None
+        assert not used_llm
+        logger.log_call.assert_called_once()
+        entry = logger.log_call.call_args[0][0]
+        assert entry.success is False
+        assert entry.call_type == "map_generation_rejected"
+        assert "Map has no rooms" in entry.error
+        assert "60x40 depth 3" in entry.error
+
     def test_generate_fallback(self):
         """Test procedural fallback generation."""
         gen = LLMMapGenerator(ollama_service=None)
@@ -133,7 +175,39 @@ class TestLLMMapGeneratorValidation:
             "entities": []
         })
 
-        gen = LLMMapGenerator(ollama_service=mock_ollama)
+        logger = MagicMock()
+        gen = LLMMapGenerator(ollama_service=mock_ollama, llm_logger=logger)
         result, used_llm = gen.generate_map("test")
 
         assert result is None
+        assert not used_llm
+        logger.log_call.assert_called_once()
+
+    def test_repairable_map_is_kept(self):
+        """Unconnected rooms and an off-floor entity are repaired, not rejected."""
+        mock_ollama = MagicMock()
+        mock_ollama.generate.return_value = json.dumps({
+            "width": 80,
+            "height": 43,
+            "rooms": [
+                {"x": 5, "y": 10, "width": 10, "height": 7, "room_id": "r1"},
+                {"x": 65, "y": 25, "width": 10, "height": 7, "room_id": "r2"},
+            ],
+            "corridors": [],
+            "stairs": [
+                {"x": 7, "y": 12, "direction": "up"},
+                {"x": 67, "y": 27, "direction": "down"},
+            ],
+            "entities": [{"x": 20, "y": 15, "type": "goblin", "name": "Goblin"}],
+        })
+        logger = MagicMock()
+        gen = LLMMapGenerator(ollama_service=mock_ollama, llm_logger=logger)
+
+        result, used_llm = gen.generate_map("test", 80, 43, 2)
+
+        assert result is not None
+        assert used_llm
+        assert result.validate_map()["valid"]
+        entity = result.entity_placements[0]
+        assert not result.dungeon_map[entity.x, entity.y]
+        logger.log_call.assert_not_called()

@@ -185,13 +185,62 @@ class ContentGenerator:
             return parser(result)
         return None
 
-    def generate_level_theme(self, depth: int, branch: str = "main", entity_theme: str = "", entity_mood: str = "") -> LevelTheme:
-        prompt = f"""Generate a roguelike level theme for depth {depth} in the {branch} branch.
+    @staticmethod
+    def _tone_rules(dial_values: Any) -> str:
+        """Turn the dial values into hard limits on the generated text."""
+        if not isinstance(dial_values, dict):
+            return ""
+        grit = int(dial_values.get("grit", 0) or 0)
+        alignment = int(dial_values.get("alignment", 0) or 0)
+        genre = str(dial_values.get("genre", "") or "")
+        rules = []
+        banned = ["dark", "decay", "rot", "corpse", "bones", "blood", "filth", "mold"]
+        if grit < 0:
+            rules.append("BANNED WORDS: " + ", ".join(banned) +
+                         ". Show swept stone, clean air, good light, sound stone.")
+        elif grit > 0:
+            rules.append("REQUIRED DETAIL: blood, rot, filth or old wounds must appear "
+                         "in the description and in one tone marker.")
+        if alignment > 0:
+            rules.append("Show care, repair or hope: a tended grave, a mended wall, a "
+                         "kind or fair inhabitant.")
+        elif alignment < 0:
+            rules.append("Show cruelty: a punishment that outlives the victim, a "
+                         "broken promise, a ruler who is obeyed from fear.")
+        if genre:
+            rules.append(f"GENRE: {genre}. Use this genre's props and words; name the "
+                         f"genre's signature object in one tone marker.")
+        return "\n".join(rules)
 
-        Return JSON:
+    def generate_level_theme(self, depth: int, branch: str = "main", entity_theme: str = "",
+                             entity_mood: str = "", dials: str = "",
+                             dial_values: Any = None) -> LevelTheme:
+        # The DM's story theme, mood and the player's tone dials must reach this
+        # prompt, or the level is themed by depth alone (mosan: n_my14mq8_1ff4fc).
+        intent_block = ""
+        if entity_theme or entity_mood:
+            intent_block += (f"DUNGEON THEME: {entity_theme or '(unset)'}\n"
+                             f"DUNGEON MOOD: {entity_mood or '(unset)'}\n")
+        if dials:
+            intent_block += f"{dials}\n"
+        style_rule = (
+            "STYLE RULE: every line must show the tone, not name it. Name three "
+            "concrete things the player sees or smells that could only belong to "
+            "this tone. Put them in \"tone_markers\". Do not reuse the words in the "
+            "tone line as your only evidence, and do not default to a crypt. "
+            "The level name must be new, not a copy of the dungeon theme.\n"
+            + self._tone_rules(dial_values)
+            + "\n"
+            if dials else ""
+        )
+        prompt = f"""Generate a roguelike level theme for depth {depth} in the {branch} branch.
+{intent_block}Match the name, description and hazards to this theme, mood and tone.
+{style_rule}
+Return JSON:
         {{
           "name": "theme name",
           "description": "atmospheric description",
+          "tone_markers": ["three concrete images of the tone"],
           "tile_set": "cave|ruins|crypt|fungal|crystal|abyssal",
           "room_types": ["standard", "vault", "shrine", "shop"],
           "monster_theme": "goblin|undead|demon|beast|elemental|abyssal",
@@ -201,10 +250,15 @@ class ContentGenerator:
         }}"""
 
         def parse(data):
+            description = data.get("description", "") or ""
+            markers = [str(m) for m in (data.get("tone_markers") or []) if str(m).strip()][:3]
+            if markers:
+                # The tone must be visible in the message the player reads.
+                description = f"{description.rstrip()} {', '.join(markers)}.".strip()
             return LevelTheme(
                 name=data.get("name", f"Level {depth}"),
                 difficulty=min(10, depth + 1),
-                description=data.get("description", ""),
+                description=description,
                 room_count=5 + depth,
                 trap_density=min(1.0, depth * 0.05),
                 treasure_density=max(0.1, 1.0 - depth * 0.05),
@@ -216,7 +270,9 @@ class ContentGenerator:
                 boss=data.get("boss", {})
             )
 
-        result = self._generate_cached(f"level_{depth}_{branch}", prompt, parse)
+        cache_key = f"level_{depth}_{branch}_{hash((entity_theme, entity_mood, dials)) & 0xffffffff}"
+        # The dial values shape the prompt (tone rules) as well as the dial line.
+        result = self._generate_cached(cache_key, prompt, parse)
         if result:
             return result
 

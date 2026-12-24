@@ -280,6 +280,73 @@ class MapBuilder:
             "entity_count": len(self.entity_placements),
         }
 
+    def repair_map(self) -> Dict[str, Any]:
+        """
+        Make a generated map valid without asking the LLM again.
+
+        Moves entities onto the nearest floor tile and joins each unreachable
+        room to the nearest reachable room with one corridor. The small model
+        often places entities one tile outside a room and leaves rooms
+        unconnected, so this keeps otherwise good layouts (mosan: p_my11r0n2_a8f630).
+
+        Returns:
+            Fresh validation result after repair
+
+        Joining and snapping pass (mosan: p_my132dca_137915).
+        """
+        if not self.rooms:
+            return self.validate_map()
+
+        # Join unreachable rooms to a reachable room.
+        for _ in range(len(self.rooms) + 1):
+            connected = self._check_connectivity(self.rooms[0].center)
+            unreachable = [r for r in self.rooms if r.center not in connected]
+            if not unreachable:
+                break
+            reachable = [r for r in self.rooms if r.center in connected]
+            if not reachable:
+                break
+
+            def gap(room: Room) -> float:
+                cx, cy = room.center
+                return min(
+                    ((cx - rx.center[0]) ** 2 + (cy - rx.center[1]) ** 2) ** 0.5
+                    for rx in reachable
+                )
+
+            target = min(unreachable, key=gap)
+            source = min(
+                reachable,
+                key=lambda r: (
+                    (r.center[0] - target.center[0]) ** 2
+                    + (r.center[1] - target.center[1]) ** 2
+                ),
+            )
+            self.create_corridor(source.center, target.center)
+
+        # Snap entities onto floor tiles inside a room.
+        room_tiles = [tile for room in self.rooms for tile in room.tiles]
+        for placement in self.entity_placements:
+            if self._is_floor(placement.x, placement.y):
+                continue
+            target = min(
+                room_tiles,
+                key=lambda t: (t[0] - placement.x) ** 2 + (t[1] - placement.y) ** 2,
+                default=None,
+            )
+            if target is not None:
+                placement.x, placement.y = target
+
+        return self.validate_map()
+
+    def _is_floor(self, x: int, y: int) -> bool:
+        """Return True when (x, y) is inside the map and is a floor tile."""
+        return (
+            0 <= x < self.width
+            and 0 <= y < self.height
+            and not self.dungeon_map[x, y]
+        )
+
     def _check_connectivity(self, start: Tuple[int, int]) -> Set[Tuple[int, int]]:
         """
         Flood fill from start position to find all reachable floor tiles.

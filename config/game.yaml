@@ -111,6 +111,15 @@ dungeon:
   height: 43
   max_depth: 26
   max_rooms: 12
+  milestone_depths: [2, 3]  # (mosan: p_mxx30xne_96b6a6)
+  milestone_heal: 60
+  milestone_nutrition: 200
+  early_depth_max: 4  # (mosan: p_mxx3244z_7ee9d9) extended to cover depth-4 cluster
+  early_depth_scatter_scale: 0.65  # (mosan: p_mxx3244z_7ee9d9) auto-tweaked after 2/8 depth-2 deaths in balance probe
+  guarded_resource_room_chance: 0.65
+  guarded_resource_room_min_depth: 3
+  guarded_resource_room_guards: 2
+  guarded_resource_room_items: 6
   room_max_size: 14
   room_min_size: 6
   width: 80
@@ -122,6 +131,11 @@ gameplay:
   base_nutrition_per_turn: 1
   hunger_enabled: true
   identification_enabled: true
+  verbose: false  # (mosan: p_mxwe83yx_d93bf4)
+  fov_radius: 8
+  level_drift_rate: 0.05
+  level_drift_max_new: 6
+  level_drift_elite_turns: 100
   max_nutrition: 2000
   permadeath: true
   score_on_quit: true
@@ -170,15 +184,46 @@ durability:
   - shrine
   - forge
 
+encounters:
+  adventurer_chance: 0.55
+  adventurer_min_depth: 3
+  adventurer_chasers: 2
+  adventurer_rescue_turns: 15
+  adventurer_stay_price: 50
+
 dungeon_master:
   enabled: true
   model: "qwen2.5-coder:7b-instruct"
   temperature: 0.7
   ollama_endpoint: "http://localhost:11434"
   log_path: "logs/llm_activity.json"
-  max_calls_per_turn: 5
-  enable_behavior_generation: true
-  enable_level_design: false
+  # Strategy-only cadence: the DM answers at run start and floor changes, never
+  # per entity or per turn. Per-entity behavior scripts stay off by default.
+  # (mosan: p_mxwe83yx_d93bf4)
+  max_calls_per_turn: 1
+  enable_run_theme: true
+  enable_floor_plan: true
+  enable_clue_generation: true
+  enable_behavior_generation: false
+  # Tone dials: intent for the LLM's level design, not engine numbers.
+  # alignment -2 evil .. +2 good, grit -2 clean .. +2 gritty, 0 = current feel.
+  # genre is free text (e.g. "grimdark fantasy", "cosmic horror").
+  theme_dials:
+    alignment: 0
+    grit: 0
+    genre: ""
+  # M3: perf gate for behavior scripts (max entities queued per floor).
+  behavior_max_entities: 5
+  # M5: optional LLM map generation (off by default; falls back to procedural).
+  enable_map_generation: false
+  # M2: optional LLM content generation in floor gen (items/monsters). Off by default.
+  enable_content_generation: false
+  content_items_per_floor: 3
+  content_monsters_per_floor: 2
+  content_use_depth_tier: true
+  content_prompt_max_seeds: 3
+  content_tags_items: ["martial", "arcane", "primal"]
+  content_tags_monsters: ["dungeon"]
   max_prompt_chars: 8000
   dm_model: "qwen2.5-coder:7b-instruct"
   dm_temperature: 0.7

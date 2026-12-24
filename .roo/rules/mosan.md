@@ -8,14 +8,22 @@ playtest runs). The game must not load it (mosan: p_mxvwtrt2_f1b0e1).
 - MCP entry: `darkdelve` (`mcp/server.js`). `mcp/mosan/` is the copied upstream store.
 - Database: `.mosan/mosan.db`. Project slug: `darkdelve`. The DB is committed as a
   development file; WAL/SHM and `.bak` backups are ignored.
-- Tools: `mosan_*` (upstream Mosan 0.20.0) plus `darkdelve_status`,
+- Tools: `mosan_*` (upstream Mosan 0.24.0) plus `darkdelve_status`,
   `darkdelve_query`, `darkdelve_topic`, `darkdelve_step_check`, `darkdelve_item`,
   `darkdelve_monster`, `darkdelve_level`, `darkdelve_area`,
   `darkdelve_playtest`, `darkdelve_observe`. Pass `project: "darkdelve"` on
   every `mosan_*` call. In a session with both servers, use the `darkdelve__*`
   tools for DarkDelve writes; bare `mosan__*` tools write to the hub DB
   (mosan: p_mxvwzutr_e3717f). After editing `mcp/server.js`, start a new session
-  to load new tools (mosan: p_mxvwzute_389436).
+  to load new tools (mosan: p_mxvwzute_389436). Plan mode (Mosan 0.24.0): for a
+  multi-step idea write `plan` and `milestones` (`done_when` proof, status) in
+  `mosan_state`; work the current milestone and mark it done only when its proof
+  passes; the test lead call checks that proof (mosan: p_mxzz3j7h_d18605). Role
+  calls: a proposal takes the integrator call
+  `integrator: {decision: take|queue|reject, reason}` (a final status needs
+  it); the final state with a current milestone takes the playtester call
+  `playtest: {goals, achieved, evidence}` then the director call
+  `director: {decision: advance|hold, reason}` (mosan: p_my005jtx_b8b5fb).
 - Graph: architecture docs, plans, docs, Roo rules, Roo modes and the dev-process
   step chain are stored by `mcp/ingest.js` (node-rule rebuild 2026-12-20)
   (mosan: p_mxvt6m4h_1f8010). Each graph node holds one idea, one command, one
@@ -81,3 +89,5 @@ Do not end a task on a review result.
 Setup record: sub-Mosan added 2026-12-20 (mosan: p_mxvpgq0x_13d484).
 Graph tools and first ingest added 2026-12-20 (mosan: p_mxvr76g2_32493f).
 Content catalog and playtest notebook added 2026-12-20 (mosan: p_mxvwtrt2_f1b0e1).
+Main Mosan 0.23.0 update (plan mode, integrator pass, test lead call, sessions) 2026-12-23 (mosan: p_mxzz3j7h_d18605).
+Main Mosan 0.24.0 update (integrator, playtester and director role calls) 2026-12-23 (mosan: p_my005jtx_b8b5fb).
