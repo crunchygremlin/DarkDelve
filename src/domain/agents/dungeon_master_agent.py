@@ -722,6 +722,71 @@ Return JSON: {{"strategy": "...", "tone": "...", "goal": "...", "knobs": {{...}}
             metrics.append({'depth': depth, 'elapsed_ms': elapsed_ms, 'cached': False, 'error': True})
             return {}
 
+    def generate_corpse_lines(self, depth: int, branch: str = "main",
+                              theme: str = "", mood: str = "",
+                              dials: str = "", tone_rules: str = "",
+                              count: int = 6) -> List[str]:
+        """Ask the model for 6-8 short corpse lines for this floor in one call.
+        Tone rules come from the dials (mosan: p_my1bnhsv_5c2489).
+
+        The pool is filled when the floor is built; on a kill the game picks
+        from it, so per-kill latency is zero. Returns [] on any failure so the
+        caller can fall back to a template. (mosan: p_my15c36p_a7d569)
+        """
+        count = max(3, min(10, int(count or 6)))
+        cache = getattr(self, '_corpse_line_cache', None)
+        if cache is None:
+            cache = {}
+            self._corpse_line_cache = cache
+        cache_key = (depth, branch, theme or self._entity_memory.theme,
+                     mood or self._entity_memory.mood, dials, count)
+        if cache_key in cache:
+            return list(cache[cache_key])
+
+        prompt = f"""You write the voice of a dungeon floor.
+Floor {depth} ({branch}). Theme: {theme or self._entity_memory.theme or 'dungeon'}.
+Mood: {mood or self._entity_memory.mood or 'grim'}.
+{dials or ''}
+{tone_rules or ''}
+Write {count} short corpse lines (one sentence each) for creatures killed on
+this floor. Each line must fit the theme, mood and tone. No gore beyond the tone.
+Return JSON: {{"lines": ["...", "..."]}}"""
+        start = time.time()
+        lines: List[str] = []
+        try:
+            raw = self.ollama.generate(prompt)
+            result = self._parse_json(raw) or {}
+            lines = [str(x).strip() for x in (result.get('lines') or []) if str(x).strip()]
+            lines = lines[:count]
+        except Exception:
+            lines = []
+        elapsed_ms = round((time.time() - start) * 1000, 2)
+        metrics = getattr(self, '_corpse_line_metrics', None)
+        if metrics is None:
+            metrics = []
+            self._corpse_line_metrics = metrics
+        metrics.append({'depth': depth, 'branch': branch, 'count': len(lines),
+                        'elapsed_ms': elapsed_ms, 'cached': False,
+                        'error': not bool(lines)})
+        try:
+            self.logger.log_call(LLMCallLog(
+                call_id=f"corpse_lines_{time.time()}",
+                timestamp=start,
+                context="corpse_lines",
+                entity_id=None,
+                prompt_summary=prompt[:200],
+                response_summary=str(lines)[:200],
+                latency_ms=elapsed_ms,
+                tokens_used=0,
+                success=bool(lines),
+                turn_number=0,
+                call_type='corpse_lines',
+            ))
+        except Exception:
+            pass
+        cache[cache_key] = list(lines)
+        return lines
+
     def design_level(
         self,
         player_profile: PlayerProfile,

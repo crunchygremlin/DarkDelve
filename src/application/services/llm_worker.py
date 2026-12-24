@@ -1,4 +1,7 @@
-"""LLM worker thread for background processing of LLM requests."""
+"""LLM worker thread for background processing of LLM requests.
+
+Corpse-line pool is generated synchronously in game.py instead (mosan: p_my15c36p_a7d569).
+"""
 
 import time
 import threading

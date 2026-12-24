@@ -205,6 +205,10 @@ dungeon_master:
   enable_floor_plan: true
   enable_clue_generation: true
   enable_behavior_generation: false
+  # One LLM call per floor: 6-8 short corpse lines. Picked from the pool on a
+  # kill, so per-kill latency is zero. Off by default (mosan: p_my15c36p_a7d569).
+  enable_corpse_lines: false
+  corpse_lines_count: 6
   # Tone dials: intent for the LLM's level design, not engine numbers.
   # alignment -2 evil .. +2 good, grit -2 clean .. +2 gritty, 0 = current feel.
   # genre is free text (e.g. "grimdark fantasy", "cosmic horror").

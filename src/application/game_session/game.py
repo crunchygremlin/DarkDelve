@@ -149,6 +149,9 @@ class Game:
         self.llm_calls_this_turn = 0
         # Per-floor scorecard: what the last floor cost each side of the argument.
         self.dm_context = self._new_dm_context()
+        # Pool of short corpse lines for this floor; filled when the floor is
+        # built. Picked on a kill, so per-kill latency is zero.
+        self.corpse_lines: List[str] = []
         
         # Entity story attributes
         self.clue_murals: Dict[Tuple[int, int], str] = {}
@@ -899,6 +902,26 @@ class Game:
 
         # TASK_DEPTH_THEME: group levels by the monster types that live there.
         self.current_theme.monster_theme = monster_theme_for_depth(depth)
+
+        # Corpse-line pool: one LLM call when the floor is built; picked on a
+        # kill, so per-kill latency is zero (mosan: p_my15c36p_a7d569).
+        # Tone rules passed in from the dials (mosan: p_my1bo6om_650c03).
+        # Agent prompt uses them (mosan: p_my1bnhsv_5c2489).
+        self.corpse_lines = []
+        if self.dm_enabled and self.dm_agent is not None and \
+                self.config.get('dungeon_master', {}).get('enable_corpse_lines', False):
+            try:
+                self.corpse_lines = self.dm_agent.generate_corpse_lines(
+                    depth=depth,
+                    branch=branch,
+                    theme=self.dm_agent.get_theme(),
+                    mood=self.dm_agent.get_mood(),
+                    dials=format_theme_dials(self.config),
+                    tone_rules=self.content_generator._tone_rules(theme_dials(self.config)),
+                    count=self.config.get('dungeon_master', {}).get('corpse_lines_count', 6),
+                )
+            except Exception:
+                self.corpse_lines = []
         
         # Emit entity mood telemetry at each depth
         if self.dm_enabled:
@@ -2803,7 +2826,13 @@ class Game:
                 self.combat_message_log[key] = self.combat_message_log[key][-20:]
     
     def on_kill(self, killer: Entity, victim: Entity):
-        self.add_message(f"{victim.name} is slain!")
+        pool = getattr(self, "corpse_lines", None) or []
+        if pool:
+            self.add_message(f"{victim.name} is slain! {random.choice(pool)}")
+        elif self.config.get('dungeon_master', {}).get('enable_corpse_lines', False):
+            self.add_message(f"{victim.name} is slain! {random.choice(('The dust settles.', 'Silence returns.', 'Another one falls.'))}")
+        else:
+            self.add_message(f"{victim.name} is slain!")
         # Make the victim non-blocking so player can move into the space
         victim.blocks = False
         if killer is self.player:
