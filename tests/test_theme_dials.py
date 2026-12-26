@@ -116,6 +116,7 @@ def _generate_theme(payload, **dials):
     return gen, theme, ollama.prompts[-1]
 
 
+# m14 bright tiles and hazard clamp proof (mosan: p_my15c36j_b8dd5c).
 def test_clean_grit_drops_lava_and_darkness():
     gen, theme, _ = _generate_theme(
         _theme_payload(["traps", "lava", "darkness"]), grit=-2)

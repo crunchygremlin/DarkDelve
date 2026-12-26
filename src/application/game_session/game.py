@@ -961,6 +961,7 @@ class Game:
         if not isinstance(theme_check, dict):
             theme_check = check_theme(self.current_theme)
         self._resolve_monster_theme(depth)
+        # Record post-clamp hazards for the m14 proof (mosan: p_my15c36j_b8dd5c).
         self.design_checks.append({
             'depth': depth, 'kind': 'theme', **theme_check,
             'resolved_monster_theme': self.current_theme.monster_theme,

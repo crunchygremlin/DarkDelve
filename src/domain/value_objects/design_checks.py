@@ -12,6 +12,7 @@ from typing import Any, Dict, List, Mapping
 
 from src.domain.value_objects.depth_scaling import VALID_MONSTER_THEMES
 
+# Bright tile options (temple, garden) and hazard checks follow the m14 dial fix (mosan: p_my15c36j_b8dd5c).
 ALLOWED_TILE_SETS = ("cave", "ruins", "crypt", "fungal", "crystal", "abyssal", "temple", "garden", "stone")
 ALLOWED_HAZARDS = ("traps", "lava", "gas", "darkness")
 ALLOWED_LOOT_THEMES = ("martial", "arcane", "divine", "primal")

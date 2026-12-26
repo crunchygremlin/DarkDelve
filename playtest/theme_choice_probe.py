@@ -44,6 +44,7 @@ THEME_BRIGHT = "A sunlit temple garden with singing fountains and white stone"
 MOOD_BRIGHT = "hopeful"
 THEME_CRYSTAL = "A frozen crystal cavern under the glacier"
 THEME_PRISON = "A forgotten prison at the world's edge; something old waits below."
+# temple and garden are the m14 bright tile options (mosan: p_my15c36j_b8dd5c).
 ALLOWED_TILES = ("cave", "ruins", "crypt", "fungal", "crystal", "abyssal", "temple", "garden")
 
 
