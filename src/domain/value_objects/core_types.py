@@ -4,6 +4,9 @@ These definitions are intentionally separate from
 ``src/domain/value_objects/combat_event.py``, which is a different event model
 used by the modular services. Phase C must reconcile the two models rather
 than treating them as interchangeable.
+
+MobTier values are mirrored as monster-concept tier nodes in the graph
+(mosan: p_my3klxq8_37e158).
 """
 
 from dataclasses import dataclass, field

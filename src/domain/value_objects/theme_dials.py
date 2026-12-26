@@ -7,6 +7,9 @@ the current default, so an unset config behaves exactly as before.
 - alignment: -2 evil, 0 neutral, +2 good
 - grit:      -2 clean, 0 neutral, +2 gritty
 - genre:     free text, e.g. "grimdark fantasy", "cosmic horror"
+
+The clamps are mirrored as rule nodes (mosan: p_my3klxpz_55e448) and the dials
+as knob nodes (mosan: p_my3klxq8_37e158) in the graph.
 """
 
 from typing import Any, Dict, Mapping
@@ -17,6 +20,7 @@ __all__ = [
     "GENRE_MAX_CHARS",
     "theme_dials",
     "format_theme_dials",
+    "theme_tone_block",
 ]
 
 DIAL_MIN = -2
@@ -64,3 +68,16 @@ def format_theme_dials(config: Mapping[str, Any]) -> str:
     if not parts:
         return ""
     return "TONE DIALS (fixed by the player, obey them): " + "; ".join(parts)
+
+
+def theme_tone_block(theme: str = "", mood: str = "", dials_line: str = "") -> str:
+    """Shared theme/mood/tone block used by the level-theme, floor-plan and map
+    prompts, so all three carry the same tone line for one config
+    (mosan: p_my15bf3r_6ca48d)."""
+    parts = []
+    if theme or mood:
+        parts.append(f"THEME: {theme or '(unset)'}")
+        parts.append(f"MOOD: {mood or '(unset)'}")
+    if dials_line:
+        parts.append(dials_line)
+    return " | ".join(parts)

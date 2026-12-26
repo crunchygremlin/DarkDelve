@@ -14,6 +14,65 @@ from src.domain.services.behavior_library import BehaviorLibrary
 class TestDungeonMasterAgent:
     """Tests for DungeonMasterAgent."""
 
+    def test_set_run_theme_rejects_unknown_mood(self, tmp_path):
+        """An LLM mood outside the allowed set falls back to a valid mood."""
+        class Mem:
+            summary = "one run"
+            player_archetypes = []
+            freed = False
+            hostile = False
+            runs_completed = 0
+            theme = None
+            mood = None
+
+            def set_theme(self, theme, mood):
+                self.theme = theme
+                self.mood = mood
+
+            def persist(self, path):
+                self.saved = path
+
+        agent = DungeonMasterAgent.__new__(DungeonMasterAgent)
+        agent.ollama = Mock()
+        agent.ollama.generate.return_value = '{"theme": "A dark vault", "mood": "suspenseful"}'
+        agent._read_logs_summary = Mock(return_value="")
+        agent._entity_memory = Mem()
+        agent._entity_memory_path = str(tmp_path / "memory.json")
+
+        agent.set_run_theme()
+
+        assert agent._entity_memory.theme == "A dark vault"
+        assert agent._entity_memory.mood == "cynical"
+
+    def test_set_run_theme_clamps_long_theme(self, tmp_path):
+        class Mem:
+            summary = "one run"
+            player_archetypes = []
+            freed = False
+            hostile = False
+            runs_completed = 0
+
+            def set_theme(self, theme, mood):
+                self.theme = theme
+                self.mood = mood
+
+            def persist(self, path):
+                pass
+
+        agent = DungeonMasterAgent.__new__(DungeonMasterAgent)
+        agent.ollama = Mock()
+        agent.ollama.generate.return_value = (
+            '{"theme": "' + "x" * 200 + '\\nsecond line", "mood": "hopeful"}')
+        agent._read_logs_summary = Mock(return_value="")
+        agent._entity_memory = Mem()
+        agent._entity_memory_path = str(tmp_path / "memory.json")
+
+        agent.set_run_theme()
+
+        assert len(agent._entity_memory.theme) == 160
+        assert "\n" not in agent._entity_memory.theme
+        assert agent._entity_memory.mood == "hopeful"
+
     def test_init(self):
         """Test agent initialization."""
         ollama = Mock()

@@ -137,11 +137,25 @@ function canonicalSpecs(data) {
     }));
   }
 
+  // Knobs and monster concepts come before monsters so monster edges resolve.
+  for (const k of data.knobs || []) {
+    specs.push(content.knobSpec(k));
+  }
+  for (const c of data.monster_concepts || []) {
+    specs.push(content.monsterConceptSpec(c));
+  }
+
   for (const m of data.floor1_monsters || []) {
+    const tier = m.role === "leader" ? "elite" : (m.role === "minion" || m.role === "solitary" || m.role === "worker" ? "minion" : "soldier");
+    const edges = [
+      { rel: "has_tier", dst: "monster-concept:tier:" + content.slug(tier) },
+    ];
+    if (m.ai_type) edges.push({ rel: "has_ai_type", dst: "monster-concept:ai_type:" + content.slug(m.ai_type) });
+    if (m.role) edges.push({ rel: "has_role", dst: "monster-concept:role:" + content.slug(m.role) });
     specs.push(content.monsterSpec({
       key: "monster:" + content.slug(m.name),
       name: m.name,
-      tier: m.role === "leader" ? "elite" : (m.role === "minion" || m.role === "solitary" || m.role === "worker" ? "minion" : "soldier"),
+      tier,
       hp: m.hp,
       power: m.power,
       defense: m.defense,
@@ -152,6 +166,8 @@ function canonicalSpecs(data) {
       commands: m.commands,
       group_size: m.group_size,
       depth: 1,
+      monster_kind: "base",
+      edges,
       description: "Floor 1 template (" + m.key + "), symbol " + m.symbol + ".",
       source: "config/floor1_monsters.yaml",
       meta: { floor1_key: m.key, fears_guards: m.fears_guards, loot_behavior: m.loot_behavior, collects_items: m.collects_items },
@@ -159,13 +175,16 @@ function canonicalSpecs(data) {
   }
 
   for (const m of data.mob_types || []) {
+    const tier = m.mob_type === "dragon" ? "boss" : (m.mob_type === "orc" ? "soldier" : "minion");
     specs.push(content.monsterSpec({
       key: "monster:" + content.slug(m.name),
       name: m.name,
-      tier: m.mob_type === "dragon" ? "boss" : (m.mob_type === "orc" ? "soldier" : "minion"),
+      tier,
       hp: m.health,
       power: m.power,
       defense: m.defense,
+      monster_kind: "template",
+      edges: [{ rel: "has_tier", dst: "monster-concept:tier:" + content.slug(tier) }],
       description: "Legacy mob type " + m.mob_type + "; stats " + JSON.stringify(m.stats) + ".",
       source: "src/domain/entities/mob.py",
       meta: { mob_type: m.mob_type, stats: m.stats },
@@ -186,6 +205,11 @@ function canonicalSpecs(data) {
       ai_type: "commander",
       role: "final-challenge",
       depth: fin.depth,
+      monster_kind: "template",
+      edges: [
+        { rel: "has_tier", dst: "monster-concept:tier:boss" },
+        { rel: "has_ai_type", dst: "monster-concept:ai_type:commander" },
+      ],
       description: "Final challenge at depth " + fin.depth + " (" + fin.kind + "); save flag " + fin.save_flag + ".",
       source: "src/domain/value_objects/final_challenge.py",
     }));
@@ -334,6 +358,20 @@ function canonicalSpecs(data) {
       meta: { spawn_delta: fp.spawn_delta, item_delta: fp.item_delta, item_power_scale: fp.item_power_scale, clue_count: fp.clue_count },
     }));
   }
+
+  // Validation rules and game rules (rule:* nodes with scope + system links).
+  for (const r of [...(data.validation_rules || []), ...(data.game_rules || [])]) {
+    specs.push(content.ruleSpec({
+      key: r.key,
+      name: r.name,
+      text: r.text,
+      scope: r.scope,
+      about: r.about,
+      tags: r.tags,
+      meta: r.meta,
+      source: r.source,
+    }));
+  }
   return specs;
 }
 
@@ -461,6 +499,11 @@ function cacheSpecs(rows) {
       ai_type: mob.ai_type || null,
       depth: rec.depth >= 1 && rec.depth <= 26 ? rec.depth : null,
       description: "Cached LLM roster monster from " + [...rec.rosters].join(", ") + ".",
+      monster_kind: "instance",
+      edges: [
+        { rel: "has_tier", dst: "monster-concept:tier:" + content.slug(tier) },
+        ...(mob.ai_type ? [{ rel: "has_ai_type", dst: "monster-concept:ai_type:" + content.slug(mob.ai_type) }] : []),
+      ],
       tags: ["source:cache", "cache:monsters", "monster_name:" + content.slug(rec.name), "roster:" + content.slug(rec.theme)],
       source: "cache/content.db",
       meta: { rosters: [...rec.rosters], theme: rec.theme, raw_tier: mob.tier, cache_kind: "monster" },

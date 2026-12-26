@@ -1,0 +1,58 @@
+[map:current] 1/4 parse=True all=True failed=[] lat=24632.4ms
+[map:current] 2/4 parse=True all=True failed=[] lat=11163.7ms
+[map:current] 3/4 parse=True all=True failed=[] lat=9499.8ms
+[map:current] 4/4 parse=True all=False failed=['rooms_in_bounds'] lat=9294.3ms
+[map:bounds_check] 1/4 parse=True all=True failed=[] lat=10484.8ms
+[map:bounds_check] 2/4 parse=True all=True failed=[] lat=13971.6ms
+[map:bounds_check] 3/4 parse=True all=True failed=[] lat=10242.2ms
+[map:bounds_check] 4/4 parse=True all=True failed=[] lat=9506.5ms
+[map:four_rooms] 1/4 parse=True all=True failed=[] lat=10289.2ms
+[map:four_rooms] 2/4 parse=True all=True failed=[] lat=9451.1ms
+[map:four_rooms] 3/4 parse=True all=True failed=[] lat=9466.5ms
+[map:four_rooms] 4/4 parse=True all=True failed=[] lat=9299.6ms
+[roster:current] 1/4 parse=True all=True failed=[] lat=16867.9ms
+[roster:current] 2/4 parse=True all=False failed=['engine_coercion_clean'] lat=16452.1ms
+[roster:current] 3/4 parse=True all=False failed=['unique_names'] lat=16154.4ms
+[roster:current] 4/4 parse=True all=True failed=[] lat=16034.3ms
+[roster:strict_symbol_ranges] 1/4 parse=True all=True failed=[] lat=16420.1ms
+[roster:strict_symbol_ranges] 2/4 parse=True all=False failed=['unique_names'] lat=16650.1ms
+[roster:strict_symbol_ranges] 3/4 parse=True all=False failed=['unique_names'] lat=16086.3ms
+[roster:strict_symbol_ranges] 4/4 parse=True all=True failed=[] lat=16212.9ms
+[floor_plan:current] 1/3 parse=True all=True failed=[] lat=5573.9ms
+[floor_plan:current] 2/3 parse=True all=False failed=['knobs_in_range'] lat=2652.2ms
+[floor_plan:current] 3/3 parse=True all=False failed=['goal_fit'] lat=2742.9ms
+[clues:current] 1/3 parse=True all=True failed=[] lat=3170.8ms
+[clues:current] 2/3 parse=True all=True failed=[] lat=3028.2ms
+[clues:current] 3/3 parse=True all=True failed=[] lat=3091.2ms
+[corpse_lines:current] 1/3 parse=True all=True failed=[] lat=2964.4ms
+[corpse_lines:current] 2/3 parse=True all=True failed=[] lat=2264.3ms
+[corpse_lines:current] 3/3 parse=True all=True failed=[] lat=2923.7ms
+[run_theme:current] 1/3 parse=True all=False failed=['mood_valid'] lat=1189.8ms
+[run_theme:current] 2/3 parse=True all=True failed=[] lat=1197.4ms
+[run_theme:current] 3/3 parse=True all=True failed=[] lat=1222.9ms
+[content_monsters:current] 1/3 parse=True all=False failed=['tier_word_valid', 'engine_tier_ok'] lat=4463.5ms
+[content_monsters:current] 2/3 parse=True all=False failed=['tier_word_valid', 'engine_tier_ok'] lat=4821.7ms
+[content_monsters:current] 3/3 parse=True all=False failed=['tier_word_valid', 'engine_tier_ok'] lat=4826.9ms
+[content_monsters:word_tier] 1/3 parse=True all=True failed=[] lat=5012.3ms
+[content_monsters:word_tier] 2/3 parse=True all=True failed=[] lat=4767.5ms
+[content_monsters:word_tier] 3/3 parse=True all=True failed=[] lat=4701.6ms
+[content_items:current] 1/3 parse=True all=False failed=['symbol_single_ascii', 'fields_complete', 'numeric_fields_ok'] lat=9453.1ms
+[content_items:current] 2/3 parse=True all=False failed=['symbol_single_ascii', 'fields_complete', 'numeric_fields_ok'] lat=8833.2ms
+[content_items:current] 3/3 parse=True all=False failed=['symbol_single_ascii', 'fields_complete', 'numeric_fields_ok'] lat=8083.4ms
+[content_items:numeric_fields] 1/3 parse=True all=True failed=[] lat=8878.1ms
+[content_items:numeric_fields] 2/3 parse=True all=True failed=[] lat=8577.4ms
+[content_items:numeric_fields] 3/3 parse=True all=False failed=['numeric_fields_ok'] lat=8853.2ms
+wrote /home/danny/Code/DarkDelve/playtest/reports/llm-interrogation-round2-2026-12-26.json and /home/danny/Code/DarkDelve/playtest/reports/llm-interrogation-round2-2026-12-26.md
+SUMMARY map:current n=4 parse_ok=4/4 engine_first_valid=4/4 engine_valid=4/4 all_rules_pass=3/4
+SUMMARY map:bounds_check n=4 parse_ok=4/4 engine_first_valid=4/4 engine_valid=4/4 all_rules_pass=4/4
+SUMMARY map:four_rooms n=4 parse_ok=4/4 engine_first_valid=4/4 engine_valid=4/4 all_rules_pass=4/4
+SUMMARY roster:current n=4 parse_ok=4/4 engine_count_ok=4/4 engine_tiers_ok=4/4 engine_powers_ok=4/4 engine_accepted=4/4 engine_coercion_clean=3/4 all_rules_pass=2/4
+SUMMARY roster:strict_symbol_ranges n=4 parse_ok=4/4 engine_count_ok=4/4 engine_tiers_ok=4/4 engine_powers_ok=4/4 engine_accepted=4/4 engine_coercion_clean=4/4 all_rules_pass=2/4
+SUMMARY floor_plan:current n=3 parse_ok=3/3 all_rules_pass=1/3
+SUMMARY clues:current n=3 parse_ok=3/3 all_rules_pass=3/3
+SUMMARY corpse_lines:current n=3 parse_ok=3/3 all_rules_pass=3/3
+SUMMARY run_theme:current n=3 parse_ok=3/3 all_rules_pass=2/3
+SUMMARY content_monsters:current n=3 parse_ok=3/3 engine_tier_ok=0/3 all_rules_pass=0/3
+SUMMARY content_monsters:word_tier n=3 parse_ok=3/3 engine_tier_ok=3/3 all_rules_pass=3/3
+SUMMARY content_items:current n=3 parse_ok=3/3 all_rules_pass=0/3
+SUMMARY content_items:numeric_fields n=3 parse_ok=3/3 all_rules_pass=2/3

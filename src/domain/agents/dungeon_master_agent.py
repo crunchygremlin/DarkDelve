@@ -8,6 +8,7 @@ from src.domain.value_objects.behavior_script import BehaviorScript
 from src.domain.value_objects.perception import PerceptionStatus
 from src.domain.value_objects.social import SocialStructure
 from src.domain.value_objects.floor_plan import STRATEGIES
+from src.domain.value_objects.theme_dials import theme_tone_block
 from src.domain.value_objects.power_levels import PlayerProfile
 from src.domain.value_objects.llm_logging import (
     LLMLogger, LLMCallLog, ContextWindowDiagnostics, estimate_tokens
@@ -26,6 +27,8 @@ from src.domain.services.level_design_service import LevelDesignService
 from src.infrastructure.repositories.content_repository import ContentRepository
 
 __all__ = ["DungeonMasterAgent"]
+
+ALLOWED_MOODS = ("cynical", "hopeful", "desperate", "insane_hostile", "serene")
 
 
 class DungeonMasterAgent:
@@ -566,14 +569,22 @@ PAST ARCHETYPES SEEN: {mem.player_archetypes}
 WERE YOU FREED BEFORE: {mem.freed}; ARE YOU HOSTILE: {mem.hostile}
 RECENT GAME LOGS: {logs_summary}
 Set the dungeon's STORY THEME and your starting MOOD for this run.
-Return JSON: {{"theme": "<one-line story theme>", "mood": "cynical|hopeful|desperate|insane_hostile|serene"}}"""
+Keep "theme" to one line, one short sentence of 15 words or fewer, and 160 characters or fewer.
+"mood" must be exactly one of: cynical, hopeful, desperate, insane_hostile, serene.
+Return JSON: {{"theme": "<one-line story theme>", "mood": "cynical"}}"""
+        fallback_mood = "insane_hostile" if mem.hostile else "cynical"
         try:
             resp = self.ollama.generate(prompt)
             data = self._parse_json(resp) or {}
-            theme = data.get("theme", "") or self._default_theme()
-            mood = data.get("mood", "") or ("insane_hostile" if mem.hostile else "cynical")
+            theme = str(data.get("theme", "") or self._default_theme()).strip()
+            if "\n" in theme or "\r" in theme:
+                theme = theme.splitlines()[0].strip()
+            theme = theme[:160] or self._default_theme()
+            mood = str(data.get("mood", "") or fallback_mood).strip().lower()
+            if mood not in ALLOWED_MOODS:
+                mood = fallback_mood
         except Exception:
-            theme, mood = self._default_theme(), ("insane_hostile" if mem.hostile else "cynical")
+            theme, mood = self._default_theme(), fallback_mood
         mem.set_theme(theme, mood)
         mem.persist(self._entity_memory_path)
         # telemetry
@@ -662,6 +673,7 @@ Design floor {depth} as a whole before it exists.
 ENTITY THEME: {theme or self._entity_memory.theme}
 ENTITY MOOD: {mood or self._entity_memory.mood}
 {dials or ""}
+{theme_tone_block(theme or self._entity_memory.theme, mood or self._entity_memory.mood, dials or "")}
 GUARDIAN PRESSURE: {pressure:.2f} (1.0 = full garrison, 0.18 = almost drained)
 STONES TAKEN: {stones_taken}
 PLAYER POWER: {player_power}
@@ -681,8 +693,11 @@ You set intent only. The engine sets every number, band, cap and spawn count.
 Use the last floor to keep the next contest legible: do not answer a walkover with
 another walkover, and do not answer a near-death floor with a wall.
 A floor goal is a local objective for this floor, never a new win condition.
+Keep "tone" to 80 characters or fewer and "goal" to 120 characters or fewer.
 Optionally return knob changes for this floor in "knobs" (unknown names are
 ignored and values are clamped to the listed ranges; omit to keep current values).
+When you return "knobs", use only values inside the listed range; never write a
+value above the maximum or below the minimum.
 Use only names from GAME KNOBS above. GUARDIAN PRESSURE and STONES TAKEN are
 inputs you cannot set; they come from the player's actions.
 Return JSON: {{"strategy": "...", "tone": "...", "goal": "...", "knobs": {{...}}}}"""

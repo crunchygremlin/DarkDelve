@@ -4,6 +4,9 @@ The model sees each knob's current value and allowed range. Any value it
 proposes is clamped by the engine, and unknown names are dropped, so a floor
 plan can never push a knob outside its bounds or leak into global config.
 (mosan: p_mxwe83yx_d93bf4)
+
+Graph: knob nodes are exported by mcp/export-content.py (mosan: p_my3klxq8_37e158);
+knob override clamps are the rule:knob_overrides_clamp node (mosan: p_my3klxpz_55e448).
 """
 
 from dataclasses import dataclass

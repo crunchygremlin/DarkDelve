@@ -47,8 +47,28 @@ function dbTotals() {
   } finally { d.close(); }
 }
 
+// Rule nodes verified by the passive design checks recorded in a run.
+const DESIGN_RULES = {
+  floor_plan: ["rule:validate_floor_plan", "rule:knob_overrides_clamp"],
+  theme: ["rule:theme_prompt_constraints", "rule:monster_theme_resolution", "rule:theme_value_clamp"],
+  map: ["rule:map_prompt_constraints", "rule:validate_map_rooms", "rule:validate_map_stairs_on_floor",
+        "rule:validate_map_entities_on_floor", "rule:validate_map_reachability",
+        "rule:validate_map_stair_warnings", "rule:repair_map", "rule:map_repair_acceptance"],
+  roster: ["rule:roster_band_clamp"],
+};
+function designVerifies(dc) {
+  const s = dc && dc.summary && typeof dc.summary === "object" ? dc.summary : null;
+  if (!s) return [];
+  const out = [];
+  if (s.floor_plan && s.floor_plan.checked > 0) out.push(...DESIGN_RULES.floor_plan);
+  if (s.theme && s.theme.checked > 0) out.push(...DESIGN_RULES.theme);
+  if (s.map && s.map.checked > 0) out.push(...DESIGN_RULES.map);
+  if (s.roster && s.roster.checked > 0) out.push(...DESIGN_RULES.roster);
+  return out;
+}
+
 function main() {
-  if (!args.file) throw new Error("--file is required (JSON output from balance_probe.py)");
+  if (!args.file) throw new Error("--file is required (JSON output from balance_probe.py or dm_run.py)");
   const fileAbs = path.resolve(ROOT, String(args.file));
   if (!fs.existsSync(fileAbs)) throw new Error("file not found: " + args.file);
   const payload = JSON.parse(fs.readFileSync(fileAbs, "utf8"));
@@ -60,14 +80,18 @@ function main() {
   const policy = String(args.policy || "SmartExploration");
   const source = String(args.source || "balance_probe");
   const relFile = path.relative(ROOT, fileAbs).split(path.sep).join("/");
-  const metrics = payload.survival && payload.survival.summary ? payload.survival.summary : null;
+  const metrics = payload.survival && payload.survival.summary ? payload.survival.summary : (payload.summary || null);
+  const llm = payload.config && payload.config.llm != null ? !!payload.config.llm : null;
 
   if (!DRY) store.ensureProject(PROJECT, { root: ROOT });
   const dataRef = {
     path: relFile,
     kind: "json",
-    command: "venv/bin/python playtest/balance_probe.py --survival --json-out " + relFile,
-    note: "balance probe survival runs (" + runs.length + " runs, batch " + batch + ")",
+    command: (source === "dm_run"
+      ? "venv/bin/python playtest/dm_run.py --llm --out "
+      : "venv/bin/python playtest/balance_probe.py --survival --json-out ") + relFile,
+    note: (source === "dm_run" ? "DM design-check runs" : "balance probe survival runs") +
+      " (" + runs.length + " runs, batch " + batch + ")",
   };
   const warnings = [];
   let created = 0, updated = 0;
@@ -90,11 +114,15 @@ function main() {
       power: run.power,
       max_hp: run.max_hp,
       death_cause: run.death_cause,
+      killed_by: run.killed_by,
+      design_checks: run.design_checks || null,
+      verifies: designVerifies(run.design_checks || null),
+      llm,
       batch,
       source,
       data_ref: dataRef,
       tags: ["source:" + content.slug(source)],
-      meta: { batch_summary: metrics || undefined },
+      meta: { batch_summary: metrics || undefined, config: payload.config || undefined },
     });
     if (DRY) { created++; continue; }
     const res = content.upsertContent(spec);

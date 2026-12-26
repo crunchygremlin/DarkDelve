@@ -3,6 +3,9 @@
 The model sets a *strategy*, a *tone*, and a local *goal*. Every number that
 reaches the dungeon (spawn counts, loot counts, item power) comes from the
 strategy table and the apply helpers below, never from the model.
+
+Validation and apply limits are mirrored as rule nodes in the graph
+(mosan: p_my3klxpz_55e448).
 """
 
 from dataclasses import dataclass, field

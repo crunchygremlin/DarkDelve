@@ -1,0 +1,92 @@
+{
+ "prompt": "Create exactly 8 monsters for a undead level at depth 3.\nThe dungeon is themed 'undead'. ALL monsters must be undead-type creatures - no off-theme creatures.\nHARD POWER LIMIT: every 'power' integer MUST be inside [12, 20]. Never write a power above 20 or below 12. Every 'defense' integer MUST be inside [2, 8].\nTier mix (REQUIRED, exactly): 2 minion, 3 soldier, 2 elite, 1 boss (8 total).\nUse this slot table, one monster per slot, in order (tier, allowed power):\nslot 1: minion, power MUST be one of: 12, 13, 14 (15 is FORBIDDEN)\nslot 2: minion, power MUST be one of: 12, 13, 14 (15 is FORBIDDEN)\nslot 3: soldier, power MUST be one of: 15, 16 (17 is FORBIDDEN)\nslot 4: soldier, power MUST be one of: 15, 16 (17 is FORBIDDEN)\nslot 5: soldier, power MUST be one of: 15, 16 (17 is FORBIDDEN)\nslot 6: elite, power MUST be one of: 17, 18 (19 is FORBIDDEN)\nslot 7: elite, power MUST be one of: 17, 18 (19 is FORBIDDEN)\nslot 8: boss, power MUST be one of: 19, 20\nPut the slot's tier name (minion, soldier, elite or boss) as a string in each monster's 'tier' field.\nEvery monster must have a DIFFERENT name; never repeat a name from an earlier slot (examples: Undead Scout, Undead Archer, Undead Brute, Undead Warrior, Undead Shaman, Undead Berserker, Undead Captain, Undead King).\nKeep every power inside the slot range above; the boss has the highest power. Never put a minion above 14.\nCheck each slot before you answer: if its power is not between the two numbers shown for that slot, change the power to fit.\nEach monster: name, symbol (ONE ASCII character: exactly one letter, g for minions, s for soldiers, e for the elite, B for the boss; never a word or two letters), tier, hp, power, defense, speed, skills[], ai_type.\nReturn JSON: {\"mobs\": [8 objects]}",
+ "samples": [
+  {
+   "i": 0,
+   "parse_error": null,
+   "tiers": [
+    "minion",
+    "minion",
+    "soldier",
+    "soldier",
+    "soldier",
+    "elite",
+    "elite",
+    "boss"
+   ],
+   "powers": [
+    13,
+    12,
+    16,
+    15,
+    16,
+    17,
+    18,
+    20
+   ],
+   "coercion": {
+    "power_clamped": 0,
+    "defense_clamped": 0,
+    "tiers_changed": 0
+   }
+  },
+  {
+   "i": 1,
+   "parse_error": null,
+   "tiers": [
+    "minion",
+    "minion",
+    "soldier",
+    "soldier",
+    "soldier",
+    "elite",
+    "elite",
+    "boss"
+   ],
+   "powers": [
+    12,
+    13,
+    16,
+    15,
+    16,
+    18,
+    17,
+    20
+   ],
+   "coercion": {
+    "power_clamped": 0,
+    "defense_clamped": 0,
+    "tiers_changed": 0
+   }
+  },
+  {
+   "i": 2,
+   "parse_error": null,
+   "tiers": [
+    "minion",
+    "minion",
+    "soldier",
+    "soldier",
+    "soldier",
+    "elite",
+    "elite",
+    "boss"
+   ],
+   "powers": [
+    13,
+    12,
+    16,
+    15,
+    15,
+    18,
+    17,
+    20
+   ],
+   "coercion": {
+    "power_clamped": 0,
+    "defense_clamped": 0,
+    "tiers_changed": 0
+   }
+  }
+ ]
+}

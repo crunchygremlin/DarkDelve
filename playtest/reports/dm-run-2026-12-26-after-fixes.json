@@ -1,0 +1,325 @@
+{
+  "config": {
+    "dials": {},
+    "flags": {
+      "enable_content_generation": true,
+      "enable_corpse_lines": true,
+      "enable_map_generation": true
+    },
+    "llm": true,
+    "player_class": "warrior",
+    "turns": 320
+  },
+  "runs": [
+    {
+      "death_cause": null,
+      "depth": 4,
+      "design_checks": {
+        "floors": [
+          {
+            "checked": true,
+            "depth": 2,
+            "goal_chars": 62,
+            "goal_trimmed": false,
+            "kind": "floor_plan",
+            "knob_issues": [],
+            "knobs_accepted": 3,
+            "knobs_clamped": 0,
+            "knobs_dropped": 0,
+            "knobs_proposed": 3,
+            "raw_is_dict": true,
+            "strategy": "gauntlet",
+            "strategy_valid": true,
+            "tone_chars": 18,
+            "tone_trimmed": false
+          },
+          {
+            "checked": true,
+            "depth": 2,
+            "hazards": [
+              "traps"
+            ],
+            "invalid_hazards": [],
+            "kind": "theme",
+            "loot_theme": "martial",
+            "loot_theme_valid": true,
+            "monster_theme": "goblin",
+            "monster_theme_valid": true,
+            "resolved_loot_theme": "martial",
+            "resolved_monster_theme": "goblin",
+            "resolved_tile_set": "crypt",
+            "tile_set": "crypt",
+            "tile_set_valid": true
+          },
+          {
+            "after_repair_errors": [],
+            "checked": true,
+            "corridors": 3,
+            "depth": 2,
+            "entities": 2,
+            "error_kinds": [],
+            "errors": [],
+            "final_valid": true,
+            "first_valid": true,
+            "height": 43,
+            "kind": "map",
+            "outcome": "accepted",
+            "prompt_checks": {
+              "coords_in_bounds": false,
+              "corridor_centres_ok": false,
+              "entities_in_rooms": false,
+              "height": 43,
+              "rooms_in_range": true,
+              "rooms_no_overlap": true,
+              "size_ok": true,
+              "stairs_in_rooms": false,
+              "violations": [
+                "corridors_not_centred",
+                "stairs_outside_rooms",
+                "entities_outside_rooms",
+                "coords_out_of_bounds"
+              ],
+              "width": 80
+            },
+            "repaired": false,
+            "rooms": 4,
+            "stairs": 2,
+            "width": 80
+          },
+          {
+            "defense_clamped": 0,
+            "depth": 2,
+            "kind": "roster",
+            "power_clamped": 0,
+            "source": "llm",
+            "theme": "goblin",
+            "tiers_changed": 0
+          },
+          {
+            "checked": true,
+            "depth": 3,
+            "goal_chars": 80,
+            "goal_trimmed": false,
+            "kind": "floor_plan",
+            "knob_issues": [],
+            "knobs_accepted": 2,
+            "knobs_clamped": 0,
+            "knobs_dropped": 0,
+            "knobs_proposed": 2,
+            "raw_is_dict": true,
+            "strategy": "standard",
+            "strategy_valid": true,
+            "tone_chars": 16,
+            "tone_trimmed": false
+          },
+          {
+            "checked": true,
+            "depth": 3,
+            "hazards": [
+              "traps"
+            ],
+            "invalid_hazards": [],
+            "kind": "theme",
+            "loot_theme": "martial",
+            "loot_theme_valid": true,
+            "monster_theme": "undead",
+            "monster_theme_valid": true,
+            "resolved_loot_theme": "martial",
+            "resolved_monster_theme": "undead",
+            "resolved_tile_set": "crypt",
+            "tile_set": "crypt",
+            "tile_set_valid": true
+          },
+          {
+            "after_repair_errors": [],
+            "checked": true,
+            "corridors": 4,
+            "depth": 3,
+            "entities": 2,
+            "error_kinds": [],
+            "errors": [],
+            "final_valid": true,
+            "first_valid": true,
+            "height": 43,
+            "kind": "map",
+            "outcome": "accepted",
+            "prompt_checks": {
+              "coords_in_bounds": false,
+              "corridor_centres_ok": false,
+              "entities_in_rooms": false,
+              "height": 43,
+              "rooms_in_range": true,
+              "rooms_no_overlap": true,
+              "size_ok": true,
+              "stairs_in_rooms": false,
+              "violations": [
+                "corridors_not_centred",
+                "stairs_outside_rooms",
+                "entities_outside_rooms",
+                "coords_out_of_bounds"
+              ],
+              "width": 80
+            },
+            "repaired": false,
+            "rooms": 5,
+            "stairs": 2,
+            "width": 80
+          },
+          {
+            "defense_clamped": 0,
+            "depth": 3,
+            "kind": "roster",
+            "power_clamped": 0,
+            "source": "llm",
+            "theme": "undead",
+            "tiers_changed": 2
+          },
+          {
+            "checked": true,
+            "depth": 4,
+            "goal_chars": 64,
+            "goal_trimmed": false,
+            "kind": "floor_plan",
+            "knob_issues": [],
+            "knobs_accepted": 3,
+            "knobs_clamped": 0,
+            "knobs_dropped": 0,
+            "knobs_proposed": 3,
+            "raw_is_dict": true,
+            "strategy": "gauntlet",
+            "strategy_valid": true,
+            "tone_chars": 24,
+            "tone_trimmed": false
+          },
+          {
+            "checked": true,
+            "depth": 4,
+            "hazards": [
+              "traps"
+            ],
+            "invalid_hazards": [],
+            "kind": "theme",
+            "loot_theme": "martial",
+            "loot_theme_valid": true,
+            "monster_theme": "undead",
+            "monster_theme_valid": true,
+            "resolved_loot_theme": "martial",
+            "resolved_monster_theme": "undead",
+            "resolved_tile_set": "crypt",
+            "tile_set": "crypt",
+            "tile_set_valid": true
+          },
+          {
+            "after_repair_errors": [],
+            "checked": true,
+            "corridors": 3,
+            "depth": 4,
+            "entities": 3,
+            "error_kinds": [],
+            "errors": [],
+            "final_valid": true,
+            "first_valid": true,
+            "height": 43,
+            "kind": "map",
+            "outcome": "accepted",
+            "prompt_checks": {
+              "coords_in_bounds": false,
+              "corridor_centres_ok": false,
+              "entities_in_rooms": false,
+              "height": 43,
+              "rooms_in_range": true,
+              "rooms_no_overlap": true,
+              "size_ok": true,
+              "stairs_in_rooms": false,
+              "violations": [
+                "corridors_not_centred",
+                "stairs_outside_rooms",
+                "entities_outside_rooms",
+                "coords_out_of_bounds"
+              ],
+              "width": 80
+            },
+            "repaired": false,
+            "rooms": 4,
+            "stairs": 2,
+            "width": 80
+          },
+          {
+            "defense_clamped": 0,
+            "depth": 4,
+            "kind": "roster",
+            "power_clamped": 0,
+            "source": "llm",
+            "theme": "undead",
+            "tiers_changed": 0
+          }
+        ],
+        "summary": {
+          "floor_plan": {
+            "checked": 3,
+            "goal_trimmed": 0,
+            "knobs_accepted": 8,
+            "knobs_clamped": 0,
+            "knobs_dropped": 0,
+            "knobs_proposed": 8,
+            "missing": 0,
+            "strategy_fallback": 0,
+            "strategy_valid": 3,
+            "tone_trimmed": 0
+          },
+          "floors_checked": 3,
+          "map": {
+            "checked": 3,
+            "error_kinds": {},
+            "first_valid": 3,
+            "outcomes": {
+              "accepted": 3
+            },
+            "prompt_violations": {
+              "coords_out_of_bounds": 3,
+              "corridors_not_centred": 3,
+              "entities_outside_rooms": 3,
+              "stairs_outside_rooms": 3
+            },
+            "rejected": 0,
+            "repaired": 0
+          },
+          "roster": {
+            "checked": 3,
+            "defense_clamped": 0,
+            "fallback": 0,
+            "llm": 3,
+            "power_clamped": 0,
+            "tiers_changed": 2
+          },
+          "theme": {
+            "checked": 3,
+            "invalid_hazards": 0,
+            "loot_theme_invalid": 0,
+            "monster_theme_fallback": 0,
+            "monster_theme_valid": 3,
+            "tile_set_invalid": 0
+          }
+        }
+      },
+      "dials": {},
+      "flags": {
+        "enable_content_generation": true,
+        "enable_corpse_lines": true,
+        "enable_map_generation": true
+      },
+      "killed_by": null,
+      "kills": 39,
+      "level": 6,
+      "llm": true,
+      "max_hp": 73,
+      "outcome": "max_turns",
+      "policy": "SmartExploration",
+      "power": 15,
+      "seed": 20260605,
+      "start_depth": 1,
+      "status": "max_turns",
+      "turns": 320
+    }
+  ]
+}

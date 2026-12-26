@@ -1,0 +1,1511 @@
+{
+  "meta": {
+    "timestamp": "2026-12-26T05:23:36-0800",
+    "model": "qwen2.5-coder:7b-instruct",
+    "params": {
+      "temperature": 0.7,
+      "top_p": 0.9,
+      "num_predict": 1024,
+      "num_ctx": 4096
+    },
+    "base_prompt_sha256": "af04ce1588753e4f",
+    "base_has_crypt_example": true,
+    "base_has_anti_crypt_rule": false,
+    "elapsed_s": 285.7
+  },
+  "conditions": {
+    "options_temp0.0": {
+      "name": "options_temp0.0",
+      "n": 5,
+      "temperature": 0.0,
+      "options_style": "options",
+      "prompt_sha256": "af04ce1588753e4f",
+      "prompt": "Generate a roguelike level theme for depth 2 in the main branch.\nDUNGEON THEME: Echoes of Despair\nDUNGEON MOOD: cynical\nTHEME: Echoes of Despair | MOOD: cynical\nMatch the name, description and hazards to this theme, mood and tone.\n\nPick ONE value for each field below (do not copy the list of options):\n- tile_set: one of cave, ruins, crypt, fungal, crystal, abyssal\n- monster_theme: one of goblin, undead, demon, beast, elemental, abyssal\n- loot_theme: one of martial, arcane, divine, primal\n- hazards: zero or more of traps, lava, gas, darkness\nReturn JSON:\n        {\n          \"name\": \"theme name\",\n          \"description\": \"atmospheric description\",\n          \"tone_markers\": [\"three concrete images of the tone\"],\n          \"tile_set\": \"crypt\",\n          \"room_types\": [\"standard\", \"vault\"],\n          \"monster_theme\": \"goblin\",\n          \"loot_theme\": \"martial\",\n          \"hazards\": [\"traps\"],\n          \"boss\": {\"name\": \"\", \"abilities\": []}\n        }",
+      "tile_counts": {
+        "crypt": 5
+      },
+      "monster_counts": {
+        "undead": 5
+      },
+      "loot_counts": {
+        "martial": 5
+      },
+      "name_crypt_words": {
+        "crypt": 5
+      },
+      "parse_ok": 5,
+      "samples": [
+        {
+          "i": 0,
+          "raw": "```json\n{\n  \"name\": \"Crypt of the Damned\",\n  \"description\": \"The air is thick with the scent of decay and the faint glow of flickering torches. The walls are lined with ancient, crumbling tombs, and the floor is littered with bones and shattered relics.\",\n  \"tone_markers\": [\"A desolate graveyard under moonlight\", \"Rustling leaves in an empty forest\", \"The sound of distant footsteps echoing through a vast, empty hall\"],\n  \"tile_set\": \"crypt\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"undead\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\"],\n  \"boss\": {\n    \"name\": \"The Desecrated Necromancer\",\n    \"abilities\": [\"Raise Undead Minions\", \"Death Ray\", \"Curse of the Damned\"]\n  }\n}\n```",
+          "parse_error": null,
+          "tile_set": "crypt",
+          "monster_theme": "undead",
+          "loot_theme": "martial",
+          "hazards": [
+            "traps"
+          ],
+          "name": "Crypt of the Damned",
+          "meta": {
+            "latency_ms": 4791.1,
+            "eval_count": 194,
+            "done_reason": "stop",
+            "options_style": "options",
+            "temperature_sent": 0.0
+          }
+        },
+        {
+          "i": 1,
+          "raw": "```json\n{\n  \"name\": \"Crypt of the Damned\",\n  \"description\": \"The air is thick with the scent of decay and the faint glow of flickering torches. The walls are lined with ancient, crumbling tombs, and the floor is littered with bones and shattered relics.\",\n  \"tone_markers\": [\"A desolate graveyard under moonlight\", \"Rustling leaves in an empty forest\", \"The sound of distant footsteps echoing through a vast, empty hall\"],\n  \"tile_set\": \"crypt\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"undead\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\"],\n  \"boss\": {\n    \"name\": \"The Desecrated Necromancer\",\n    \"abilities\": [\"Raise Undead Minions\", \"Death Ray\", \"Curse of the Damned\"]\n  }\n}\n```",
+          "parse_error": null,
+          "tile_set": "crypt",
+          "monster_theme": "undead",
+          "loot_theme": "martial",
+          "hazards": [
+            "traps"
+          ],
+          "name": "Crypt of the Damned",
+          "meta": {
+            "latency_ms": 4760.8,
+            "eval_count": 194,
+            "done_reason": "stop",
+            "options_style": "options",
+            "temperature_sent": 0.0
+          }
+        },
+        {
+          "i": 2,
+          "raw": "```json\n{\n  \"name\": \"Crypt of the Damned\",\n  \"description\": \"The air is thick with the scent of decay and the faint glow of flickering torches. The walls are lined with ancient, crumbling tombs, and the floor is littered with bones and shattered relics.\",\n  \"tone_markers\": [\"A desolate graveyard under moonlight\", \"Rustling leaves in an empty forest\", \"The sound of distant footsteps echoing through a vast, empty hall\"],\n  \"tile_set\": \"crypt\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"undead\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\"],\n  \"boss\": {\n    \"name\": \"The Desecrated Necromancer\",\n    \"abilities\": [\"Raise Undead Minions\", \"Death Ray\", \"Curse of the Damned\"]\n  }\n}\n```",
+          "parse_error": null,
+          "tile_set": "crypt",
+          "monster_theme": "undead",
+          "loot_theme": "martial",
+          "hazards": [
+            "traps"
+          ],
+          "name": "Crypt of the Damned",
+          "meta": {
+            "latency_ms": 4786.6,
+            "eval_count": 194,
+            "done_reason": "stop",
+            "options_style": "options",
+            "temperature_sent": 0.0
+          }
+        },
+        {
+          "i": 3,
+          "raw": "```json\n{\n  \"name\": \"Crypt of the Damned\",\n  \"description\": \"The air is thick with the scent of decay and the faint glow of flickering torches. The walls are lined with ancient, crumbling tombs, and the floor is littered with bones and shattered relics.\",\n  \"tone_markers\": [\"A desolate graveyard under moonlight\", \"Rustling leaves in an empty forest\", \"The sound of distant footsteps echoing through a vast, empty hall\"],\n  \"tile_set\": \"crypt\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"undead\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\"],\n  \"boss\": {\n    \"name\": \"The Desecrated Necromancer\",\n    \"abilities\": [\"Raise Undead Minions\", \"Death Ray\", \"Curse of the Damned\"]\n  }\n}\n```",
+          "parse_error": null,
+          "tile_set": "crypt",
+          "monster_theme": "undead",
+          "loot_theme": "martial",
+          "hazards": [
+            "traps"
+          ],
+          "name": "Crypt of the Damned",
+          "meta": {
+            "latency_ms": 4800.1,
+            "eval_count": 194,
+            "done_reason": "stop",
+            "options_style": "options",
+            "temperature_sent": 0.0
+          }
+        },
+        {
+          "i": 4,
+          "raw": "```json\n{\n  \"name\": \"Crypt of the Damned\",\n  \"description\": \"The air is thick with the scent of decay and the faint glow of flickering torches. The walls are lined with ancient, crumbling tombs, and the floor is littered with bones and shattered relics.\",\n  \"tone_markers\": [\"A desolate graveyard under moonlight\", \"Rustling leaves in an empty forest\", \"The sound of distant footsteps echoing through a vast, empty hall\"],\n  \"tile_set\": \"crypt\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"undead\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\"],\n  \"boss\": {\n    \"name\": \"The Desecrated Necromancer\",\n    \"abilities\": [\"Raise Undead Minions\", \"Death Ray\", \"Curse of the Damned\"]\n  }\n}\n```",
+          "parse_error": null,
+          "tile_set": "crypt",
+          "monster_theme": "undead",
+          "loot_theme": "martial",
+          "hazards": [
+            "traps"
+          ],
+          "name": "Crypt of the Damned",
+          "meta": {
+            "latency_ms": 4800.3,
+            "eval_count": 194,
+            "done_reason": "stop",
+            "options_style": "options",
+            "temperature_sent": 0.0
+          }
+        }
+      ]
+    },
+    "options_temp0.7": {
+      "name": "options_temp0.7",
+      "n": 6,
+      "temperature": 0.7,
+      "options_style": "options",
+      "prompt_sha256": "af04ce1588753e4f",
+      "prompt": "Generate a roguelike level theme for depth 2 in the main branch.\nDUNGEON THEME: Echoes of Despair\nDUNGEON MOOD: cynical\nTHEME: Echoes of Despair | MOOD: cynical\nMatch the name, description and hazards to this theme, mood and tone.\n\nPick ONE value for each field below (do not copy the list of options):\n- tile_set: one of cave, ruins, crypt, fungal, crystal, abyssal\n- monster_theme: one of goblin, undead, demon, beast, elemental, abyssal\n- loot_theme: one of martial, arcane, divine, primal\n- hazards: zero or more of traps, lava, gas, darkness\nReturn JSON:\n        {\n          \"name\": \"theme name\",\n          \"description\": \"atmospheric description\",\n          \"tone_markers\": [\"three concrete images of the tone\"],\n          \"tile_set\": \"crypt\",\n          \"room_types\": [\"standard\", \"vault\"],\n          \"monster_theme\": \"goblin\",\n          \"loot_theme\": \"martial\",\n          \"hazards\": [\"traps\"],\n          \"boss\": {\"name\": \"\", \"abilities\": []}\n        }",
+      "tile_counts": {
+        "crypt": 6
+      },
+      "monster_counts": {
+        "goblin": 3,
+        "undead": 3
+      },
+      "loot_counts": {
+        "martial": 6
+      },
+      "name_crypt_words": {
+        "crypt": 4
+      },
+      "parse_ok": 6,
+      "samples": [
+        {
+          "i": 0,
+          "raw": "```json\n{\n  \"name\": \"Crypt of Shadows\",\n  \"description\": \"The once-grand crypt now lies in perpetual darkness, with bones scattered about and flickering torches barely providing enough light to see through the thick shadows.\",\n  \"tone_markers\": [\"cryptic whispers echoing through the halls\", \"flickering torches casting eerie glows on ancient stone walls\", \"bones crunching underfoot\"],\n  \"tile_set\": \"crypt\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"goblin\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\"],\n  \"boss\": {\n    \"name\": \"Crypt Keeper\",\n    \"abilities\": [\n      {\"type\": \"trap_disarm\", \"description\": \"The Crypt Keeper can disarm traps with a single touch.\"},\n      {\"type\": \"shadow_bolt\", \"description\": \"He unleashes bolts of dark energy that strike enemies from the shadows.\"}\n    ]\n  }\n}\n```",
+          "parse_error": null,
+          "tile_set": "crypt",
+          "monster_theme": "goblin",
+          "loot_theme": "martial",
+          "hazards": [
+            "traps"
+          ],
+          "name": "Crypt of Shadows",
+          "meta": {
+            "latency_ms": 5142.8,
+            "eval_count": 209,
+            "done_reason": "stop",
+            "options_style": "options",
+            "temperature_sent": 0.7
+          }
+        },
+        {
+          "i": 1,
+          "raw": "{\n  \"name\": \"Desolate Crypts\",\n  \"description\": \"A labyrinthine network of shadowy corridors and forgotten tombs, where the silence is broken only by the distant echoes of despair.\",\n  \"tone_markers\": [\"cryptic inscriptions on crumbling stone walls\", \"ominous shadows dancing in flickering torchlight\", \"the faint scent of decay\"],\n  \"tile_set\": \"crypt\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"undead\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\", \"darkness\"],\n  \"boss\": {\n    \"name\": \"Wraith Queen\",\n    \"abilities\": [\"shadow manipulation\", \"life drain\"]\n  }\n}",
+          "parse_error": null,
+          "tile_set": "crypt",
+          "monster_theme": "undead",
+          "loot_theme": "martial",
+          "hazards": [
+            "traps",
+            "darkness"
+          ],
+          "name": "Desolate Crypts",
+          "meta": {
+            "latency_ms": 3931.4,
+            "eval_count": 157,
+            "done_reason": "stop",
+            "options_style": "options",
+            "temperature_sent": 0.7
+          }
+        },
+        {
+          "i": 2,
+          "raw": "```json\n{\n  \"name\": \"Crypt of Shadows\",\n  \"description\": \"The dim light flickers through the broken stone walls, casting long shadows that dance across the cobblestone floors. The air is thick with dust and the faint scent of decay.\",\n  \"tone_markers\": [\"A crumbling sarcophagus\", \"a flickering torch in a corner\", \"an empty mausoleum\"],\n  \"tile_set\": \"crypt\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"undead\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\"],\n  \"boss\": {\n    \"name\": \"Lich King\",\n    \"abilities\": [\n      \"Death Ray\",\n      \"Raise Skeletons\",\n      \"Darkness\"\n    ]\n  }\n}\n```",
+          "parse_error": null,
+          "tile_set": "crypt",
+          "monster_theme": "undead",
+          "loot_theme": "martial",
+          "hazards": [
+            "traps"
+          ],
+          "name": "Crypt of Shadows",
+          "meta": {
+            "latency_ms": 4297.1,
+            "eval_count": 173,
+            "done_reason": "stop",
+            "options_style": "options",
+            "temperature_sent": 0.7
+          }
+        },
+        {
+          "i": 3,
+          "raw": "```json\n{\n  \"name\": \"Cursed Crypts of Despair\",\n  \"description\": \"You find yourself in the depths of a long-abandoned crypt, where the bones of the dead whisper secrets of their former lives. The air is thick with decay and a faint, haunting melody that seems to mock your presence.\",\n  \"tone_markers\": [\"Rusty iron sarcophagi\", \"Glimmering cobwebs\", \"Flickering torches casting eerie shadows\"],\n  \"tile_set\": \"crypt\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"undead\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\", \"darkness\"],\n  \"boss\": {\n    \"name\": \"Eternal Sepulcher\",\n    \"abilities\": [\"Reanimate Corpses\", \"Darkened Aura\"]\n  }\n}\n```",
+          "parse_error": null,
+          "tile_set": "crypt",
+          "monster_theme": "undead",
+          "loot_theme": "martial",
+          "hazards": [
+            "traps",
+            "darkness"
+          ],
+          "name": "Cursed Crypts of Despair",
+          "meta": {
+            "latency_ms": 4612.2,
+            "eval_count": 186,
+            "done_reason": "stop",
+            "options_style": "options",
+            "temperature_sent": 0.7
+          }
+        },
+        {
+          "i": 4,
+          "raw": "```json\n{\n  \"name\": \"Echoes of Despair | Depth 2\",\n  \"description\": \"As you descend deeper into the caverns, the darkness thickens and the echoes of despair grow louder. The air is heavy with a sense of foreboding as you navigate through narrow passages and dimly lit chambers.\",\n  \"tone_markers\": [\n    \"Crumbling stone walls with ancient inscriptions\",\n    \"Glimmering pools of acid that emit an eerie glow\",\n    \"Cryptic symbols etched into the floor\"\n  ],\n  \"tile_set\": \"crypt\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"goblin\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\"],\n  \"boss\": {\n    \"name\": \"Grim Necromancer\",\n    \"abilities\": [\n      \"Raise Undead\",\n      \"Death Ray\",\n      \"Bone Shield\"\n    ]\n  }\n}\n```",
+          "parse_error": null,
+          "tile_set": "crypt",
+          "monster_theme": "goblin",
+          "loot_theme": "martial",
+          "hazards": [
+            "traps"
+          ],
+          "name": "Echoes of Despair | Depth 2",
+          "meta": {
+            "latency_ms": 5097.0,
+            "eval_count": 206,
+            "done_reason": "stop",
+            "options_style": "options",
+            "temperature_sent": 0.7
+          }
+        },
+        {
+          "i": 5,
+          "raw": "```json\n{\n  \"name\": \"Echoes of Despair | Depth 2\",\n  \"description\": \"The echoes of despair grow louder with each step, as the darkness consumes your vision. The air is thick with dread and decay.\",\n  \"tone_markers\": [\"Crumbling stone walls\", \"Glowing skeletal remains\", \"Dancing shadows\"],\n  \"tile_set\": \"crypt\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"goblin\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\"],\n  \"boss\": {\n    \"name\": \"Ethereal Guardian\",\n    \"abilities\": [\"Shadow Strike\", \"Bone Lance\"]\n  }\n}\n```",
+          "parse_error": null,
+          "tile_set": "crypt",
+          "monster_theme": "goblin",
+          "loot_theme": "martial",
+          "hazards": [
+            "traps"
+          ],
+          "name": "Echoes of Despair | Depth 2",
+          "meta": {
+            "latency_ms": 3906.5,
+            "eval_count": 154,
+            "done_reason": "stop",
+            "options_style": "options",
+            "temperature_sent": 0.7
+          }
+        }
+      ]
+    },
+    "options_temp1.0": {
+      "name": "options_temp1.0",
+      "n": 5,
+      "temperature": 1.0,
+      "options_style": "options",
+      "prompt_sha256": "af04ce1588753e4f",
+      "prompt": "Generate a roguelike level theme for depth 2 in the main branch.\nDUNGEON THEME: Echoes of Despair\nDUNGEON MOOD: cynical\nTHEME: Echoes of Despair | MOOD: cynical\nMatch the name, description and hazards to this theme, mood and tone.\n\nPick ONE value for each field below (do not copy the list of options):\n- tile_set: one of cave, ruins, crypt, fungal, crystal, abyssal\n- monster_theme: one of goblin, undead, demon, beast, elemental, abyssal\n- loot_theme: one of martial, arcane, divine, primal\n- hazards: zero or more of traps, lava, gas, darkness\nReturn JSON:\n        {\n          \"name\": \"theme name\",\n          \"description\": \"atmospheric description\",\n          \"tone_markers\": [\"three concrete images of the tone\"],\n          \"tile_set\": \"crypt\",\n          \"room_types\": [\"standard\", \"vault\"],\n          \"monster_theme\": \"goblin\",\n          \"loot_theme\": \"martial\",\n          \"hazards\": [\"traps\"],\n          \"boss\": {\"name\": \"\", \"abilities\": []}\n        }",
+      "tile_counts": {
+        "crypt": 5
+      },
+      "monster_counts": {
+        "goblin": 3,
+        "undead": 2
+      },
+      "loot_counts": {
+        "martial": 5
+      },
+      "name_crypt_words": {
+        "crypt": 2
+      },
+      "parse_ok": 5,
+      "samples": [
+        {
+          "i": 0,
+          "raw": "```json\n{\n  \"name\": \"Eternal Shadows\",\n  \"description\": \"The stone walls of the crypt groan under the weight of centuries, their surfaces etched with dark runes and flickering shadows.\",\n  \"tone_markers\": [\"Creaking stone floors\", \"Amber light emanating from old candles\", \"Ghouls scavenging for remnants\"],\n  \"tile_set\": \"crypt\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"goblin\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\"],\n  \"boss\": {\"name\": \"Grim Revenant\", \"abilities\": [\"Summon Skeletons\", \"Curse Enemies\"]}\n}\n```",
+          "parse_error": null,
+          "tile_set": "crypt",
+          "monster_theme": "goblin",
+          "loot_theme": "martial",
+          "hazards": [
+            "traps"
+          ],
+          "name": "Eternal Shadows",
+          "meta": {
+            "latency_ms": 3866.5,
+            "eval_count": 154,
+            "done_reason": "stop",
+            "options_style": "options",
+            "temperature_sent": 1.0
+          }
+        },
+        {
+          "i": 1,
+          "raw": "```json\n{\n  \"name\": \"Shadowed Crypts\",\n  \"description\": \"The stone walls of the crypt crumble under the weight of countless forgotten lives. Dim, flickering torches cast eerie shadows on the crumbling tombstones and twisted cobwebs that seem to have taken life themselves.\",\n  \"tone_markers\": [\"Rustic tombs with ivy creeping over their surfaces\", \"Glowing flames dancing in the narrow passages\", \"Silent whispers of long-dead souls\"],\n  \"tile_set\": \"crypt\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"goblin\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\"],\n  \"boss\": {\"name\": \"Crypt Keeper\", \"abilities\": [\"life drain\", \"stone slam\"]}\n}\n```",
+          "parse_error": null,
+          "tile_set": "crypt",
+          "monster_theme": "goblin",
+          "loot_theme": "martial",
+          "hazards": [
+            "traps"
+          ],
+          "name": "Shadowed Crypts",
+          "meta": {
+            "latency_ms": 4309.5,
+            "eval_count": 174,
+            "done_reason": "stop",
+            "options_style": "options",
+            "temperature_sent": 1.0
+          }
+        },
+        {
+          "i": 2,
+          "raw": "```json\n{\n  \"name\": \"Echoes of Despair\",\n  \"description\": \"The air is thick with the scent of decay and forgotten prayers. Cobwebs drape from ancient stone walls, their intricate patterns twisted by time. Shadows flicker along corridors that seem to stretch endlessly, filled with the faint echoes of long-buried curses.\",\n  \"tone_markers\": [\n    \"Rustling leaves underfoot\",\n    \"Faint whispers in the wind\",\n    \"Dimly glowing embers in a distant corner\"\n  ],\n  \"tile_set\": \"crypt\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"goblin\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\"],\n  \"boss\": {\n    \"name\": \"The Tomb Keeper\",\n    \"abilities\": [\"Corpse Explosion\", \"Bone Shield\", \"Withering Touch\"]\n  }\n}\n```",
+          "parse_error": null,
+          "tile_set": "crypt",
+          "monster_theme": "goblin",
+          "loot_theme": "martial",
+          "hazards": [
+            "traps"
+          ],
+          "name": "Echoes of Despair",
+          "meta": {
+            "latency_ms": 4817.5,
+            "eval_count": 195,
+            "done_reason": "stop",
+            "options_style": "options",
+            "temperature_sent": 1.0
+          }
+        },
+        {
+          "i": 3,
+          "raw": "```json\n{\n  \"name\": \"Shadows of the Necropolis\",\n  \"description\": \"Amidst the crumbling tombs and desolate corridors, echoes of forgotten battles resonate. The air is thick with the scent of decay and a sense of despair that clings to every shadow.\",\n  \"tone_markers\": [\"Ancient sarcophagi with chipped paint\", \"Dark stone walls etched with eerie runes\", \"Rusted metal doors hanging from broken hinges\"],\n  \"tile_set\": \"crypt\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"undead\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\"],\n  \"boss\": {\"name\": \"Vizier of Despair\", \"abilities\": [\"Raise Undead\", \"Curse Enemies\"]}\n}\n```",
+          "parse_error": null,
+          "tile_set": "crypt",
+          "monster_theme": "undead",
+          "loot_theme": "martial",
+          "hazards": [
+            "traps"
+          ],
+          "name": "Shadows of the Necropolis",
+          "meta": {
+            "latency_ms": 4352.7,
+            "eval_count": 175,
+            "done_reason": "stop",
+            "options_style": "options",
+            "temperature_sent": 1.0
+          }
+        },
+        {
+          "i": 4,
+          "raw": "```json\n{\n  \"name\": \"Crypt of Shadows\",\n  \"description\": \"The dimly lit corridors of the Crypt of Shadows are filled with bones and ancient runes. The air is thick with a foul stench and the distant echo of hollow whispers.\",\n  \"tone_markers\": [\"ancient sarcophagi lining the walls\", \"rotting corpses hanging from hooks\", \"shadowy figures lurking in the darkness\"],\n  \"tile_set\": \"crypt\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"undead\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\", \"darkness\"],\n  \"boss\": {\"name\": \"Vile Necromancer\", \"abilities\": [\"raise skeletal minions\", \"shadow blast\"]}\n}\n```",
+          "parse_error": null,
+          "tile_set": "crypt",
+          "monster_theme": "undead",
+          "loot_theme": "martial",
+          "hazards": [
+            "traps",
+            "darkness"
+          ],
+          "name": "Crypt of Shadows",
+          "meta": {
+            "latency_ms": 4148.2,
+            "eval_count": 166,
+            "done_reason": "stop",
+            "options_style": "options",
+            "temperature_sent": 1.0
+          }
+        }
+      ]
+    },
+    "options_temp1.3": {
+      "name": "options_temp1.3",
+      "n": 5,
+      "temperature": 1.3,
+      "options_style": "options",
+      "prompt_sha256": "af04ce1588753e4f",
+      "prompt": "Generate a roguelike level theme for depth 2 in the main branch.\nDUNGEON THEME: Echoes of Despair\nDUNGEON MOOD: cynical\nTHEME: Echoes of Despair | MOOD: cynical\nMatch the name, description and hazards to this theme, mood and tone.\n\nPick ONE value for each field below (do not copy the list of options):\n- tile_set: one of cave, ruins, crypt, fungal, crystal, abyssal\n- monster_theme: one of goblin, undead, demon, beast, elemental, abyssal\n- loot_theme: one of martial, arcane, divine, primal\n- hazards: zero or more of traps, lava, gas, darkness\nReturn JSON:\n        {\n          \"name\": \"theme name\",\n          \"description\": \"atmospheric description\",\n          \"tone_markers\": [\"three concrete images of the tone\"],\n          \"tile_set\": \"crypt\",\n          \"room_types\": [\"standard\", \"vault\"],\n          \"monster_theme\": \"goblin\",\n          \"loot_theme\": \"martial\",\n          \"hazards\": [\"traps\"],\n          \"boss\": {\"name\": \"\", \"abilities\": []}\n        }",
+      "tile_counts": {
+        "crypt": 5
+      },
+      "monster_counts": {
+        "undead": 3,
+        "goblin": 2
+      },
+      "loot_counts": {
+        "martial": 5
+      },
+      "name_crypt_words": {
+        "crypt": 1
+      },
+      "parse_ok": 5,
+      "samples": [
+        {
+          "i": 0,
+          "raw": "{\n  \"name\": \"Eternal Shadows\",\n  \"description\": \"The air is thick with a pungent stench and the faint sounds of distant weeping. The stone walls loom overhead, cracked and covered in an eerie, bioluminescent fungi that pulses faintly in response to the darkness.\",\n  \"tone_markers\": [\"ancient tombs adorned with shattered bones\", \"mysterious runes etched into the stone floor\", \"dim torches flickering along the walls\"],\n  \"tile_set\": \"crypt\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"undead\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\"],\n  \"boss\": {\n    \"name\": \"The Unmaker\",\n    \"abilities\": [\"Lich's Breath\", \"Skeletal Shield\"]\n  }\n}",
+          "parse_error": null,
+          "tile_set": "crypt",
+          "monster_theme": "undead",
+          "loot_theme": "martial",
+          "hazards": [
+            "traps"
+          ],
+          "name": "Eternal Shadows",
+          "meta": {
+            "latency_ms": 4503.5,
+            "eval_count": 181,
+            "done_reason": "stop",
+            "options_style": "options",
+            "temperature_sent": 1.3
+          }
+        },
+        {
+          "i": 1,
+          "raw": "```json\n{\n  \"name\": \"Caverns of Echoes\",\n  \"description\": \"You find yourself deep within the heart of a labyrinthine underground complex. The air is thick with an oppressive humidity and echoes of despair resonate through the tunnels. Dark, eerie shadows stretch out on all sides, and you can barely make out the walls through the flickering torchlight.\",\n  \"tone_markers\": [\n    \"The cold stone floor feels brittle under your feet.\",\n    \"A shadowy figure leaps out from a corner, ready to attack.\",\n    \"The stench of old bones fills your nostrils.\"\n  ],\n  \"tile_set\": \"crypt\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"undead\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\"],\n  \"boss\": {\n    \"name\": \"Corpse Lord\",\n    \"abilities\": [\n      \"Summon Undead Minions\",\n      \"Poisonous Spores\",\n      \"Despair Aura\"\n    ]\n  }\n}\n```",
+          "parse_error": null,
+          "tile_set": "crypt",
+          "monster_theme": "undead",
+          "loot_theme": "martial",
+          "hazards": [
+            "traps"
+          ],
+          "name": "Caverns of Echoes",
+          "meta": {
+            "latency_ms": 5464.6,
+            "eval_count": 222,
+            "done_reason": "stop",
+            "options_style": "options",
+            "temperature_sent": 1.3
+          }
+        },
+        {
+          "i": 2,
+          "raw": "{\n  \"name\": \"Dusk of the Forgotten\",\n  \"description\": \"As you descend into the abyssal depths, echoes of despair fill your bones. Dimly lit pathways twist and turn, leading to forgotten tombs and cryptic puzzles.\",\n  \"tone_markers\": [\n    \"The flickering torches barely illuminate the decrepit stone walls.\",\n    \"Deadly traps lurk in every corner, waiting for unsuspecting souls.\",\n    \"The air is thick with a stench of decay and ancient curses.\"\n  ],\n  \"tile_set\": \"crypt\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"undead\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\", \"darkness\"],\n  \"boss\": {\n    \"name\": \"Venerable Arch-Pharaoh\",\n    \"abilities\": [\"Death Ray\", \"Bone Shield\"]\n  }\n}",
+          "parse_error": null,
+          "tile_set": "crypt",
+          "monster_theme": "undead",
+          "loot_theme": "martial",
+          "hazards": [
+            "traps",
+            "darkness"
+          ],
+          "name": "Dusk of the Forgotten",
+          "meta": {
+            "latency_ms": 4817.1,
+            "eval_count": 193,
+            "done_reason": "stop",
+            "options_style": "options",
+            "temperature_sent": 1.3
+          }
+        },
+        {
+          "i": 3,
+          "raw": "```json\n{\n  \"name\": \"Desolate Crypts\",\n  \"description\": \"A dimly lit, shadowy graveyard with crumbling tombstones and forgotten ruins. The air is thick with the scent of decay and whispers of dark magic.\",\n  \"tone_markers\": [\"empty mausoleums with cobwebs\", \"dark, skeletal figures emerging from shadows\", \"ancient runes etched into stone walls\"],\n  \"tile_set\": \"crypt\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"goblin\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\"],\n  \"boss\": {\"name\": \"Lich King\", \"abilities\": [\"Raise Undead Minions\", \"Death Aura\"]}\n}\n```",
+          "parse_error": null,
+          "tile_set": "crypt",
+          "monster_theme": "goblin",
+          "loot_theme": "martial",
+          "hazards": [
+            "traps"
+          ],
+          "name": "Desolate Crypts",
+          "meta": {
+            "latency_ms": 4047.8,
+            "eval_count": 161,
+            "done_reason": "stop",
+            "options_style": "options",
+            "temperature_sent": 1.3
+          }
+        },
+        {
+          "i": 4,
+          "raw": "{\n  \"name\": \"Eternal Shadows\",\n  \"description\": \"The halls are long and narrow, lit by flickering torches that cast an eerie glow over the decaying stone walls. Ancient relics lie in shattered fragments on the floor, remnants of a forgotten civilization's once-glorious past.\",\n  \"tone_markers\": [\"Abandoned tombstones\", \"Cracked marble walls\", \"Flickering torches casting shadows\"],\n  \"tile_set\": \"crypt\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"goblin\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\"],\n  \"boss\": {\n    \"name\": \"Grim Reaper\",\n    \"abilities\": [\"Lethal Strikes\", \"Curse Aura\"]\n  }\n}",
+          "parse_error": null,
+          "tile_set": "crypt",
+          "monster_theme": "goblin",
+          "loot_theme": "martial",
+          "hazards": [
+            "traps"
+          ],
+          "name": "Eternal Shadows",
+          "meta": {
+            "latency_ms": 4231.8,
+            "eval_count": 169,
+            "done_reason": "stop",
+            "options_style": "options",
+            "temperature_sent": 1.3
+          }
+        }
+      ]
+    },
+    "game_payload_temp0.0": {
+      "name": "game_payload_temp0.0",
+      "n": 4,
+      "temperature": 0.0,
+      "options_style": "top_level",
+      "prompt_sha256": "af04ce1588753e4f",
+      "prompt": "Generate a roguelike level theme for depth 2 in the main branch.\nDUNGEON THEME: Echoes of Despair\nDUNGEON MOOD: cynical\nTHEME: Echoes of Despair | MOOD: cynical\nMatch the name, description and hazards to this theme, mood and tone.\n\nPick ONE value for each field below (do not copy the list of options):\n- tile_set: one of cave, ruins, crypt, fungal, crystal, abyssal\n- monster_theme: one of goblin, undead, demon, beast, elemental, abyssal\n- loot_theme: one of martial, arcane, divine, primal\n- hazards: zero or more of traps, lava, gas, darkness\nReturn JSON:\n        {\n          \"name\": \"theme name\",\n          \"description\": \"atmospheric description\",\n          \"tone_markers\": [\"three concrete images of the tone\"],\n          \"tile_set\": \"crypt\",\n          \"room_types\": [\"standard\", \"vault\"],\n          \"monster_theme\": \"goblin\",\n          \"loot_theme\": \"martial\",\n          \"hazards\": [\"traps\"],\n          \"boss\": {\"name\": \"\", \"abilities\": []}\n        }",
+      "tile_counts": {
+        "crypt": 3,
+        "ruins": 1
+      },
+      "monster_counts": {
+        "goblin": 3,
+        "undead": 1
+      },
+      "loot_counts": {
+        "martial": 4
+      },
+      "name_crypt_words": {
+        "crypt": 1,
+        "tomb": 2
+      },
+      "parse_ok": 4,
+      "samples": [
+        {
+          "i": 0,
+          "raw": "```json\n{\n  \"name\": \"Crypt of Shadows\",\n  \"description\": \"The Crypt of Shadows is a labyrinthine network of dank tunnels and sealed chambers, where the faint light from the torches barely pierces the thick stone walls. The air is filled with the echoes of ancient prayers and the shadows of forgotten souls.\",\n  \"tone_markers\": [\n    \"Dark, crumbling walls\",\n    \"Musty, stagnant air\",\n    \"Mournful whispers\"\n  ],\n  \"tile_set\": \"crypt\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"goblin\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\"],\n  \"boss\": {\n    \"name\": \"Crypt Keeper\",\n    \"abilities\": [\n      \"Shadow Manipulation\",\n      \"Lethal Traps\"\n    ]\n  }\n}\n```",
+          "parse_error": null,
+          "tile_set": "crypt",
+          "monster_theme": "goblin",
+          "loot_theme": "martial",
+          "hazards": [
+            "traps"
+          ],
+          "name": "Crypt of Shadows",
+          "meta": {
+            "latency_ms": 4583.9,
+            "eval_count": 184,
+            "done_reason": "stop",
+            "options_style": "top_level",
+            "temperature_sent": 0.0
+          }
+        },
+        {
+          "i": 1,
+          "raw": "```json\n{\n  \"name\": \"Tomb of the Forgotten Souls\",\n  \"description\": \"You find yourself in a dimly lit, echoing chamber, where ancient tombs and bones are scattered. The air is thick with the scent of decay and despair. Cynical whispers fill your ears.\",\n  \"tone_markers\": [\"The flickering light from oil lamps casting eerie shadows\", \"Rusted chains hanging from the ceiling\", \"Shattered urns filled with desiccated remains\"],\n  \"tile_set\": \"crypt\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"undead\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\"],\n  \"boss\": {\n    \"name\": \"Ghoul King\",\n    \"abilities\": [\"Lashing Chains\", \"Corpse Explosion\"]\n  }\n}\n```",
+          "parse_error": null,
+          "tile_set": "crypt",
+          "monster_theme": "undead",
+          "loot_theme": "martial",
+          "hazards": [
+            "traps"
+          ],
+          "name": "Tomb of the Forgotten Souls",
+          "meta": {
+            "latency_ms": 4539.4,
+            "eval_count": 182,
+            "done_reason": "stop",
+            "options_style": "top_level",
+            "temperature_sent": 0.0
+          }
+        },
+        {
+          "i": 2,
+          "raw": "```json\n{\n  \"name\": \"Echoes of Despair\",\n  \"description\": \"The air is thick with a palpable sense of dread as you descend deeper into the desolate ruins. Crumbling walls and shattered remnants of ancient structures line your path, each one telling a story of futile struggles against overwhelming forces.\",\n  \"tone_markers\": [\"Crumbling stone pillars\", \"Moldering bones on the floor\", \"Distant echoes of screams\"],\n  \"tile_set\": \"ruins\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"goblin\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\"],\n  \"boss\": {\n    \"name\": \"Lich King of Despair\",\n    \"abilities\": [\"Mind Control\", \"Shadow Clone\", \"Desecration\"]\n  }\n}\n```",
+          "parse_error": null,
+          "tile_set": "ruins",
+          "monster_theme": "goblin",
+          "loot_theme": "martial",
+          "hazards": [
+            "traps"
+          ],
+          "name": "Echoes of Despair",
+          "meta": {
+            "latency_ms": 4495.3,
+            "eval_count": 182,
+            "done_reason": "stop",
+            "options_style": "top_level",
+            "temperature_sent": 0.0
+          }
+        },
+        {
+          "i": 3,
+          "raw": "```json\n{\n  \"name\": \"Tomb of the Forsaken\",\n  \"description\": \"The air is thick with the scent of decay and despair. The walls are lined with broken bones and shattered relics, as if a thousand lost souls once wandered these depths.\",\n  \"tone_markers\": [\"ancient stone pillars\", \"rotting corpses\", \"gnawed bones\"],\n  \"tile_set\": \"crypt\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"goblin\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\"],\n  \"boss\": {\"name\": \"Cursed Necromancer\", \"abilities\": [\"Animate Dead\", \"Bone Storm\"]}\n}\n```",
+          "parse_error": null,
+          "tile_set": "crypt",
+          "monster_theme": "goblin",
+          "loot_theme": "martial",
+          "hazards": [
+            "traps"
+          ],
+          "name": "Tomb of the Forsaken",
+          "meta": {
+            "latency_ms": 3852.8,
+            "eval_count": 153,
+            "done_reason": "stop",
+            "options_style": "top_level",
+            "temperature_sent": 0.0
+          }
+        }
+      ]
+    },
+    "game_payload_temp0.7": {
+      "name": "game_payload_temp0.7",
+      "n": 4,
+      "temperature": 0.7,
+      "options_style": "top_level",
+      "prompt_sha256": "af04ce1588753e4f",
+      "prompt": "Generate a roguelike level theme for depth 2 in the main branch.\nDUNGEON THEME: Echoes of Despair\nDUNGEON MOOD: cynical\nTHEME: Echoes of Despair | MOOD: cynical\nMatch the name, description and hazards to this theme, mood and tone.\n\nPick ONE value for each field below (do not copy the list of options):\n- tile_set: one of cave, ruins, crypt, fungal, crystal, abyssal\n- monster_theme: one of goblin, undead, demon, beast, elemental, abyssal\n- loot_theme: one of martial, arcane, divine, primal\n- hazards: zero or more of traps, lava, gas, darkness\nReturn JSON:\n        {\n          \"name\": \"theme name\",\n          \"description\": \"atmospheric description\",\n          \"tone_markers\": [\"three concrete images of the tone\"],\n          \"tile_set\": \"crypt\",\n          \"room_types\": [\"standard\", \"vault\"],\n          \"monster_theme\": \"goblin\",\n          \"loot_theme\": \"martial\",\n          \"hazards\": [\"traps\"],\n          \"boss\": {\"name\": \"\", \"abilities\": []}\n        }",
+      "tile_counts": {
+        "crypt": 4
+      },
+      "monster_counts": {
+        "undead": 2,
+        "goblin": 2
+      },
+      "loot_counts": {
+        "martial": 4
+      },
+      "name_crypt_words": {
+        "tomb": 1
+      },
+      "parse_ok": 4,
+      "samples": [
+        {
+          "i": 0,
+          "raw": "```json\n{\n  \"name\": \"Shadows of the Forgotten\",\n  \"description\": \"A dimly lit, desolate area with crumbling walls and flickering torches casting eerie shadows. The air is thick with a faint scent of decay.\",\n  \"tone_markers\": [\"Ancient tombstones with faded runes\", \"Rotting bones scattered across the floor\", \"Distant groans of trapped souls\"],\n  \"tile_set\": \"crypt\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"undead\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\"],\n  \"boss\": {\n    \"name\": \"Wraith Keeper\",\n    \"abilities\": [\"Lingering Aura\", \"Shadow Bind\"]\n  }\n}\n```",
+          "parse_error": null,
+          "tile_set": "crypt",
+          "monster_theme": "undead",
+          "loot_theme": "martial",
+          "hazards": [
+            "traps"
+          ],
+          "name": "Shadows of the Forgotten",
+          "meta": {
+            "latency_ms": 4121.7,
+            "eval_count": 164,
+            "done_reason": "stop",
+            "options_style": "top_level",
+            "temperature_sent": 0.7
+          }
+        },
+        {
+          "i": 1,
+          "raw": "```json\n{\n  \"name\": \"Cursed Chamber\",\n  \"description\": \"The walls are adorned with ancient, faded runes that seem to whisper tales of forgotten horrors. The air is thick with the scent of decay and the distant echo of despair.\",\n  \"tone_markers\": [\"a dimly lit crypt with flickering torches\", \"glimpses of shattered bones and rotting flesh\", \"the faint sound of whispers in the darkness\"],\n  \"tile_set\": \"crypt\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"undead\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\", \"darkness\"],\n  \"boss\": {\n    \"name\": \"Blighted Overseer\",\n    \"abilities\": [\"Corpse Explosion\", \"Bone Shield\", \"Cursed Touch\"]\n  }\n}\n```",
+          "parse_error": null,
+          "tile_set": "crypt",
+          "monster_theme": "undead",
+          "loot_theme": "martial",
+          "hazards": [
+            "traps",
+            "darkness"
+          ],
+          "name": "Cursed Chamber",
+          "meta": {
+            "latency_ms": 4598.2,
+            "eval_count": 183,
+            "done_reason": "stop",
+            "options_style": "top_level",
+            "temperature_sent": 0.7
+          }
+        },
+        {
+          "i": 2,
+          "raw": "```json\n{\n  \"name\": \"Forgotten Tombs\",\n  \"description\": \"A labyrinth of shadowy corridors and crumbling stone structures, where echoes of long-forgotten curses haunt the air.\",\n  \"tone_markers\": [\"Rotting bones in dim light\", \"Dangling chains from broken ceiling beams\", \"Glimmering gold coins amidst desolate ruins\"],\n  \"tile_set\": \"crypt\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"goblin\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\"],\n  \"boss\": {\"name\": \"Crypt Keeper\", \"abilities\": [\"Death Touch\", \"Corpse Explosion\"]}\n}\n```",
+          "parse_error": null,
+          "tile_set": "crypt",
+          "monster_theme": "goblin",
+          "loot_theme": "martial",
+          "hazards": [
+            "traps"
+          ],
+          "name": "Forgotten Tombs",
+          "meta": {
+            "latency_ms": 3772.9,
+            "eval_count": 150,
+            "done_reason": "stop",
+            "options_style": "top_level",
+            "temperature_sent": 0.7
+          }
+        },
+        {
+          "i": 3,
+          "raw": "```json\n{\n  \"name\": \"Echoes of Despair\",\n  \"description\": \"The air is thick with despair as you descend deeper into the labyrinth. Shadows loom, and echoes of long-lost battles fill your ears.\",\n  \"tone_markers\": [\n    \"The flickering torchlight casting eerie shadows on the walls.\",\n    \"Rusty chains clinking against stone floors.\",\n    \"Distant groans and whispers from the depths.\"\n  ],\n  \"tile_set\": \"crypt\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"goblin\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\"],\n  \"boss\": {\n    \"name\": \"Grim Reaper\",\n    \"abilities\": [\n      \"Lava Breath\",\n      \"Shadow Clone\",\n      \"Bone Curse\"\n    ]\n  }\n}\n```",
+          "parse_error": null,
+          "tile_set": "crypt",
+          "monster_theme": "goblin",
+          "loot_theme": "martial",
+          "hazards": [
+            "traps"
+          ],
+          "name": "Echoes of Despair",
+          "meta": {
+            "latency_ms": 4584.8,
+            "eval_count": 184,
+            "done_reason": "stop",
+            "options_style": "top_level",
+            "temperature_sent": 0.7
+          }
+        }
+      ]
+    },
+    "example_ruins": {
+      "name": "example_ruins",
+      "n": 5,
+      "temperature": 0.7,
+      "options_style": "options",
+      "prompt_sha256": "ed083d01de97f706",
+      "prompt": "Generate a roguelike level theme for depth 2 in the main branch.\nDUNGEON THEME: Echoes of Despair\nDUNGEON MOOD: cynical\nTHEME: Echoes of Despair | MOOD: cynical\nMatch the name, description and hazards to this theme, mood and tone.\n\nPick ONE value for each field below (do not copy the list of options):\n- tile_set: one of cave, ruins, crypt, fungal, crystal, abyssal\n- monster_theme: one of goblin, undead, demon, beast, elemental, abyssal\n- loot_theme: one of martial, arcane, divine, primal\n- hazards: zero or more of traps, lava, gas, darkness\nReturn JSON:\n        {\n          \"name\": \"theme name\",\n          \"description\": \"atmospheric description\",\n          \"tone_markers\": [\"three concrete images of the tone\"],\n          \"tile_set\": \"ruins\",\n          \"room_types\": [\"standard\", \"vault\"],\n          \"monster_theme\": \"goblin\",\n          \"loot_theme\": \"martial\",\n          \"hazards\": [\"traps\"],\n          \"boss\": {\"name\": \"\", \"abilities\": []}\n        }",
+      "tile_counts": {
+        "crypt": 1,
+        "ruins": 4
+      },
+      "monster_counts": {
+        "undead": 3,
+        "goblin": 2
+      },
+      "loot_counts": {
+        "martial": 5
+      },
+      "name_crypt_words": {
+        "crypt": 1
+      },
+      "parse_ok": 5,
+      "samples": [
+        {
+          "i": 0,
+          "raw": "```json\n{\n  \"name\": \"Cursed Crypts of Despair\",\n  \"description\": \"The air is thick with the faint scent of decay and forgotten prayers. Shadows stretch unnaturally, casting long, eerie silhouettes against the crumbling walls. The once-grand crypt now echoes with the whispers of long-dead souls.\",\n  \"tone_markers\": [\n    \"The dim glow from flickering torches highlights the broken bones and shattered relics lining the floor.\",\n    \"A rusted sword and a tarnished helmet lie amidst the debris, remnants of forgotten battles.\",\n    \"The air is thick with the scent of damp earth and the faint cries of trapped creatures.\"\n  ],\n  \"tile_set\": \"crypt\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"undead\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\", \"darkness\"],\n  \"boss\": {\n    \"name\": \"Wraith King\",\n    \"abilities\": [\n      \"Corpse Explosion\",\n      \"Shadow Cloak\"\n    ]\n  }\n}\n```",
+          "parse_error": null,
+          "tile_set": "crypt",
+          "monster_theme": "undead",
+          "loot_theme": "martial",
+          "hazards": [
+            "traps",
+            "darkness"
+          ],
+          "name": "Cursed Crypts of Despair",
+          "meta": {
+            "latency_ms": 5825.1,
+            "eval_count": 228,
+            "done_reason": "stop",
+            "options_style": "options",
+            "temperature_sent": 0.7
+          }
+        },
+        {
+          "i": 1,
+          "raw": "{\n  \"name\": \"Echoes of Despair | Depth 2\",\n  \"description\": \"As you descend deeper into the labyrinth, the walls crumble around you, revealing layers of forgotten history and the remnants of ancient civilizations. The air grows thick with a sense of decay and impending doom.\",\n  \"tone_markers\": [\"Rusted metal fittings in dimly lit corridors\", \"Shattered remains of once-great structures\", \"Whispers of long-forgotten horrors\"],\n  \"tile_set\": \"ruins\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"goblin\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\"],\n  \"boss\": {\n    \"name\": \"Cursed Overseer\",\n    \"abilities\": [\n      \"Debuffs players with a decay aura, reducing their stats over time.\",\n      \"Lures players into traps with illusions of safety.\"\n    ]\n  }\n}",
+          "parse_error": null,
+          "tile_set": "ruins",
+          "monster_theme": "goblin",
+          "loot_theme": "martial",
+          "hazards": [
+            "traps"
+          ],
+          "name": "Echoes of Despair | Depth 2",
+          "meta": {
+            "latency_ms": 4979.9,
+            "eval_count": 201,
+            "done_reason": "stop",
+            "options_style": "options",
+            "temperature_sent": 0.7
+          }
+        },
+        {
+          "i": 2,
+          "raw": "```json\n{\n  \"name\": \"Cursed Ruins of Despair\",\n  \"description\": \"Amidst the crumbling stone and shattered bones, whispers of long-lost civilizations echo through the darkened halls. The air is thick with the scent of decay and the faint glow of hidden treasures.\",\n  \"tone_markers\": [\"Rusted cobblestone walls\", \"Withered corpses lining the corridors\", \"Shattered remnants of ancient magic\"],\n  \"tile_set\": \"ruins\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"undead\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\", \"darkness\"],\n  \"boss\": {\n    \"name\": \"Skeletal Overlord\",\n    \"abilities\": [\"Corpse Swarm\", \"Bone Shield\", \"Desecration Aura\"]\n  }\n}\n```",
+          "parse_error": null,
+          "tile_set": "ruins",
+          "monster_theme": "undead",
+          "loot_theme": "martial",
+          "hazards": [
+            "traps",
+            "darkness"
+          ],
+          "name": "Cursed Ruins of Despair",
+          "meta": {
+            "latency_ms": 4555.8,
+            "eval_count": 183,
+            "done_reason": "stop",
+            "options_style": "options",
+            "temperature_sent": 0.7
+          }
+        },
+        {
+          "i": 3,
+          "raw": "```json\n{\n  \"name\": \"Echoes of Despair\",\n  \"description\": \"As you descend deeper into the labyrinthine ruins, the echoes of your ancestors' cries and the dim glow of flickering torches create an atmosphere of dark foreboding. The air is thick with a sense of dread and despair.\",\n  \"tone_markers\": [\"the eerie whispering of wind through broken columns\", \"the occasional creak of old stone floors\", \"the faint, distant sound of footsteps echoing off the walls\"],\n  \"tile_set\": \"ruins\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"goblin\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\"],\n  \"boss\": {\"name\": \"Vile Necromancer\", \"abilities\": [\"Dark Aura\", \"Raise Undead\", \"Death Touch\"]}\n}\n```",
+          "parse_error": null,
+          "tile_set": "ruins",
+          "monster_theme": "goblin",
+          "loot_theme": "martial",
+          "hazards": [
+            "traps"
+          ],
+          "name": "Echoes of Despair",
+          "meta": {
+            "latency_ms": 4679.1,
+            "eval_count": 188,
+            "done_reason": "stop",
+            "options_style": "options",
+            "temperature_sent": 0.7
+          }
+        },
+        {
+          "i": 4,
+          "raw": "```json\n{\n  \"name\": \"Echoes of Despair\",\n  \"description\": \"The air is thick with a sense of foreboding and despair. Ruins crumble around you, their walls cracked and broken. The ground beneath your feet feels unstable, as if the earth itself is weeping tears of ancient pain.\",\n  \"tone_markers\": [\"Ruins of fallen gods\", \"Abandoned temples\", \"Cryptic symbols etched into stone\"],\n  \"tile_set\": \"ruins\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"undead\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\"],\n  \"boss\": {\n    \"name\": \"Skeletal Archmage\",\n    \"abilities\": [\n      {\"name\": \"Arcane Blast\", \"description\": \"A burst of dark magic that deals massive magical damage\"},\n      {\"name\": \"Bone Shield\", \"description\": \"An undead construct that can absorb incoming physical attacks\"}\n    ]\n  }\n}\n```",
+          "parse_error": null,
+          "tile_set": "ruins",
+          "monster_theme": "undead",
+          "loot_theme": "martial",
+          "hazards": [
+            "traps"
+          ],
+          "name": "Echoes of Despair",
+          "meta": {
+            "latency_ms": 5333.3,
+            "eval_count": 216,
+            "done_reason": "stop",
+            "options_style": "options",
+            "temperature_sent": 0.7
+          }
+        }
+      ]
+    },
+    "example_crystal": {
+      "name": "example_crystal",
+      "n": 5,
+      "temperature": 0.7,
+      "options_style": "options",
+      "prompt_sha256": "0d20c281792f5c8b",
+      "prompt": "Generate a roguelike level theme for depth 2 in the main branch.\nDUNGEON THEME: Echoes of Despair\nDUNGEON MOOD: cynical\nTHEME: Echoes of Despair | MOOD: cynical\nMatch the name, description and hazards to this theme, mood and tone.\n\nPick ONE value for each field below (do not copy the list of options):\n- tile_set: one of cave, ruins, crypt, fungal, crystal, abyssal\n- monster_theme: one of goblin, undead, demon, beast, elemental, abyssal\n- loot_theme: one of martial, arcane, divine, primal\n- hazards: zero or more of traps, lava, gas, darkness\nReturn JSON:\n        {\n          \"name\": \"theme name\",\n          \"description\": \"atmospheric description\",\n          \"tone_markers\": [\"three concrete images of the tone\"],\n          \"tile_set\": \"crystal\",\n          \"room_types\": [\"standard\", \"vault\"],\n          \"monster_theme\": \"goblin\",\n          \"loot_theme\": \"martial\",\n          \"hazards\": [\"traps\"],\n          \"boss\": {\"name\": \"\", \"abilities\": []}\n        }",
+      "tile_counts": {
+        "crystal": 3,
+        "crypt": 2
+      },
+      "monster_counts": {
+        "goblin": 2,
+        "undead": 3
+      },
+      "loot_counts": {
+        "martial": 5
+      },
+      "name_crypt_words": {
+        "crypt": 1
+      },
+      "parse_ok": 5,
+      "samples": [
+        {
+          "i": 0,
+          "raw": "```json\n{\n  \"name\": \"Shattered Echoes\",\n  \"description\": \"A labyrinth of broken shards and forgotten relics, where the echoes of despair linger in every stone.\",\n  \"tone_markers\": [\"the eerie glow of crystal fragments\", \"shattered remnants of ancient machinery\", \"echoes of laughter and screams\"],\n  \"tile_set\": \"crystal\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"goblin\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\"],\n  \"boss\": {\n    \"name\": \"Fossilized Despair\",\n    \"abilities\": [\"lava breath\", \"darkness cloud\"]\n  }\n}\n```",
+          "parse_error": null,
+          "tile_set": "crystal",
+          "monster_theme": "goblin",
+          "loot_theme": "martial",
+          "hazards": [
+            "traps"
+          ],
+          "name": "Shattered Echoes",
+          "meta": {
+            "latency_ms": 4004.4,
+            "eval_count": 151,
+            "done_reason": "stop",
+            "options_style": "options",
+            "temperature_sent": 0.7
+          }
+        },
+        {
+          "i": 1,
+          "raw": "```json\n{\n  \"name\": \"Echoes of Despair\",\n  \"description\": \"Amid the shattered crystal pillars, remnants of a long-abandoned palace lie in perpetual darkness. The air is thick with despair and an eerie silence.\",\n  \"tone_markers\": [\"crumbling stone walls\", \"dangling crystal chandeliers\", \"ghostly whispers\"],\n  \"tile_set\": \"crystal\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"undead\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\"],\n  \"boss\": {\n    \"name\": \"Spectral Guardian\",\n    \"abilities\": [\n      \"Corpse Explosion\",\n      \"Unholy Aura\"\n    ]\n  }\n}\n```",
+          "parse_error": null,
+          "tile_set": "crystal",
+          "monster_theme": "undead",
+          "loot_theme": "martial",
+          "hazards": [
+            "traps"
+          ],
+          "name": "Echoes of Despair",
+          "meta": {
+            "latency_ms": 4095.8,
+            "eval_count": 162,
+            "done_reason": "stop",
+            "options_style": "options",
+            "temperature_sent": 0.7
+          }
+        },
+        {
+          "i": 2,
+          "raw": "```json\n{\n  \"name\": \"Echoes of Despair\",\n  \"description\": \"The air is thick with the scent of decay and forgotten lore. The walls are cracked and covered in eerie carvings that seem to whisper dark secrets. Shadows stretch long and sinister, and the faint glow of a distant flame flickers through the darkness.\",\n  \"tone_markers\": [\n    \"Abandoned tombs with crumbling stone\",\n    \"Tombstones adorned with symbols of long-forgotten gods\",\n    \"A lone figure in rags, huddled in fear\"\n  ],\n  \"tile_set\": \"crypt\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"undead\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\"],\n  \"boss\": {\n    \"name\": \"Skeletal Overlord\",\n    \"abilities\": [\n      {\"name\": \"Raise Undead\", \"description\": \"Summons a group of skeletal minions to fight for it.\"},\n      {\"name\": \"Corpse Explosion\", \"description\": \"Explodes nearby enemies with the remains of deceased foes.\"},\n      {\"name\": \"Bone Shield\", \"description\": \"Creates a protective barrier made from bones that absorbs damage\"}\n    ]\n  }\n}\n```",
+          "parse_error": null,
+          "tile_set": "crypt",
+          "monster_theme": "undead",
+          "loot_theme": "martial",
+          "hazards": [
+            "traps"
+          ],
+          "name": "Echoes of Despair",
+          "meta": {
+            "latency_ms": 6510.1,
+            "eval_count": 265,
+            "done_reason": "stop",
+            "options_style": "options",
+            "temperature_sent": 0.7
+          }
+        },
+        {
+          "i": 3,
+          "raw": "```json\n{\n  \"name\": \"Forgotten Crypt of Shadows\",\n  \"description\": \"The air is thick with decay and the faint echo of long-lost screams. The walls are cracked and covered in a layer of grime, revealing the bones of the dead scattered throughout the rooms.\",\n  \"tone_markers\": [\"Rustling leaves falling through an ancient tomb\", \"Glowing embers flickering in a dark corner\", \"The scent of old parchment and forgotten prayers\"],\n  \"tile_set\": \"crypt\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"undead\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\", \"darkness\"],\n  \"boss\": {\n    \"name\": \"Skeletal Lord of the Crypt\",\n    \"abilities\": [\n      {\"name\": \"Bone Shard\", \"description\": \"Throws a shard of bone that deals moderate damage.\"},\n      {\"name\": \"Corpse Explosion\", \"description\": \"Summons nearby corpses to explode, causing area-of-effect damage.\"},\n      {\"name\": \"Wraith Form\", \"description\": \"Turns into an ethereal form to move through walls and evade attacks.\"}\n    ]\n  }\n}\n```",
+          "parse_error": null,
+          "tile_set": "crypt",
+          "monster_theme": "undead",
+          "loot_theme": "martial",
+          "hazards": [
+            "traps",
+            "darkness"
+          ],
+          "name": "Forgotten Crypt of Shadows",
+          "meta": {
+            "latency_ms": 6352.0,
+            "eval_count": 257,
+            "done_reason": "stop",
+            "options_style": "options",
+            "temperature_sent": 0.7
+          }
+        },
+        {
+          "i": 4,
+          "raw": "```json\n{\n  \"name\": \"Eternal Shadows\",\n  \"description\": \"A labyrinth of forgotten crystals, where shadows whisper secrets of the past and darkness lurks in every corner.\",\n  \"tone_markers\": [\"The cold, luminescent glow of crystal tiles\", \"Echoes of distant screams echoing through the void\", \"Glimmers of arcane runes on cracked walls\"],\n  \"tile_set\": \"crystal\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"goblin\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\"],\n  \"boss\": {\n    \"name\": \"The Keeper of Shadows\",\n    \"abilities\": [\"summon darkness\", \"shadow step\", \"darkness aura\"]\n  }\n}\n```",
+          "parse_error": null,
+          "tile_set": "crystal",
+          "monster_theme": "goblin",
+          "loot_theme": "martial",
+          "hazards": [
+            "traps"
+          ],
+          "name": "Eternal Shadows",
+          "meta": {
+            "latency_ms": 4139.2,
+            "eval_count": 165,
+            "done_reason": "stop",
+            "options_style": "options",
+            "temperature_sent": 0.7
+          }
+        }
+      ]
+    },
+    "explicit_no_crypt": {
+      "name": "explicit_no_crypt",
+      "n": 5,
+      "temperature": 0.7,
+      "options_style": "options",
+      "prompt_sha256": "c04c5ea44c4733ff",
+      "prompt": "Generate a roguelike level theme for depth 2 in the main branch.\nDUNGEON THEME: Echoes of Despair\nDUNGEON MOOD: cynical\nTHEME: Echoes of Despair | MOOD: cynical\nMatch the name, description and hazards to this theme, mood and tone.\nThe tile_set MUST fit the theme; do not default to crypt.\n\nPick ONE value for each field below (do not copy the list of options):\n- tile_set: one of cave, ruins, crypt, fungal, crystal, abyssal\n- monster_theme: one of goblin, undead, demon, beast, elemental, abyssal\n- loot_theme: one of martial, arcane, divine, primal\n- hazards: zero or more of traps, lava, gas, darkness\nReturn JSON:\n        {\n          \"name\": \"theme name\",\n          \"description\": \"atmospheric description\",\n          \"tone_markers\": [\"three concrete images of the tone\"],\n          \"tile_set\": \"crypt\",\n          \"room_types\": [\"standard\", \"vault\"],\n          \"monster_theme\": \"goblin\",\n          \"loot_theme\": \"martial\",\n          \"hazards\": [\"traps\"],\n          \"boss\": {\"name\": \"\", \"abilities\": []}\n        }",
+      "tile_counts": {
+        "cave": 1,
+        "fungal": 1,
+        "ruins": 1,
+        "crypt": 2
+      },
+      "monster_counts": {
+        "undead": 4,
+        "goblin": 1
+      },
+      "loot_counts": {
+        "martial": 4,
+        "arcane": 1
+      },
+      "name_crypt_words": {},
+      "parse_ok": 5,
+      "samples": [
+        {
+          "i": 0,
+          "raw": "```json\n{\n  \"name\": \"Cursed Caverns\",\n  \"description\": \"You descend deeper into the heart of the earth, where shadows stretch endlessly and echoes of despair reverberate through the stone walls. The air is thick with an acrid stench that seems to seep from the very cracks in the ceiling.\",\n  \"tone_markers\": [\n    \"Glimmers of old, forgotten treasures buried deep within the earth.\",\n    \"The oppressive silence broken only by the distant howl of wind.\",\n    \"A sense of impending doom as you realize your journey may never end.\"\n  ],\n  \"tile_set\": \"cave\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"undead\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\", \"darkness\"],\n  \"boss\": {\n    \"name\": \"The Desolate Lord\",\n    \"abilities\": [\n      \"Death Ray\",\n      \"Summon Undead Minions\",\n      \"Shadow Teleportation\"\n    ]\n  }\n}\n```",
+          "parse_error": null,
+          "tile_set": "cave",
+          "monster_theme": "undead",
+          "loot_theme": "martial",
+          "hazards": [
+            "traps",
+            "darkness"
+          ],
+          "name": "Cursed Caverns",
+          "meta": {
+            "latency_ms": 5919.2,
+            "eval_count": 224,
+            "done_reason": "stop",
+            "options_style": "options",
+            "temperature_sent": 0.7
+          }
+        },
+        {
+          "i": 1,
+          "raw": "```json\n{\n  \"name\": \"Echoes of Despair | Cynical\",\n  \"description\": \"The walls of the cavern are cracked and overgrown with fungi, casting an eerie glow that reveals the remnants of a once-glorious civilization. The air is thick with despair, and every step echoes through the emptiness.\",\n  \"tone_markers\": [\n    \"Worn stone pillars supporting an empty archway\",\n    \"A rusted iron door with vines creeping over it\",\n    \"The flickering light from extinguished torches\"\n  ],\n  \"tile_set\": \"fungal\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"undead\",\n  \"loot_theme\": \"arcane\",\n  \"hazards\": [\"traps\", \"gas\"],\n  \"boss\": {\n    \"name\": \"Withered Necromancer\",\n    \"abilities\": [\n      {\"name\": \"Raise Undead Minions\", \"description\": \"Summons minions to aid in combat.\"},\n      {\"name\": \"Toxic Gas Cloud\", \"description\": \"Releases a cloud of poisonous gas that damages enemies and allies alike.\"},\n      {\"name\": \"Despair Aura\", \"description\": \"Reduces the morale of nearby creatures, making them less effective in battle.\"}\n    ]\n  }\n}\n```",
+          "parse_error": null,
+          "tile_set": "fungal",
+          "monster_theme": "undead",
+          "loot_theme": "arcane",
+          "hazards": [
+            "traps",
+            "gas"
+          ],
+          "name": "Echoes of Despair | Cynical",
+          "meta": {
+            "latency_ms": 6778.1,
+            "eval_count": 274,
+            "done_reason": "stop",
+            "options_style": "options",
+            "temperature_sent": 0.7
+          }
+        },
+        {
+          "i": 2,
+          "raw": "```json\n{\n  \"name\": \"Echoes of Despair | Depth 2\",\n  \"description\": \"The air grows thick with despair as you descend deeper into the ruins. The once- grand structures now crumble under the weight of time and neglect, casting long shadows that seem to mock your very presence.\",\n  \"tone_markers\": [\n    \"A desolate, windswept graveyard with crumbling tombstones\",\n    \"A maze-like network of underground tunnels filled with eerie silence\",\n    \"A dimly lit chamber adorned with faded runes and ancient traps\"\n  ],\n  \"tile_set\": \"ruins\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"undead\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\"],\n  \"boss\": {\n    \"name\": \"Arch-Skeleton Lord\",\n    \"abilities\": [\n      \"Bone Blades: Throws sharp bones at enemies.\",\n      \"Decay Aura: Emits a cloud of toxic fumes that corrodes gear and reduces speed.\"\n    ]\n  }\n}\n```",
+          "parse_error": null,
+          "tile_set": "ruins",
+          "monster_theme": "undead",
+          "loot_theme": "martial",
+          "hazards": [
+            "traps"
+          ],
+          "name": "Echoes of Despair | Depth 2",
+          "meta": {
+            "latency_ms": 5594.5,
+            "eval_count": 226,
+            "done_reason": "stop",
+            "options_style": "options",
+            "temperature_sent": 0.7
+          }
+        },
+        {
+          "i": 3,
+          "raw": "```json\n{\n  \"name\": \"Echoes of Despair\",\n  \"description\": \"As you descend deeper into the labyrinth, the echoes of your predecessors' screams become louder. The walls are cracked and crumbling, revealing the bones of those who fell before you.\",\n  \"tone_markers\": [\n    \"Darkness creeps closer with each step\",\n    \"A sense of dread hangs in the air\",\n    \"The ground trembles with unseen threats\"\n  ],\n  \"tile_set\": \"crypt\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"goblin\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\"],\n  \"boss\": {\n    \"name\": \"Cursed Necromancer\",\n    \"abilities\": [\n      \"Raise Undead Minions\",\n      \"Deathly Embrace\",\n      \"Corpse Explosion\"\n    ]\n  }\n}\n```",
+          "parse_error": null,
+          "tile_set": "crypt",
+          "monster_theme": "goblin",
+          "loot_theme": "martial",
+          "hazards": [
+            "traps"
+          ],
+          "name": "Echoes of Despair",
+          "meta": {
+            "latency_ms": 4790.1,
+            "eval_count": 192,
+            "done_reason": "stop",
+            "options_style": "options",
+            "temperature_sent": 0.7
+          }
+        },
+        {
+          "i": 4,
+          "raw": "```json\n{\n  \"name\": \"Cursed Chamber of Shadows\",\n  \"description\": \"The air is thick with the stench of decay and the faint echo of distant screams. The walls are adorned with broken relics and shattered bones, casting long shadows that dance on the cracked stone floor.\",\n  \"tone_markers\": [\n    \"A pile of shattered bones near a broken altar\",\n    \"A dark, twisted mirror hanging from the wall\",\n    \"The eerie glow of an old, flickering lantern\"\n  ],\n  \"tile_set\": \"crypt\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"undead\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\", \"darkness\"],\n  \"boss\": {\n    \"name\": \"Cursed Keeper of the Tomb\",\n    \"abilities\": [\n      \"Reanimate the dead to attack enemies\",\n      \"Summon a shadowy aura that deals damage over time\"\n    ]\n  }\n}\n```",
+          "parse_error": null,
+          "tile_set": "crypt",
+          "monster_theme": "undead",
+          "loot_theme": "martial",
+          "hazards": [
+            "traps",
+            "darkness"
+          ],
+          "name": "Cursed Chamber of Shadows",
+          "meta": {
+            "latency_ms": 5212.3,
+            "eval_count": 209,
+            "done_reason": "stop",
+            "options_style": "options",
+            "temperature_sent": 0.7
+          }
+        }
+      ]
+    },
+    "theme_prison": {
+      "name": "theme_prison",
+      "n": 4,
+      "temperature": 0.7,
+      "options_style": "options",
+      "prompt_sha256": "17828198ddf33d41",
+      "prompt": "Generate a roguelike level theme for depth 2 in the main branch.\nDUNGEON THEME: A forgotten prison at the world's edge; something old waits below.\nDUNGEON MOOD: cynical\nTHEME: A forgotten prison at the world's edge; something old waits below. | MOOD: cynical\nMatch the name, description and hazards to this theme, mood and tone.\n\nPick ONE value for each field below (do not copy the list of options):\n- tile_set: one of cave, ruins, crypt, fungal, crystal, abyssal\n- monster_theme: one of goblin, undead, demon, beast, elemental, abyssal\n- loot_theme: one of martial, arcane, divine, primal\n- hazards: zero or more of traps, lava, gas, darkness\nReturn JSON:\n        {\n          \"name\": \"theme name\",\n          \"description\": \"atmospheric description\",\n          \"tone_markers\": [\"three concrete images of the tone\"],\n          \"tile_set\": \"crypt\",\n          \"room_types\": [\"standard\", \"vault\"],\n          \"monster_theme\": \"goblin\",\n          \"loot_theme\": \"martial\",\n          \"hazards\": [\"traps\"],\n          \"boss\": {\"name\": \"\", \"abilities\": []}\n        }",
+      "tile_counts": {
+        "crypt": 3,
+        "ruins": 1
+      },
+      "monster_counts": {
+        "goblin": 1,
+        "undead": 3
+      },
+      "loot_counts": {
+        "martial": 4
+      },
+      "name_crypt_words": {
+        "crypt": 1
+      },
+      "parse_ok": 4,
+      "samples": [
+        {
+          "i": 0,
+          "raw": "```json\n{\n  \"name\": \"Forgotten Cells\",\n  \"description\": \"The air is thick with the scent of decay and forgotten screams. The dim, flickering light casts long shadows across the cracked stone walls. Rusty bars line the cell doors, and shattered glass crumbles beneath your feet.\",\n  \"tone_markers\": [\"A dimly lit corridor with rusted metal bars\", \"Ancient stone walls covered in mold\", \"Dark, shadowy passages\"],\n  \"tile_set\": \"crypt\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"goblin\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\"],\n  \"boss\": {\n    \"name\": \"Warden of Shadows\",\n    \"abilities\": [\"Darkness Aura\", \"Shadow Strike\"]\n  }\n}\n```",
+          "parse_error": null,
+          "tile_set": "crypt",
+          "monster_theme": "goblin",
+          "loot_theme": "martial",
+          "hazards": [
+            "traps"
+          ],
+          "name": "Forgotten Cells",
+          "meta": {
+            "latency_ms": 4852.2,
+            "eval_count": 177,
+            "done_reason": "stop",
+            "options_style": "options",
+            "temperature_sent": 0.7
+          }
+        },
+        {
+          "i": 1,
+          "raw": "```json\n{\n  \"name\": \"Forgotten Crypt of Shadows\",\n  \"description\": \"Deep within the crumbling walls of this long-abandoned prison, shadows stretch endlessly. The air is thick with decay and forgotten magic.\",\n  \"tone_markers\": [\"The flickering light from oil lamps casts eerie shadows on the cobblestone floor\", \"Echoes of old voices float through the corridors\", \"Luminous runes etched into the walls glow faintly\"],\n  \"tile_set\": \"crypt\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"undead\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\", \"darkness\"],\n  \"boss\": {\"name\": \"Warden of the Damned\", \"abilities\": [\"Corpse Explosion\", \"Phantom Step\"]}\n}\n```",
+          "parse_error": null,
+          "tile_set": "crypt",
+          "monster_theme": "undead",
+          "loot_theme": "martial",
+          "hazards": [
+            "traps",
+            "darkness"
+          ],
+          "name": "Forgotten Crypt of Shadows",
+          "meta": {
+            "latency_ms": 4350.5,
+            "eval_count": 177,
+            "done_reason": "stop",
+            "options_style": "options",
+            "temperature_sent": 0.7
+          }
+        },
+        {
+          "i": 2,
+          "raw": "{\n  \"name\": \"Forgotten Ruins of the Abyss\",\n  \"description\": \"The prison's walls crumble, revealing the dimly lit depths. Shadows loom in every corner, and the air is thick with the scent of decay.\",\n  \"tone_markers\": [\"ancient stones echo through the halls\", \"dark iron gates creak open slowly\", \"a flickering torch casts eerie shadows\"],\n  \"tile_set\": \"ruins\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"undead\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\"],\n  \"boss\": {\n    \"name\": \"The Warden of the Abyss\",\n    \"abilities\": [\"mind control\", \"bleed\"]\n  }\n}",
+          "parse_error": null,
+          "tile_set": "ruins",
+          "monster_theme": "undead",
+          "loot_theme": "martial",
+          "hazards": [
+            "traps"
+          ],
+          "name": "Forgotten Ruins of the Abyss",
+          "meta": {
+            "latency_ms": 4090.2,
+            "eval_count": 165,
+            "done_reason": "stop",
+            "options_style": "options",
+            "temperature_sent": 0.7
+          }
+        },
+        {
+          "i": 3,
+          "raw": "```json\n{\n  \"name\": \"Shattered Cells\",\n  \"description\": \"The prison walls crumble under the weight of time, revealing dark passages that lead to forgotten secrets. The air is thick with decay and a faint aroma of sulfur.\",\n  \"tone_markers\": [\"Rusted chains hanging from the ceiling\", \"Broken pillars supporting the floor\", \"Glowing runes etched into the walls\"],\n  \"tile_set\": \"crypt\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"undead\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\"],\n  \"boss\": {\n    \"name\": \"Warden of the Damned\",\n    \"abilities\": [\"Corpse Explosion\", \"Chain Whip\"]\n  }\n}\n```",
+          "parse_error": null,
+          "tile_set": "crypt",
+          "monster_theme": "undead",
+          "loot_theme": "martial",
+          "hazards": [
+            "traps"
+          ],
+          "name": "Shattered Cells",
+          "meta": {
+            "latency_ms": 4099.7,
+            "eval_count": 166,
+            "done_reason": "stop",
+            "options_style": "options",
+            "temperature_sent": 0.7
+          }
+        }
+      ]
+    },
+    "theme_bright_garden": {
+      "name": "theme_bright_garden",
+      "n": 4,
+      "temperature": 0.7,
+      "options_style": "options",
+      "prompt_sha256": "e23e3c1e02b1349f",
+      "prompt": "Generate a roguelike level theme for depth 2 in the main branch.\nDUNGEON THEME: A sunlit temple garden with singing fountains and white stone\nDUNGEON MOOD: hopeful\nTHEME: A sunlit temple garden with singing fountains and white stone | MOOD: hopeful\nMatch the name, description and hazards to this theme, mood and tone.\n\nPick ONE value for each field below (do not copy the list of options):\n- tile_set: one of cave, ruins, crypt, fungal, crystal, abyssal\n- monster_theme: one of goblin, undead, demon, beast, elemental, abyssal\n- loot_theme: one of martial, arcane, divine, primal\n- hazards: zero or more of traps, lava, gas, darkness\nReturn JSON:\n        {\n          \"name\": \"theme name\",\n          \"description\": \"atmospheric description\",\n          \"tone_markers\": [\"three concrete images of the tone\"],\n          \"tile_set\": \"crypt\",\n          \"room_types\": [\"standard\", \"vault\"],\n          \"monster_theme\": \"goblin\",\n          \"loot_theme\": \"martial\",\n          \"hazards\": [\"traps\"],\n          \"boss\": {\"name\": \"\", \"abilities\": []}\n        }",
+      "tile_counts": {
+        "ruins": 3,
+        "crypt": 1
+      },
+      "monster_counts": {
+        "goblin": 3,
+        "undead": 1
+      },
+      "loot_counts": {
+        "martial": 3,
+        "divine": 1
+      },
+      "name_crypt_words": {},
+      "parse_ok": 4,
+      "samples": [
+        {
+          "i": 0,
+          "raw": "```json\n{\n  \"name\": \"Temple Ruins\",\n  \"description\": \"A sunlit temple garden with singing fountains and white stone, filled with the hopeful glow of ancient light.\",\n  \"tone_markers\": [\"The serene beauty of a well-maintained garden\", \"Echoes of laughter from hidden pathways\", \"An aura of tranquility\"],\n  \"tile_set\": \"ruins\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"goblin\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\"],\n  \"boss\": {\"name\": \"Pharaoh's Guardian\", \"abilities\": [\"Swordsmanship\", \"Trap Mastery\"]}\n}\n```",
+          "parse_error": null,
+          "tile_set": "ruins",
+          "monster_theme": "goblin",
+          "loot_theme": "martial",
+          "hazards": [
+            "traps"
+          ],
+          "name": "Temple Ruins",
+          "meta": {
+            "latency_ms": 4175.7,
+            "eval_count": 152,
+            "done_reason": "stop",
+            "options_style": "options",
+            "temperature_sent": 0.7
+          }
+        },
+        {
+          "i": 1,
+          "raw": "```json\n{\n  \"name\": \"Radiant Temple of Hope\",\n  \"description\": \"A serene temple garden bathed in sunlight, with cascading fountains that sing a soothing melody. The white stone walls and intricate carvings exude a sense of peace and prosperity.\",\n  \"tone_markers\": [\"serene temple\", \"singing fountains\", \"white stone walls\"],\n  \"tile_set\": \"ruins\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"goblin\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\"],\n  \"boss\": {\"name\": \"Enchantress of Light\", \"abilities\": [\"Healing Aura\", \"Sunburst\"]}\n}\n```",
+          "parse_error": null,
+          "tile_set": "ruins",
+          "monster_theme": "goblin",
+          "loot_theme": "martial",
+          "hazards": [
+            "traps"
+          ],
+          "name": "Radiant Temple of Hope",
+          "meta": {
+            "latency_ms": 3895.0,
+            "eval_count": 157,
+            "done_reason": "stop",
+            "options_style": "options",
+            "temperature_sent": 0.7
+          }
+        },
+        {
+          "i": 2,
+          "raw": "```json\n{\n  \"name\": \"Sunlit Temple Garden\",\n  \"description\": \"A serene garden bathed in the golden light of the sun, with fountains that sing a soothing melody. The white stone pathways and vibrant flora create a sense of peace and hope.\",\n  \"tone_markers\": [\n    \"The lush greenery swaying gently in the breeze\",\n    \"Singing fountains reflecting the bright sunlight\",\n    \"White stone pathways winding through the garden\"\n  ],\n  \"tile_set\": \"ruins\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"goblin\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\"],\n  \"boss\": {\n    \"name\": \"Garden Guardian\",\n    \"abilities\": [\n      {\"name\": \"Sunlight Reflection\", \"description\": \"Reflects sunlight, providing temporary resistance to darkness.\"},\n      {\"name\": \"Fountain Barrage\", \"description\": \"Spews water at enemies from singing fountains.\"}\n    ]\n  }\n}\n```",
+          "parse_error": null,
+          "tile_set": "ruins",
+          "monster_theme": "goblin",
+          "loot_theme": "martial",
+          "hazards": [
+            "traps"
+          ],
+          "name": "Sunlit Temple Garden",
+          "meta": {
+            "latency_ms": 5430.4,
+            "eval_count": 221,
+            "done_reason": "stop",
+            "options_style": "options",
+            "temperature_sent": 0.7
+          }
+        },
+        {
+          "i": 3,
+          "raw": "```json\n{\n  \"name\": \"Temple Garden of Hope\",\n  \"description\": \"A serene sunlit temple garden filled with singing fountains and pristine white stone. The air is filled with the sweet scent of blooming flowers and the gentle sound of water.\",\n  \"tone_markers\": [\"peaceful oasis in a world of darkness\", \"sacred space amidst chaos\", \"hope that can conquer despair\"],\n  \"tile_set\": \"crypt\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"undead\",\n  \"loot_theme\": \"divine\",\n  \"hazards\": [\"traps\"],\n  \"boss\": {\n    \"name\": \"Guardian of the Temple\",\n    \"abilities\": [\"Raise Undead Minions\", \"Holy Smite\"]\n  }\n}\n```",
+          "parse_error": null,
+          "tile_set": "crypt",
+          "monster_theme": "undead",
+          "loot_theme": "divine",
+          "hazards": [
+            "traps"
+          ],
+          "name": "Temple Garden of Hope",
+          "meta": {
+            "latency_ms": 4185.3,
+            "eval_count": 170,
+            "done_reason": "stop",
+            "options_style": "options",
+            "temperature_sent": 0.7
+          }
+        }
+      ]
+    },
+    "theme_crystal_cavern": {
+      "name": "theme_crystal_cavern",
+      "n": 4,
+      "temperature": 0.7,
+      "options_style": "options",
+      "prompt_sha256": "0443320e2a5adcee",
+      "prompt": "Generate a roguelike level theme for depth 2 in the main branch.\nDUNGEON THEME: A frozen crystal cavern under the glacier\nDUNGEON MOOD: cynical\nTHEME: A frozen crystal cavern under the glacier | MOOD: cynical\nMatch the name, description and hazards to this theme, mood and tone.\n\nPick ONE value for each field below (do not copy the list of options):\n- tile_set: one of cave, ruins, crypt, fungal, crystal, abyssal\n- monster_theme: one of goblin, undead, demon, beast, elemental, abyssal\n- loot_theme: one of martial, arcane, divine, primal\n- hazards: zero or more of traps, lava, gas, darkness\nReturn JSON:\n        {\n          \"name\": \"theme name\",\n          \"description\": \"atmospheric description\",\n          \"tone_markers\": [\"three concrete images of the tone\"],\n          \"tile_set\": \"crypt\",\n          \"room_types\": [\"standard\", \"vault\"],\n          \"monster_theme\": \"goblin\",\n          \"loot_theme\": \"martial\",\n          \"hazards\": [\"traps\"],\n          \"boss\": {\"name\": \"\", \"abilities\": []}\n        }",
+      "tile_counts": {
+        "crystal": 4
+      },
+      "monster_counts": {
+        "elemental": 3,
+        "undead": 1
+      },
+      "loot_counts": {
+        "arcane": 1,
+        "martial": 3
+      },
+      "name_crypt_words": {},
+      "parse_ok": 4,
+      "samples": [
+        {
+          "i": 0,
+          "raw": "```json\n{\n  \"name\": \"Glacial Ruins\",\n  \"description\": \"A dimly lit, icy cavern filled with ancient crystal formations and ominous shadows. The air is thick with the scent of frost and the faint echo of old magic.\",\n  \"tone_markers\": [\"The cold, metallic glint of crystal shards\", \"Frostbitten runes etched into the walls\", \"The distant sound of dripping ice\"],\n  \"tile_set\": \"crystal\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"elemental\",\n  \"loot_theme\": \"arcane\",\n  \"hazards\": [\"traps\", \"ice\"],\n  \"boss\": {\n    \"name\": \"Frost Leviathan\",\n    \"abilities\": [\"Ice Burst\", \"Cold Grip\"]\n  }\n}\n```",
+          "parse_error": null,
+          "tile_set": "crystal",
+          "monster_theme": "elemental",
+          "loot_theme": "arcane",
+          "hazards": [
+            "traps",
+            "ice"
+          ],
+          "name": "Glacial Ruins",
+          "meta": {
+            "latency_ms": 4544.2,
+            "eval_count": 172,
+            "done_reason": "stop",
+            "options_style": "options",
+            "temperature_sent": 0.7
+          }
+        },
+        {
+          "i": 1,
+          "raw": "{\n  \"name\": \"Frozen Crystal Cavern\",\n  \"description\": \"You navigate through a treacherous frozen crystal cavern beneath the glacier. The cold air is biting, and icicles hang from the ceiling like shards of glass.\",\n  \"tone_markers\": [\n    \"The glimmering crystals reflect the harsh light, creating an eerie and foreboding atmosphere.\",\n    \"Frozen stalactites and stalagmites jut out in strange, crystal formations.\",\n    \"Your footsteps echo off the icy walls, amplifying the silence that hangs heavy in the air.\"\n  ],\n  \"tile_set\": \"crystal\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"elemental\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\", \"gas\"],\n  \"boss\": {\n    \"name\": \"Ice Elemental King\",\n    \"abilities\": [\n      \"Freezing Burst: Releases a wave of ice that freezes everything in its path.\",\n      \"Glacial Spike: Throws ice shards at enemies, dealing cold damage.\"\n    ]\n  }\n}",
+          "parse_error": null,
+          "tile_set": "crystal",
+          "monster_theme": "elemental",
+          "loot_theme": "martial",
+          "hazards": [
+            "traps",
+            "gas"
+          ],
+          "name": "Frozen Crystal Cavern",
+          "meta": {
+            "latency_ms": 5467.5,
+            "eval_count": 228,
+            "done_reason": "stop",
+            "options_style": "options",
+            "temperature_sent": 0.7
+          }
+        },
+        {
+          "i": 2,
+          "raw": "```json\n{\n  \"name\": \"Frozen Crystal Caverns\",\n  \"description\": \"A desolate and icy cavern filled with shimmering crystal formations, where the faint light of a distant glacier barely penetrates.\",\n  \"tone_markers\": [\"The cold, harsh environment that feels like an eternal winter\", \"Cynical characters navigating treacherous terrain\", \"Dreadful echoes of forgotten battles\"],\n  \"tile_set\": \"crystal\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"elemental\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\", \"ice\"],\n  \"boss\": {\n    \"name\": \"Glacial Leviathan\",\n    \"abilities\": [\"Ice Breath\", \"Icicle Shower\", \"Frozen Grip\"]\n  }\n}\n```",
+          "parse_error": null,
+          "tile_set": "crystal",
+          "monster_theme": "elemental",
+          "loot_theme": "martial",
+          "hazards": [
+            "traps",
+            "ice"
+          ],
+          "name": "Frozen Crystal Caverns",
+          "meta": {
+            "latency_ms": 4361.3,
+            "eval_count": 173,
+            "done_reason": "stop",
+            "options_style": "options",
+            "temperature_sent": 0.7
+          }
+        },
+        {
+          "i": 3,
+          "raw": "```json\n{\n  \"name\": \"Frozen Crystal Caverns\",\n  \"description\": \"Narrow, icy corridors lined with glittering crystals and eerie shadows. The air is thin and filled with the faint scent of frost.\",\n  \"tone_markers\": [\n    \"The cold, metallic glimmer of crystal formations\",\n    \"Echoes of distant laughter or whispers\",\n    \"Flickering torchlight casting long, dark shadows\"\n  ],\n  \"tile_set\": \"crystal\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"undead\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\"],\n  \"boss\": {\n    \"name\": \"Icicle Lord\",\n    \"abilities\": [\n      {\"name\": \"Ice Lance\", \"description\": \"Deals ice damage and slows the target.\"},\n      {\"name\": \"Frost Breath\", \"description\": \"Emits a cloud of frost that damages and blinds enemies.\"},\n      {\"name\": \"Crystal Shard\", \"description\": \"Throws shards of crystal at enemies, dealing physical damage and stunning them for a moment.\"}\n    ]\n  }\n}\n```",
+          "parse_error": null,
+          "tile_set": "crystal",
+          "monster_theme": "undead",
+          "loot_theme": "martial",
+          "hazards": [
+            "traps"
+          ],
+          "name": "Frozen Crystal Caverns",
+          "meta": {
+            "latency_ms": 6059.7,
+            "eval_count": 242,
+            "done_reason": "stop",
+            "options_style": "options",
+            "temperature_sent": 0.7
+          }
+        }
+      ]
+    },
+    "dials_clean_good": {
+      "name": "dials_clean_good",
+      "n": 5,
+      "temperature": 0.7,
+      "options_style": "options",
+      "prompt_sha256": "84538c71ad5b2682",
+      "prompt": "Generate a roguelike level theme for depth 2 in the main branch.\nDUNGEON THEME: Echoes of Despair\nDUNGEON MOOD: cynical\nTONE DIALS (fixed by the player, obey them): alignment +2 = good (kind, orderly, hopeful people); grit -2 = clean (swept stone, healthy air, no gore)\nTHEME: Echoes of Despair | MOOD: cynical | TONE DIALS (fixed by the player, obey them): alignment +2 = good (kind, orderly, hopeful people); grit -2 = clean (swept stone, healthy air, no gore)\nMatch the name, description and hazards to this theme, mood and tone.\nSTYLE RULE: every line must show the tone, not name it. Name three concrete things the player sees or smells that could only belong to this tone. Put them in \"tone_markers\". Do not reuse the words in the tone line as your only evidence, and do not default to a crypt. The level name must be new, not a copy of the dungeon theme.\nBANNED WORDS: dark, decay, rot, corpse, bones, blood, filth, mold. Show swept stone, clean air, good light, sound stone.\nShow care, repair or hope: a tended grave, a mended wall, a kind or fair inhabitant.\n\nPick ONE value for each field below (do not copy the list of options):\n- tile_set: one of cave, ruins, crypt, fungal, crystal, abyssal\n- monster_theme: one of goblin, undead, demon, beast, elemental, abyssal\n- loot_theme: one of martial, arcane, divine, primal\n- hazards: zero or more of traps, lava, gas, darkness\nReturn JSON:\n        {\n          \"name\": \"theme name\",\n          \"description\": \"atmospheric description\",\n          \"tone_markers\": [\"three concrete images of the tone\"],\n          \"tile_set\": \"crypt\",\n          \"room_types\": [\"standard\", \"vault\"],\n          \"monster_theme\": \"goblin\",\n          \"loot_theme\": \"martial\",\n          \"hazards\": [\"traps\"],\n          \"boss\": {\"name\": \"\", \"abilities\": []}\n        }",
+      "tile_counts": {
+        "crypt": 3,
+        "ruins": 2
+      },
+      "monster_counts": {
+        "goblin": 4,
+        "elemental": 1
+      },
+      "loot_counts": {
+        "martial": 4,
+        "divine": 1
+      },
+      "name_crypt_words": {
+        "crypt": 2
+      },
+      "parse_ok": 5,
+      "samples": [
+        {
+          "i": 0,
+          "raw": "```json\n{\n  \"name\": \"Crypt of the Whispering Shadows\",\n  \"description\": \"A labyrinthine series of crypts, their walls cracked and echoing with faint whispers of long-dead souls. The air is clean and filled with the scent of old stone and a gentle breeze.\",\n  \"tone_markers\": [\"tended grave\", \"mended wall\", \"kind inhabitant\"],\n  \"tile_set\": \"crypt\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"goblin\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\"],\n  \"boss\": {\n    \"name\": \"Crypt Warden\",\n    \"abilities\": [\"Healing Aura\", \"Trap Disarmament\"]\n  }\n}\n```",
+          "parse_error": null,
+          "tile_set": "crypt",
+          "monster_theme": "goblin",
+          "loot_theme": "martial",
+          "hazards": [
+            "traps"
+          ],
+          "name": "Crypt of the Whispering Shadows",
+          "meta": {
+            "latency_ms": 4813.7,
+            "eval_count": 162,
+            "done_reason": "stop",
+            "options_style": "options",
+            "temperature_sent": 0.7
+          }
+        },
+        {
+          "i": 1,
+          "raw": "```json\n{\n  \"name\": \"Pristine Crypt of Shadows\",\n  \"description\": \"As you descend through the ancient stone walls, the air grows crisp and clean. The light that filters through the broken stained glass creates a dance of shadows on the polished marble floors. Despite the desolate appearance, a faint sense of hope lingers, perhaps from the occasional tending of a forgotten grave or a mended wall.\",\n  \"tone_markers\": [\"polished marble\", \"stained glass windows\", \"tended graves\"],\n  \"tile_set\": \"crypt\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"goblin\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\"],\n  \"boss\": {\"name\": \"\", \"abilities\": []}\n}\n```",
+          "parse_error": null,
+          "tile_set": "crypt",
+          "monster_theme": "goblin",
+          "loot_theme": "martial",
+          "hazards": [
+            "traps"
+          ],
+          "name": "Pristine Crypt of Shadows",
+          "meta": {
+            "latency_ms": 4375.6,
+            "eval_count": 172,
+            "done_reason": "stop",
+            "options_style": "options",
+            "temperature_sent": 0.7
+          }
+        },
+        {
+          "i": 2,
+          "raw": "```json\n{\n  \"name\": \"Luminous Ruins of Aeon's Light\",\n  \"description\": \"This level is a testament to the bygone era, where grandeur and prosperity once thrived. The air is filled with the faint scent of old stone and the distant sound of water trickling through hidden passages.\",\n  \"tone_markers\": [\"a well-maintained grave with blooming flowers\", \"an intricately carved pillar that has been repainted in vibrant colors\", \"the gentle hum of machinery\"],\n  \"tile_set\": \"ruins\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"elemental\",\n  \"loot_theme\": \"divine\",\n  \"hazards\": [\"traps\"],\n  \"boss\": {\n    \"name\": \"Elder Guardian of Eternity\",\n    \"abilities\": [\"summon elemental allies\", \"release a wave of sacred energy\"]\n  }\n}\n```",
+          "parse_error": null,
+          "tile_set": "ruins",
+          "monster_theme": "elemental",
+          "loot_theme": "divine",
+          "hazards": [
+            "traps"
+          ],
+          "name": "Luminous Ruins of Aeon's Light",
+          "meta": {
+            "latency_ms": 4928.6,
+            "eval_count": 197,
+            "done_reason": "stop",
+            "options_style": "options",
+            "temperature_sent": 0.7
+          }
+        },
+        {
+          "i": 3,
+          "raw": "```json\n{\n  \"name\": \"Whispering Ruins\",\n  \"description\": \"The echoes of despair grow louder as you descend deeper into the ruins. The once grand walls are now cracked and overgrown, but hints of a former civilization remain.\",\n  \"tone_markers\": [\"tended grave\", \"mended wall\", \"kind inhabitant\"],\n  \"tile_set\": \"ruins\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"goblin\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\"],\n  \"boss\": {\"name\": \"\", \"abilities\": []}\n}\n```",
+          "parse_error": null,
+          "tile_set": "ruins",
+          "monster_theme": "goblin",
+          "loot_theme": "martial",
+          "hazards": [
+            "traps"
+          ],
+          "name": "Whispering Ruins",
+          "meta": {
+            "latency_ms": 3572.9,
+            "eval_count": 138,
+            "done_reason": "stop",
+            "options_style": "options",
+            "temperature_sent": 0.7
+          }
+        },
+        {
+          "i": 4,
+          "raw": "```json\n{\n  \"name\": \"Sanctuary of Serenity\",\n  \"description\": \"A place where hope and light once shone, now reclaimed by the quiet whispers of time.\",\n  \"tone_markers\": [\"swept stone floors\", \"healthy air\", \"tended grave\"],\n  \"tile_set\": \"crypt\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"goblin\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\"],\n  \"boss\": {\n    \"name\": \"Eternal Guardian\",\n    \"abilities\": [\"protective aura\", \"soulbound weapon\"]\n  }\n}\n```",
+          "parse_error": null,
+          "tile_set": "crypt",
+          "monster_theme": "goblin",
+          "loot_theme": "martial",
+          "hazards": [
+            "traps"
+          ],
+          "name": "Sanctuary of Serenity",
+          "meta": {
+            "latency_ms": 3696.8,
+            "eval_count": 143,
+            "done_reason": "stop",
+            "options_style": "options",
+            "temperature_sent": 0.7
+          }
+        }
+      ]
+    }
+  }
+}

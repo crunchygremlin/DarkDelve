@@ -2,6 +2,17 @@
   {
     "name": "Adventurer",
     "class": "warrior",
+    "score": 11199,
+    "depth": 9,
+    "kills": 42,
+    "turns": 645,
+    "cause": "Killed by Gelatinous Cube at depth 9",
+    "date": "2026-12-24 12:59",
+    "seed": 3701344764
+  },
+  {
+    "name": "Adventurer",
+    "class": "warrior",
     "score": 11029,
     "depth": 7,
     "kills": 33,
@@ -206,17 +217,6 @@
     "turns": 382,
     "cause": "Killed by Goblin Scout at depth 4",
     "date": "2026-12-23 00:57",
-    "seed": 475566362
-  },
-  {
-    "name": "Adventurer",
-    "class": "warrior",
-    "score": 10688,
-    "depth": 4,
-    "kills": 29,
-    "turns": 382,
-    "cause": "Killed by Goblin Scout at depth 4",
-    "date": "2026-12-23 00:58",
     "seed": 475566362
   }
 ]

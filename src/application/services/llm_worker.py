@@ -260,7 +260,10 @@ def llm_worker_func(
                     response_queue.put({
                         'type': 'map_generation',
                         'depth': request.get('depth', 1),
+                        'width': request.get('width', 60),
+                        'height': request.get('height', 40),
                         'map_data': result.get_map_data() if result else None,  # MapBuilder uses get_map_data (mosan: p_my11r0mt_7379a5)
+                        'design_validation': getattr(result, '_design_validation', None) if result else None,
                         'success': result is not None,
                     })
                     # Log accepted maps so telemetry shows them; rejected maps are

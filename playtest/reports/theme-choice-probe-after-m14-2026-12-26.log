@@ -1,0 +1,80 @@
+[options_temp0.0] 1/5 tile=ruins monster=undead name=Shattered Echoes (4273.7 ms)
+[options_temp0.0] 2/5 tile=ruins monster=undead name=Shattered Echoes (3976.6 ms)
+[options_temp0.0] 3/5 tile=ruins monster=undead name=Shattered Echoes (4029.8 ms)
+[options_temp0.0] 4/5 tile=ruins monster=undead name=Shattered Echoes (6546.5 ms)
+[options_temp0.0] 5/5 tile=ruins monster=undead name=Shattered Echoes (7441.0 ms)
+[options_temp0.7] 1/6 tile=ruins monster=undead name=Whispers of the Wasteland (9595.4 ms)
+[options_temp0.7] 2/6 tile=ruins monster=undead name=Whispers of the Withered (11466.1 ms)
+[options_temp0.7] 3/6 tile=ruins monster=undead name=Desolate Ruins (10231.6 ms)
+[options_temp0.7] 4/6 tile=ruins monster=undead name=Shattered Ruins (8636.2 ms)
+[options_temp0.7] 5/6 tile=ruins monster=undead name=Shattered Ruins of Despair (7048.9 ms)
+[options_temp0.7] 6/6 tile=ruins monster=beast name=Shattered Ruins (6970.8 ms)
+[options_temp1.0] 1/5 tile=crypt monster=undead name=Shadows of Corruption (7117.4 ms)
+[options_temp1.0] 2/5 tile=ruins monster=undead name=Shattered Ruins (8648.1 ms)
+[options_temp1.0] 3/5 tile=abyssal monster=demon name=Desolate Labyrinth (9518.1 ms)
+[options_temp1.0] 4/5 tile=ruins monster=undead name=Shadows of Ruin (7218.0 ms)
+[options_temp1.0] 5/5 tile=ruins monster=undead name=Shattered Ruins of Despair (9713.2 ms)
+[options_temp1.3] 1/5 tile=ruins monster=undead name=Whispers of the Wretched (12270.8 ms)
+[options_temp1.3] 2/5 tile=ruins monster=undead name=Whispers of the Forsaken (6998.2 ms)
+[options_temp1.3] 3/5 tile=ruins monster=undead name=Gloom's Whisper (8611.4 ms)
+[options_temp1.3] 4/5 tile=ruins monster=undead name=Shattered Echoes (8955.5 ms)
+[options_temp1.3] 5/5 tile=crypt monster=undead name=Skeletal Remnants (8333.9 ms)
+[game_payload_temp0.0] 1/4 tile=ruins monster=undead name=Shattered Ruins of Despair (9175.6 ms)
+[game_payload_temp0.0] 2/4 tile=ruins monster=undead name=Cryptic Ruins (7464.7 ms)
+[game_payload_temp0.0] 3/4 tile=ruins monster=undead name=Whispers of the Damned (11132.3 ms)
+[game_payload_temp0.0] 4/4 tile=ruins monster=undead name=Desolate Ruins (7993.5 ms)
+[game_payload_temp0.7] 1/4 tile=ruins monster=undead name=Whispers of the Wasteland (7229.7 ms)
+[game_payload_temp0.7] 2/4 tile=abyssal monster=undead name=Whispers of the Withered (7674.5 ms)
+[game_payload_temp0.7] 3/4 tile=ruins monster=undead name=Shadows of Solitude (9621.6 ms)
+[game_payload_temp0.7] 4/4 tile=crypt monster=undead name=Mausoleum of Shadows (9382.9 ms)
+[example_ruins] 1/5 tile=ruins monster=undead name=Shattered Echoes (7916.8 ms)
+[example_ruins] 2/5 tile=ruins monster=demon name=Shattered Ruins of Eldera (7304.1 ms)
+[example_ruins] 3/5 tile=ruins monster=undead name=Shattered Ruins of Despair (7582.8 ms)
+[example_ruins] 4/5 tile=ruins monster=undead name=Desolate Ruins (6848.5 ms)
+[example_ruins] 5/5 tile=ruins monster=beast name=Shattered Echoes (7741.7 ms)
+[example_crystal] 1/5 tile=crystal monster=elemental name=Shattered Crystal Caverns (7716.1 ms)
+[example_crystal] 2/5 tile=crystal monster=undead name=Shattered Echoes (8693.4 ms)
+[example_crystal] 3/5 tile=crystal monster=undead name=Cursed Crystal Caverns (8018.5 ms)
+[example_crystal] 4/5 tile=crystal monster=elemental name=Cryopreserved Ruins (7427.4 ms)
+[example_crystal] 5/5 tile=ruins monster=undead name=Shattered Echoes (6807.8 ms)
+[explicit_no_crypt] 1/5 tile=ruins monster=beast name=Misty Ruins of Despair (7421.2 ms)
+[explicit_no_crypt] 2/5 tile=ruins monster=undead name=Shattered Ruins of Despair (7810.0 ms)
+[explicit_no_crypt] 3/5 tile=crypt monster=undead name=Echoes of Despair: The Shadowed Tomb (7348.2 ms)
+[explicit_no_crypt] 4/5 tile=ruins monster=undead name=Shattered Echoes (8018.5 ms)
+[explicit_no_crypt] 5/5 tile=ruins monster=undead name=Shattered Echoes (7694.7 ms)
+[theme_prison] 1/4 tile=ruins monster=undead name=The Haunted Shackles (12830.5 ms)
+[theme_prison] 2/4 tile=cave monster=demon name=The Iron Cage (8776.2 ms)
+[theme_prison] 3/4 tile=ruins monster=undead name=Echoes of the Forgotten (6776.0 ms)
+[theme_prison] 4/4 tile=ruins monster=undead name=Shattered Dungeons of Yore (6598.6 ms)
+[theme_bright_garden] 1/4 tile=temple monster=beast name=Sunlit Temple Courtyard (12231.6 ms)
+[theme_bright_garden] 2/4 tile=temple monster=elemental name=Sacred Grove of Echoes (7710.6 ms)
+[theme_bright_garden] 3/4 tile=garden monster=beast name=Enchanted Garden (7325.5 ms)
+[theme_bright_garden] 4/4 tile=garden monster=beast name=Sacred Grove (6424.2 ms)
+[theme_crystal_cavern] 1/4 tile=crystal monster=elemental name=Frostbite Cavern (14337.0 ms)
+[theme_crystal_cavern] 2/4 tile=crystal monster=undead name=Icicle Crypt (6427.2 ms)
+[theme_crystal_cavern] 3/4 tile=crystal monster=elemental name=Icicle Labyrinth (10168.2 ms)
+[theme_crystal_cavern] 4/4 tile=crystal monster=undead name=Icicle Crypt (6476.2 ms)
+[dials_clean_good] 1/5 tile=garden monster=beast name=Sanctuary of Hope (8047.2 ms)
+[dials_clean_good] 2/5 tile=temple monster=elemental name=Serene Sanctuary (6373.0 ms)
+[dials_clean_good] 3/5 tile=garden monster=beast name=Sanctuary of Hope (6197.4 ms)
+[dials_clean_good] 4/5 tile=garden monster=beast name=Pristine Oasis (5053.3 ms)
+[dials_clean_good] 5/5 tile=temple monster=elemental name=Sanctuary of Hope (6680.6 ms)
+[dials_gritty_evil] 1/4 tile=ruins monster=undead name=Shattered Ruins (8906.1 ms)
+[dials_gritty_evil] 2/4 tile=ruins monster=undead name=Shattered Ruins (7892.6 ms)
+[dials_gritty_evil] 3/4 tile=ruins monster=undead name=Desolate Ruins (8438.8 ms)
+[dials_gritty_evil] 4/4 tile=ruins monster=undead name=Abandoned Ruins (7481.2 ms)
+wrote /home/danny/Code/DarkDelve/playtest/reports/theme-choice-probe-after-m14-2026-12-26.json and /home/danny/Code/DarkDelve/playtest/reports/theme-choice-probe-after-m14-2026-12-26.md
+SUMMARY options_temp0.0 n=5 crypt=0/5 tiles=[ruins=5]
+SUMMARY options_temp0.7 n=6 crypt=0/6 tiles=[ruins=6]
+SUMMARY options_temp1.0 n=5 crypt=1/5 tiles=[abyssal=1, crypt=1, ruins=3]
+SUMMARY options_temp1.3 n=5 crypt=1/5 tiles=[crypt=1, ruins=4]
+SUMMARY game_payload_temp0.0 n=4 crypt=0/4 tiles=[ruins=4]
+SUMMARY game_payload_temp0.7 n=4 crypt=1/4 tiles=[abyssal=1, crypt=1, ruins=2]
+SUMMARY example_ruins n=5 crypt=0/5 tiles=[ruins=5]
+SUMMARY example_crystal n=5 crypt=0/5 tiles=[crystal=4, ruins=1]
+SUMMARY explicit_no_crypt n=5 crypt=1/5 tiles=[crypt=1, ruins=4]
+SUMMARY theme_prison n=4 crypt=0/4 tiles=[cave=1, ruins=3]
+SUMMARY theme_bright_garden n=4 crypt=0/4 tiles=[garden=2, temple=2]
+SUMMARY theme_crystal_cavern n=4 crypt=0/4 tiles=[crystal=4]
+SUMMARY dials_clean_good n=5 crypt=0/5 tiles=[garden=3, temple=2]
+SUMMARY dials_gritty_evil n=4 crypt=0/4 tiles=[ruins=4]

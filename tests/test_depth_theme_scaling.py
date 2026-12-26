@@ -16,6 +16,7 @@ from darkdelve import (
     ContentGenerator, MobRoster, MobTemplate, MobTier, Entity, COLORS, Item, ItemType,
     create_depth_default_roster,
 )
+from src.domain.entities.core_entities import coerce_mob_tier, safe_ascii_symbol
 from src.application.services.floor1_spawner import Floor1Spawner, FLOOR1_ALLOWED
 
 
@@ -109,10 +110,94 @@ class TestDefaultRoster:
         assert actual == counts
 
 
+class TestThemePromptChoices:
+    def test_theme_prompt_uses_placeholders_and_choice_rule(self):
+        cg = ContentGenerator(MagicMock(), MagicMock(), _fake_config())
+        captured = {}
+
+        def fake_cached(key, prompt, parse):
+            captured["prompt"] = prompt
+            return None
+
+        cg._generate_cached = MagicMock(side_effect=fake_cached)
+        cg.generate_level_theme(2, "main", entity_theme="Echoes of Despair",
+                                entity_mood="cynical")
+        prompt = captured["prompt"]
+        # The JSON example must not hardcode allowed values; the 7B model
+        # copies them (crypt 21/21, martial loot 21/21 across temperatures
+        # 0.0-1.3).
+        assert '"tile_set": "crypt"' not in prompt
+        assert '"tile_set": "<one allowed tile_set word>"' in prompt
+        assert '"monster_theme": "<one allowed monster_theme word>"' in prompt
+        assert '"loot_theme": "<one allowed loot_theme word>"' in prompt
+        assert "do not default to crypt" in prompt.lower()
+        assert "level name must be new" in prompt.lower()
+        assert "tile_set: one of cave, ruins, crypt, fungal, crystal, abyssal, temple, garden" in prompt
+
+
 class TestRosterCoercion:
     def _make_cg(self):
         cg = ContentGenerator(MagicMock(), MagicMock(), _fake_config())
         return cg
+
+    def test_roster_prompt_has_slot_table_and_tier_ranges(self):
+        cg = self._make_cg()
+        captured = {}
+
+        def fake_cached(key, prompt, parse):
+            captured["prompt"] = prompt
+            return None
+
+        cg._generate_cached = MagicMock(side_effect=fake_cached)
+        cg.generate_monster_roster("goblin", 2, pressure=1.0)
+        prompt = captured["prompt"]
+        assert "HARD POWER LIMIT" in prompt
+        assert "slot 1: minion, power MUST be one of: 9, 10, 11 (12 is FORBIDDEN)" in prompt
+        assert "slot 4: soldier, power MUST be one of: 12, 13 (14 is FORBIDDEN)" in prompt
+        assert "slot 7: elite, power MUST be one of: 14, 15 (16 is FORBIDDEN)" in prompt
+        assert "slot 8: boss, power MUST be one of: 16, 17" in prompt
+        assert "ONE ASCII character" in prompt
+        assert "DIFFERENT name" in prompt
+        assert "never repeat a name" in prompt
+        assert "Never put a minion above" in prompt
+        assert "if its power is not between the two numbers shown" in prompt
+
+    def test_numeric_and_word_tiers_map_to_mob_tier(self):
+        assert coerce_mob_tier(1) == MobTier.MINION
+        assert coerce_mob_tier("2") == MobTier.SOLDIER
+        assert coerce_mob_tier(3) == MobTier.ELITE
+        assert coerce_mob_tier(4) == MobTier.BOSS
+        assert coerce_mob_tier(5) == MobTier.BOSS
+        assert coerce_mob_tier("elite") == MobTier.ELITE
+        assert coerce_mob_tier("not-a-tier") == MobTier.MINION
+
+    def test_safe_ascii_symbol_falls_back_for_emoji(self):
+        assert safe_ascii_symbol("g") == "g"
+        assert safe_ascii_symbol("Goblin", "m") == "G"
+        assert safe_ascii_symbol("🤖", "m") == "m"
+        assert safe_ascii_symbol("🧟‍♂️", "m") == "m"
+        assert safe_ascii_symbol("", "m") == "m"
+
+    def test_roster_numeric_tier_and_emoji_symbol(self):
+        roster = MobRoster()
+        roster.add_mobs_from_dict([
+            {"name": "Bot", "symbol": "🤖", "tier": 4,
+             "hp": 10, "power": 16, "defense": 3, "speed": 100},
+        ])
+        mob = next(iter(roster.mobs.values()))
+        assert mob.tier == MobTier.BOSS
+        assert mob.symbol == "?"
+
+    def test_duplicate_mob_names_keep_all_monsters(self):
+        roster = MobRoster()
+        roster.add_mobs_from_dict([
+            {"name": "Goblin Scout", "symbol": "g", "tier": "minion",
+             "hp": 5, "power": 9, "defense": 1, "speed": 100},
+            {"name": "Goblin Scout", "symbol": "g", "tier": "minion",
+             "hp": 5, "power": 10, "defense": 1, "speed": 100},
+        ])
+        assert len(roster.mobs) == 2
+        assert set(roster.mobs) == {"goblin_scout", "goblin_scout_2"}
 
     def test_llm_power_is_clamped_to_band(self):
         cg = self._make_cg()

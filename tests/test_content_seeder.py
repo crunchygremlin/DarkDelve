@@ -58,12 +58,30 @@ def test_build_item_prompt_contains_seeds(seeder):
     assert "Mystic Blade" in prompt
     assert "INSPIRATION" in prompt
     assert "NEW items" in prompt
+    assert "symbol (ONE ASCII letter)" in prompt
+    assert "no dice notation" in prompt
+    assert "write 3, not +3" in prompt
+    assert "to_hit (integer" in prompt
 
 
 def test_build_monster_prompt_contains_seeds(seeder):
     prompt = seeder.build_monster_prompt(tags=["undead"], count=4, tier=3)
     assert "Ghoul" in prompt
     assert "TIER: 3" in prompt
+    assert "minion, soldier, elite, boss" in prompt
+    assert "a word, not a number" in prompt
+    assert "ONE ASCII letter" in prompt
+
+
+def test_coerce_item_int_parses_dice_and_units():
+    from src.application.services.content_generator import _coerce_item_int
+    assert _coerce_item_int("d10+2") == 8
+    assert _coerce_item_int("2d6+4") == 11
+    assert _coerce_item_int("+3") == 3
+    assert _coerce_item_int("5 lbs") == 5
+    assert _coerce_item_int("1 oz", 1) == 1
+    assert _coerce_item_int("-", 0) == 0
+    assert _coerce_item_int(7500) == 7500
 
 
 def test_build_level_prompt_contains_seeds(seeder):

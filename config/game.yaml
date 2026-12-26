@@ -1,3 +1,4 @@
+# Graph schema: DM and config knobs are exported as knob nodes by mcp/export-content.py (mosan: p_my3klxq8_37e158).
 classes:
   cleric:
     hp_per_level: 8

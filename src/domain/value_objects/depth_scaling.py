@@ -65,6 +65,8 @@ DEPTH_THEME_TABLE: Dict[int, str] = {
     8: "elemental", 9: "elemental", 10: "elemental",
 }
 
+VALID_MONSTER_THEMES = {"spider_goblin", "goblin", "undead", "demon", "beast", "elemental", "abyssal"}
+
 
 def monster_theme_for_depth(depth: int, max_depth: int = 26) -> str:
     if depth in DEPTH_THEME_TABLE:

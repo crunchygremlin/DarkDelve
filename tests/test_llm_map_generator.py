@@ -9,7 +9,9 @@ import json
 from unittest.mock import MagicMock, patch
 from src.domain.services.llm_map_generator import (
     LLMMapGenerator,
+    MapReferenceError,
     build_map_schema,
+    normalize_map_data,
 )
 from src.domain.services.map_builder import MapBuilder
 
@@ -92,14 +94,139 @@ class TestLLMMapGenerator:
         assert len(result.rooms) == 2
 
     def test_schema_example_is_valid_for_requested_size(self):
-        """The prompt example must obey its own rules at the real map size."""
+        """The room-ref example must obey its own rules at the real map size."""
         for width, height in [(80, 43), (60, 40), (50, 30)]:
-            data = json.loads(build_map_schema(width, height))
-            assert data["width"] == width
-            assert data["height"] == height
+            raw = json.loads(build_map_schema(width, height))
+            assert raw["width"] == width
+            assert raw["height"] == height
+            # The prompt example uses room_id references, not coordinates.
+            assert raw["corridors"][0] == ["entrance", "room_2"]
+            assert all("room_id" in s for s in raw["stairs"])
+            data = normalize_map_data(raw)
             builder = MapBuilder.from_map_data(data)
             validation = builder.validate_map()
             assert validation["valid"], validation["errors"]
+
+    def test_prompt_uses_room_refs_not_corridor_coordinates(self):
+        gen = LLMMapGenerator()
+        prompt = gen.build_map_prompt("a cave", 80, 43, 2)
+        assert "Do NOT write corridor, stair or entity coordinates" in prompt
+        assert '"corridors": [\n    [\n      "entrance",' in prompt
+
+    def test_prompt_has_bounds_check(self):
+        gen = LLMMapGenerator()
+        prompt = gen.build_map_prompt("a cave", 80, 43, 2)
+        assert "BOUNDS CHECK" in prompt
+        assert "x <= 66" in prompt
+        assert "y <= 33" in prompt
+
+    def test_out_of_bounds_room_is_clamped_with_refs(self):
+        """A room past the edge is clamped and its room_ref stair stays in bounds."""
+        mock_ollama = MagicMock()
+        mock_ollama.generate.return_value = json.dumps({
+            "width": 80, "height": 43,
+            "rooms": [
+                {"x": 3, "y": 3, "width": 14, "height": 10, "room_id": "entrance"},
+                {"x": 60, "y": 36, "width": 14, "height": 10, "room_id": "room_2"},
+            ],
+            "corridors": [["entrance", "room_2"]],
+            "stairs": [{"room_id": "entrance", "direction": "up"},
+                       {"room_id": "room_2", "direction": "down"}],
+            "entities": [{"room_id": "room_2", "type": "goblin"}],
+        })
+        gen = LLMMapGenerator(ollama_service=mock_ollama)
+        result, used_llm = gen.generate_map("test", 80, 43, 2)
+
+        assert result is not None and used_llm
+        room2 = result.rooms[1]
+        assert room2.x + room2.width <= 80
+        assert room2.y + room2.height <= 43
+        for stair in result.stairs:
+            assert 0 <= stair.x < 80 and 0 <= stair.y < 43
+            assert not result.dungeon_map[stair.x, stair.y]
+        # The raw prompt violation is still recorded, and no false violations
+        # from unresolved room references.
+        prompt_checks = gen.last_validation["prompt_checks"]
+        assert prompt_checks["coords_in_bounds"] is False
+        assert prompt_checks["violations"] == [
+            "rooms_out_of_range", "coords_out_of_bounds"]
+
+    def test_generate_map_accepts_room_refs(self):
+        """A room-id reply is converted to centre corridors and floor tiles."""
+        mock_ollama = MagicMock()
+        mock_ollama.generate.return_value = build_map_schema(80, 43)
+        gen = LLMMapGenerator(ollama_service=mock_ollama)
+
+        result, used_llm = gen.generate_map("test", 80, 43, 2)
+
+        assert result is not None and used_llm
+        assert len(result.rooms) == 4
+        assert result.corridors[0].start == result.rooms[0].center
+        assert result.corridors[0].end == result.rooms[1].center
+        for room in result.rooms:
+            assert room.center == (room.x + room.width // 2,
+                                   room.y + room.height // 2)
+        stairs = {s.direction: s for s in result.stairs}
+        assert set(stairs) == {"up", "down"}
+        assert not result.dungeon_map[stairs["up"].x, stairs["up"].y]
+        assert result.validate_map()["valid"]
+        assert gen.last_validation["outcome"] == "accepted"
+        assert gen.last_validation["prompt_checks"]["violations"] == []
+        assert gen.last_validation["prompt_checks"]["coords_in_bounds"] is True
+
+    def test_room_ref_exit_alias_resolves_to_last_room(self):
+        data = {
+            "width": 80, "height": 43,
+            "rooms": [
+                {"x": 3, "y": 3, "width": 10, "height": 7, "room_id": "entrance"},
+                {"x": 25, "y": 3, "width": 10, "height": 7, "room_id": "room_2"},
+                {"x": 25, "y": 23, "width": 10, "height": 7, "room_id": "room_3"},
+            ],
+            "corridors": [["entrance", "room_2"], ["room_2", "room_3"],
+                          ["room_3", "exit"]],
+            "stairs": [{"room_id": "entrance", "direction": "up"},
+                       {"room_id": "exit", "direction": "down"}],
+            "entities": [{"room_id": "room_2", "type": "goblin"}],
+        }
+        out = normalize_map_data(data)
+        assert out["corridors"][-1]["end"] == [30, 26]
+        assert out["stairs"][1]["x"] == 26 and out["stairs"][1]["y"] == 24
+
+    def test_unknown_room_ref_is_rejected(self):
+        mock_ollama = MagicMock()
+        mock_ollama.generate.return_value = json.dumps({
+            "width": 80, "height": 43,
+            "rooms": [
+                {"x": 3, "y": 3, "width": 10, "height": 7, "room_id": "entrance"},
+                {"x": 25, "y": 3, "width": 10, "height": 7, "room_id": "room_2"},
+            ],
+            "corridors": [["entrance", "nowhere"]],
+            "stairs": [{"room_id": "entrance", "direction": "up"},
+                       {"room_id": "room_2", "direction": "down"}],
+            "entities": [],
+        })
+        logger = MagicMock()
+        gen = LLMMapGenerator(ollama_service=mock_ollama, llm_logger=logger)
+
+        result, used_llm = gen.generate_map("test", 80, 43, 2)
+
+        assert result is None and not used_llm
+        assert gen.last_validation["outcome"] == "invalid_refs"
+        assert "nowhere" in gen.last_validation["errors"][0]
+        logger.log_call.assert_called_once()
+
+    def test_normalize_passes_coordinate_replies_unchanged(self):
+        data = {
+            "width": 60, "height": 40,
+            "rooms": [{"x": 5, "y": 5, "width": 10, "height": 8, "room_id": "r1"}],
+            "corridors": [{"start": [10, 9], "end": [20, 9], "width": 1}],
+            "stairs": [{"x": 7, "y": 7, "direction": "up"}],
+            "entities": [{"x": 10, "y": 10, "type": "goblin"}],
+        }
+        out = normalize_map_data(data)
+        assert out["corridors"] == data["corridors"]
+        assert out["stairs"] == data["stairs"]
+        assert out["entities"] == data["entities"]
 
     def test_rejection_is_logged(self):
         """A rejected map writes one failure entry with the validation errors."""

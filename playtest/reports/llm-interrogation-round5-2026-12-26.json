@@ -1,0 +1,1058 @@
+{
+  "meta": {
+    "timestamp": "2026-12-26T04:39:34-0800",
+    "model": "qwen2.5-coder:7b-instruct",
+    "model_details": "",
+    "params": {
+      "temperature": 0.7,
+      "top_p": 0.9,
+      "num_predict": 1024,
+      "num_ctx": 4096
+    },
+    "ollama_url": "http://127.0.0.1:11434/api/generate",
+    "playtest_report": "playtest/reports/dm-run-2026-12-26-long.json"
+  },
+  "variants": {
+    "roster": {
+      "slot_choices": {
+        "prompt": "Create exactly 8 monsters for a goblin level at depth 2.\nThe dungeon is themed 'goblin'. ALL monsters must be goblin-type creatures - no off-theme creatures.\nHARD POWER LIMIT: every 'power' integer MUST be inside [9, 17]. Never write a power above 17 or below 9. Every 'defense' integer MUST be inside [0, 6].\nTier mix (REQUIRED, exactly): 3 minion, 3 soldier, 1 elite, 1 boss (8 total).\nUse this slot table, one monster per slot, in order (tier, allowed power):\nslot 1: minion, power MUST be one of: 9, 10, 11 (12 is FORBIDDEN)\nslot 2: minion, power MUST be one of: 9, 10, 11 (12 is FORBIDDEN)\nslot 3: minion, power MUST be one of: 9, 10, 11 (12 is FORBIDDEN)\nslot 4: soldier, power MUST be one of: 12, 13 (14 is FORBIDDEN)\nslot 5: soldier, power MUST be one of: 12, 13 (14 is FORBIDDEN)\nslot 6: soldier, power MUST be one of: 12, 13 (14 is FORBIDDEN)\nslot 7: elite, power MUST be one of: 14, 15 (16 is FORBIDDEN)\nslot 8: boss, power MUST be one of: 16, 17\nPut the slot's tier name (minion, soldier, elite or boss) as a string in each monster's 'tier' field.\nEvery monster must have a DIFFERENT name; never repeat a name from an earlier slot (examples: Goblin Scout, Goblin Archer, Goblin Brute, Goblin Warrior, Goblin Shaman, Goblin Berserker, Goblin Captain, Goblin King).\nKeep every power inside the slot range above; the boss has the highest power. Never put a minion above 11.\nCheck each slot before you answer: if its power is not between the two numbers shown for that slot, change the power to fit.\nEach monster: name, symbol (ONE ASCII character: exactly one letter, g for minions, s for soldiers, e for the elite, B for the boss; never a word or two letters), tier, hp, power, defense, speed, skills[], ai_type.\nReturn JSON: {\"mobs\": [8 objects]}",
+        "prompt_sha256": "dfa868d35425cce7",
+        "n": 4,
+        "fmt": null,
+        "params": {},
+        "samples": [
+          {
+            "i": 0,
+            "raw": "```json\n{\n  \"mobs\": [\n    {\n      \"name\": \"Goblin Scout\",\n      \"symbol\": \"g\",\n      \"tier\": \"minion\",\n      \"hp\": 30,\n      \"power\": 9,\n      \"defense\": 2,\n      \"speed\": 15,\n      \"skills\": [\"Quick Strike\", \"Stealth\"],\n      \"ai_type\": \"aggressive\"\n    },\n    {\n      \"name\": \"Goblin Archer\",\n      \"symbol\": \"g\",\n      \"tier\": \"minion\",\n      \"hp\": 40,\n      \"power\": 10,\n      \"defense\": 3,\n      \"speed\": 12,\n      \"skills\": [\"Precision Shot\", \"Silent Aim\"],\n      \"ai_type\": \"ranged\"\n    },\n    {\n      \"name\": \"Goblin Brute\",\n      \"symbol\": \"g\",\n      \"tier\": \"minion\",\n      \"hp\": 50,\n      \"power\": 11,\n      \"defense\": 4,\n      \"speed\": 9,\n      \"skills\": [\"Hammer Slam\", \"Earthquake\"],\n      \"ai_type\": \"defensive\"\n    },\n    {\n      \"name\": \"Goblin Warrior\",\n      \"symbol\": \"s\",\n      \"tier\": \"soldier\",\n      \"hp\": 60,\n      \"power\": 12,\n      \"defense\": 5,\n      \"speed\": 8,\n      \"skills\": [\"Battle Cry\", \"Power Smash\"],\n      \"ai_type\": \"aggressive\"\n    },\n    {\n      \"name\": \"Goblin Berserker\",\n      \"symbol\": \"s\",\n      \"tier\": \"soldier\",\n      \"hp\": 70,\n      \"power\": 13,\n      \"defense\": 6,\n      \"speed\": 7,\n      \"skills\": [\"Frenzy Attack\", \"Raging Blow\"],\n      \"ai_type\": \"ranged\"\n    },\n    {\n      \"name\": \"Goblin Shaman\",\n      \"symbol\": \"s\",\n      \"tier\": \"soldier\",\n      \"hp\": 80,\n      \"power\": 13,\n      \"defense\": 6,\n      \"speed\": 7,\n      \"skills\": [\"Healing Totem\", \"Nature's Wrath\"],\n      \"ai_type\": \"support\"\n    },\n    {\n      \"name\": \"Goblin Captain\",\n      \"symbol\": \"e\",\n      \"tier\": \"elite\",\n      \"hp\": 100,\n      \"power\": 15,\n      \"defense\": 6,\n      \"speed\": 6,\n      \"skills\": [\"Commanding Presence\", \"Tactical Assault\"],\n      \"ai_type\": \"tactical\"\n    },\n    {\n      \"name\": \"Goblin King\",\n      \"symbol\": \"B\",\n      \"tier\": \"boss\",\n      \"hp\": 120,\n      \"power\": 17,\n      \"defense\": 6,\n      \"speed\": 5,\n      \"skills\": [\"Ultimate Rage\", \"Final Blow\"],\n      \"ai_type\": \"final_boss\"\n    }\n  ]\n}\n```",
+            "parse_error": null,
+            "parsed": {
+              "mobs": [
+                {
+                  "name": "Goblin Scout",
+                  "symbol": "g",
+                  "tier": "minion",
+                  "hp": 30,
+                  "power": 9,
+                  "defense": 2,
+                  "speed": 15,
+                  "skills": [
+                    "Quick Strike",
+                    "Stealth"
+                  ],
+                  "ai_type": "aggressive"
+                },
+                {
+                  "name": "Goblin Archer",
+                  "symbol": "g",
+                  "tier": "minion",
+                  "hp": 40,
+                  "power": 10,
+                  "defense": 3,
+                  "speed": 12,
+                  "skills": [
+                    "Precision Shot",
+                    "Silent Aim"
+                  ],
+                  "ai_type": "ranged"
+                },
+                {
+                  "name": "Goblin Brute",
+                  "symbol": "g",
+                  "tier": "minion",
+                  "hp": 50,
+                  "power": 11,
+                  "defense": 4,
+                  "speed": 9,
+                  "skills": [
+                    "Hammer Slam",
+                    "Earthquake"
+                  ],
+                  "ai_type": "defensive"
+                },
+                {
+                  "name": "Goblin Warrior",
+                  "symbol": "s",
+                  "tier": "soldier",
+                  "hp": 60,
+                  "power": 12,
+                  "defense": 5,
+                  "speed": 8,
+                  "skills": [
+                    "Battle Cry",
+                    "Power Smash"
+                  ],
+                  "ai_type": "aggressive"
+                },
+                {
+                  "name": "Goblin Berserker",
+                  "symbol": "s",
+                  "tier": "soldier",
+                  "hp": 70,
+                  "power": 13,
+                  "defense": 6,
+                  "speed": 7,
+                  "skills": [
+                    "Frenzy Attack",
+                    "Raging Blow"
+                  ],
+                  "ai_type": "ranged"
+                },
+                {
+                  "name": "Goblin Shaman",
+                  "symbol": "s",
+                  "tier": "soldier",
+                  "hp": 80,
+                  "power": 13,
+                  "defense": 6,
+                  "speed": 7,
+                  "skills": [
+                    "Healing Totem",
+                    "Nature's Wrath"
+                  ],
+                  "ai_type": "support"
+                },
+                {
+                  "name": "Goblin Captain",
+                  "symbol": "e",
+                  "tier": "elite",
+                  "hp": 100,
+                  "power": 15,
+                  "defense": 6,
+                  "speed": 6,
+                  "skills": [
+                    "Commanding Presence",
+                    "Tactical Assault"
+                  ],
+                  "ai_type": "tactical"
+                },
+                {
+                  "name": "Goblin King",
+                  "symbol": "B",
+                  "tier": "boss",
+                  "hp": 120,
+                  "power": 17,
+                  "defense": 6,
+                  "speed": 5,
+                  "skills": [
+                    "Ultimate Rage",
+                    "Final Blow"
+                  ],
+                  "ai_type": "final_boss"
+                }
+              ]
+            },
+            "checks": {
+              "parse_ok": true,
+              "exactly_8_monsters": true,
+              "tier_mix_exact": true,
+              "power_in_band": true,
+              "defense_in_band": true,
+              "highest_power_is_boss": true,
+              "ascii_symbols": true,
+              "all_rules_pass": true,
+              "unique_names": true,
+              "engine_count_ok": true,
+              "engine_tiers_ok": true,
+              "engine_powers_ok": true,
+              "engine_accepted": true,
+              "engine_coercion_clean": true
+            },
+            "details": {
+              "mob_count": 8,
+              "expected_count": 8,
+              "tier_counts": {
+                "minion": 3,
+                "soldier": 3,
+                "elite": 1,
+                "boss": 1
+              },
+              "expected_tier_counts": {
+                "minion": 3,
+                "soldier": 3,
+                "elite": 1,
+                "boss": 1
+              },
+              "tiers_raw": [
+                "minion",
+                "minion",
+                "minion",
+                "soldier",
+                "soldier",
+                "soldier",
+                "elite",
+                "boss"
+              ],
+              "powers": [
+                9,
+                10,
+                11,
+                12,
+                13,
+                13,
+                15,
+                17
+              ],
+              "power_band": [
+                9,
+                17
+              ],
+              "defenses": [
+                2,
+                3,
+                4,
+                5,
+                6,
+                6,
+                6,
+                6
+              ],
+              "defense_band": [
+                0,
+                6
+              ],
+              "symbols": [
+                "g",
+                "g",
+                "g",
+                "s",
+                "s",
+                "s",
+                "e",
+                "B"
+              ],
+              "names": [
+                "Goblin Scout",
+                "Goblin Archer",
+                "Goblin Brute",
+                "Goblin Warrior",
+                "Goblin Berserker",
+                "Goblin Shaman",
+                "Goblin Captain",
+                "Goblin King"
+              ],
+              "engine": {
+                "parsed": true,
+                "mobs": 8,
+                "tiers": {
+                  "minion": 3,
+                  "soldier": 3,
+                  "elite": 1,
+                  "boss": 1
+                },
+                "powers_ok": true,
+                "tiers_ok": true,
+                "count_ok": true,
+                "coercion": {
+                  "power_clamped": 0,
+                  "defense_clamped": 0,
+                  "tiers_changed": 0
+                }
+              }
+            },
+            "meta": {
+              "model": "qwen2.5-coder:7b-instruct",
+              "format": null,
+              "temperature": 0.7,
+              "top_p": 0.9,
+              "num_predict": 1024,
+              "num_ctx": 4096,
+              "latency_ms": 17190.3,
+              "total_duration_ms": 17178.6,
+              "eval_count": 662,
+              "prompt_eval_count": 569,
+              "done_reason": "stop"
+            }
+          },
+          {
+            "i": 1,
+            "raw": "```json\n{\n  \"mobs\": [\n    {\n      \"name\": \"Goblin Scout\",\n      \"symbol\": \"g\",\n      \"tier\": \"minion\",\n      \"hp\": 30,\n      \"power\": 11,\n      \"defense\": 2,\n      \"speed\": 8,\n      \"skills\": [\"Stealth\", \"Rapid Strike\"],\n      \"ai_type\": \"aggressive\"\n    },\n    {\n      \"name\": \"Goblin Archer\",\n      \"symbol\": \"g\",\n      \"tier\": \"minion\",\n      \"hp\": 25,\n      \"power\": 10,\n      \"defense\": 1,\n      \"speed\": 9,\n      \"skills\": [\"Bow Shot\", \"Silent Aim\"],\n      \"ai_type\": \"ranged\"\n    },\n    {\n      \"name\": \"Goblin Brute\",\n      \"symbol\": \"g\",\n      \"tier\": \"minion\",\n      \"hp\": 40,\n      \"power\": 9,\n      \"defense\": 3,\n      \"speed\": 6,\n      \"skills\": [\"Club Smash\", \"Bash\"],\n      \"ai_type\": \"defensive\"\n    },\n    {\n      \"name\": \"Goblin Warrior\",\n      \"symbol\": \"s\",\n      \"tier\": \"soldier\",\n      \"hp\": 70,\n      \"power\": 13,\n      \"defense\": 4,\n      \"speed\": 7,\n      \"skills\": [\"Sword Slash\", \"Charge\"],\n      \"ai_type\": \"aggressive\"\n    },\n    {\n      \"name\": \"Goblin Shaman\",\n      \"symbol\": \"g\",\n      \"tier\": \"soldier\",\n      \"hp\": 60,\n      \"power\": 12,\n      \"defense\": 2,\n      \"speed\": 8,\n      \"skills\": [\"Totem Summon\", \"Healing Pulse\"],\n      \"ai_type\": \"support\"\n    },\n    {\n      \"name\": \"Goblin Berserker\",\n      \"symbol\": \"g\",\n      \"tier\": \"soldier\",\n      \"hp\": 65,\n      \"power\": 12,\n      \"defense\": 3,\n      \"speed\": 7,\n      \"skills\": [\"Raging Strike\", \"Berserk Charge\"],\n      \"ai_type\": \"aggressive\"\n    },\n    {\n      \"name\": \"Goblin Captain\",\n      \"symbol\": \"e\",\n      \"tier\": \"elite\",\n      \"hp\": 100,\n      \"power\": 15,\n      \"defense\": 5,\n      \"speed\": 6,\n      \"skills\": [\"Commanding Cry\", \"Leadership\"],\n      \"ai_type\": \"control\"\n    },\n    {\n      \"name\": \"Goblin King\",\n      \"symbol\": \"B\",\n      \"tier\": \"boss\",\n      \"hp\": 150,\n      \"power\": 17,\n      \"defense\": 6,\n      \"speed\": 5,\n      \"skills\": [\"Ultimate Attack\", \"Massacre\"],\n      \"ai_type\": \"boss\"\n    }\n  ]\n}\n```",
+            "parse_error": null,
+            "parsed": {
+              "mobs": [
+                {
+                  "name": "Goblin Scout",
+                  "symbol": "g",
+                  "tier": "minion",
+                  "hp": 30,
+                  "power": 11,
+                  "defense": 2,
+                  "speed": 8,
+                  "skills": [
+                    "Stealth",
+                    "Rapid Strike"
+                  ],
+                  "ai_type": "aggressive"
+                },
+                {
+                  "name": "Goblin Archer",
+                  "symbol": "g",
+                  "tier": "minion",
+                  "hp": 25,
+                  "power": 10,
+                  "defense": 1,
+                  "speed": 9,
+                  "skills": [
+                    "Bow Shot",
+                    "Silent Aim"
+                  ],
+                  "ai_type": "ranged"
+                },
+                {
+                  "name": "Goblin Brute",
+                  "symbol": "g",
+                  "tier": "minion",
+                  "hp": 40,
+                  "power": 9,
+                  "defense": 3,
+                  "speed": 6,
+                  "skills": [
+                    "Club Smash",
+                    "Bash"
+                  ],
+                  "ai_type": "defensive"
+                },
+                {
+                  "name": "Goblin Warrior",
+                  "symbol": "s",
+                  "tier": "soldier",
+                  "hp": 70,
+                  "power": 13,
+                  "defense": 4,
+                  "speed": 7,
+                  "skills": [
+                    "Sword Slash",
+                    "Charge"
+                  ],
+                  "ai_type": "aggressive"
+                },
+                {
+                  "name": "Goblin Shaman",
+                  "symbol": "g",
+                  "tier": "soldier",
+                  "hp": 60,
+                  "power": 12,
+                  "defense": 2,
+                  "speed": 8,
+                  "skills": [
+                    "Totem Summon",
+                    "Healing Pulse"
+                  ],
+                  "ai_type": "support"
+                },
+                {
+                  "name": "Goblin Berserker",
+                  "symbol": "g",
+                  "tier": "soldier",
+                  "hp": 65,
+                  "power": 12,
+                  "defense": 3,
+                  "speed": 7,
+                  "skills": [
+                    "Raging Strike",
+                    "Berserk Charge"
+                  ],
+                  "ai_type": "aggressive"
+                },
+                {
+                  "name": "Goblin Captain",
+                  "symbol": "e",
+                  "tier": "elite",
+                  "hp": 100,
+                  "power": 15,
+                  "defense": 5,
+                  "speed": 6,
+                  "skills": [
+                    "Commanding Cry",
+                    "Leadership"
+                  ],
+                  "ai_type": "control"
+                },
+                {
+                  "name": "Goblin King",
+                  "symbol": "B",
+                  "tier": "boss",
+                  "hp": 150,
+                  "power": 17,
+                  "defense": 6,
+                  "speed": 5,
+                  "skills": [
+                    "Ultimate Attack",
+                    "Massacre"
+                  ],
+                  "ai_type": "boss"
+                }
+              ]
+            },
+            "checks": {
+              "parse_ok": true,
+              "exactly_8_monsters": true,
+              "tier_mix_exact": true,
+              "power_in_band": true,
+              "defense_in_band": true,
+              "highest_power_is_boss": true,
+              "ascii_symbols": true,
+              "all_rules_pass": true,
+              "unique_names": true,
+              "engine_count_ok": true,
+              "engine_tiers_ok": true,
+              "engine_powers_ok": true,
+              "engine_accepted": true,
+              "engine_coercion_clean": true
+            },
+            "details": {
+              "mob_count": 8,
+              "expected_count": 8,
+              "tier_counts": {
+                "minion": 3,
+                "soldier": 3,
+                "elite": 1,
+                "boss": 1
+              },
+              "expected_tier_counts": {
+                "minion": 3,
+                "soldier": 3,
+                "elite": 1,
+                "boss": 1
+              },
+              "tiers_raw": [
+                "minion",
+                "minion",
+                "minion",
+                "soldier",
+                "soldier",
+                "soldier",
+                "elite",
+                "boss"
+              ],
+              "powers": [
+                11,
+                10,
+                9,
+                13,
+                12,
+                12,
+                15,
+                17
+              ],
+              "power_band": [
+                9,
+                17
+              ],
+              "defenses": [
+                2,
+                1,
+                3,
+                4,
+                2,
+                3,
+                5,
+                6
+              ],
+              "defense_band": [
+                0,
+                6
+              ],
+              "symbols": [
+                "g",
+                "g",
+                "g",
+                "s",
+                "g",
+                "g",
+                "e",
+                "B"
+              ],
+              "names": [
+                "Goblin Scout",
+                "Goblin Archer",
+                "Goblin Brute",
+                "Goblin Warrior",
+                "Goblin Shaman",
+                "Goblin Berserker",
+                "Goblin Captain",
+                "Goblin King"
+              ],
+              "engine": {
+                "parsed": true,
+                "mobs": 8,
+                "tiers": {
+                  "minion": 3,
+                  "soldier": 3,
+                  "elite": 1,
+                  "boss": 1
+                },
+                "powers_ok": true,
+                "tiers_ok": true,
+                "count_ok": true,
+                "coercion": {
+                  "power_clamped": 0,
+                  "defense_clamped": 0,
+                  "tiers_changed": 0
+                }
+              }
+            },
+            "meta": {
+              "model": "qwen2.5-coder:7b-instruct",
+              "format": null,
+              "temperature": 0.7,
+              "top_p": 0.9,
+              "num_predict": 1024,
+              "num_ctx": 4096,
+              "latency_ms": 16404.0,
+              "total_duration_ms": 16399.9,
+              "eval_count": 655,
+              "prompt_eval_count": 569,
+              "done_reason": "stop"
+            }
+          },
+          {
+            "i": 2,
+            "raw": "```json\n{\n  \"mobs\": [\n    {\n      \"name\": \"Goblin Scout\",\n      \"symbol\": \"g\",\n      \"tier\": \"minion\",\n      \"hp\": 30,\n      \"power\": 10,\n      \"defense\": 2,\n      \"speed\": 5,\n      \"skills\": [\"Stealth\", \"Rapid Fire\"],\n      \"ai_type\": \"aggressive\"\n    },\n    {\n      \"name\": \"Goblin Archer\",\n      \"symbol\": \"g\",\n      \"tier\": \"minion\",\n      \"hp\": 30,\n      \"power\": 11,\n      \"defense\": 2,\n      \"speed\": 4,\n      \"skills\": [\"Precision Shot\", \"Barrage\"],\n      \"ai_type\": \"aggressive\"\n    },\n    {\n      \"name\": \"Goblin Brute\",\n      \"symbol\": \"g\",\n      \"tier\": \"minion\",\n      \"hp\": 30,\n      \"power\": 9,\n      \"defense\": 4,\n      \"speed\": 3,\n      \"skills\": [\"Bulk Up\", \"Club Smash\"],\n      \"ai_type\": \"aggressive\"\n    },\n    {\n      \"name\": \"Goblin Warrior\",\n      \"symbol\": \"s\",\n      \"tier\": \"soldier\",\n      \"hp\": 50,\n      \"power\": 13,\n      \"defense\": 4,\n      \"speed\": 2,\n      \"skills\": [\"Shield Bash\", \"Sword Slash\"],\n      \"ai_type\": \"defensive\"\n    },\n    {\n      \"name\": \"Goblin Shaman\",\n      \"symbol\": \"s\",\n      \"tier\": \"soldier\",\n      \"hp\": 50,\n      \"power\": 12,\n      \"defense\": 3,\n      \"speed\": 4,\n      \"skills\": [\"Healing Touch\", \"Spirit Strike\"],\n      \"ai_type\": \"support\"\n    },\n    {\n      \"name\": \"Goblin Berserker\",\n      \"symbol\": \"s\",\n      \"tier\": \"soldier\",\n      \"hp\": 50,\n      \"power\": 12,\n      \"defense\": 3,\n      \"speed\": 4,\n      \"skills\": [\"Rage\", \"Berserk Charge\"],\n      \"ai_type\": \"aggressive\"\n    },\n    {\n      \"name\": \"Goblin Captain\",\n      \"symbol\": \"e\",\n      \"tier\": \"elite\",\n      \"hp\": 80,\n      \"power\": 15,\n      \"defense\": 5,\n      \"speed\": 3,\n      \"skills\": [\"Command\", \"Massacre\"],\n      \"ai_type\": \"bossy\"\n    },\n    {\n      \"name\": \"Goblin King\",\n      \"symbol\": \"B\",\n      \"tier\": \"boss\",\n      \"hp\": 100,\n      \"power\": 17,\n      \"defense\": 6,\n      \"speed\": 2,\n      \"skills\": [\"Mighty Blow\", \"Cursed Blade\"],\n      \"ai_type\": \"defensive\"\n    }\n  ]\n}\n```",
+            "parse_error": null,
+            "parsed": {
+              "mobs": [
+                {
+                  "name": "Goblin Scout",
+                  "symbol": "g",
+                  "tier": "minion",
+                  "hp": 30,
+                  "power": 10,
+                  "defense": 2,
+                  "speed": 5,
+                  "skills": [
+                    "Stealth",
+                    "Rapid Fire"
+                  ],
+                  "ai_type": "aggressive"
+                },
+                {
+                  "name": "Goblin Archer",
+                  "symbol": "g",
+                  "tier": "minion",
+                  "hp": 30,
+                  "power": 11,
+                  "defense": 2,
+                  "speed": 4,
+                  "skills": [
+                    "Precision Shot",
+                    "Barrage"
+                  ],
+                  "ai_type": "aggressive"
+                },
+                {
+                  "name": "Goblin Brute",
+                  "symbol": "g",
+                  "tier": "minion",
+                  "hp": 30,
+                  "power": 9,
+                  "defense": 4,
+                  "speed": 3,
+                  "skills": [
+                    "Bulk Up",
+                    "Club Smash"
+                  ],
+                  "ai_type": "aggressive"
+                },
+                {
+                  "name": "Goblin Warrior",
+                  "symbol": "s",
+                  "tier": "soldier",
+                  "hp": 50,
+                  "power": 13,
+                  "defense": 4,
+                  "speed": 2,
+                  "skills": [
+                    "Shield Bash",
+                    "Sword Slash"
+                  ],
+                  "ai_type": "defensive"
+                },
+                {
+                  "name": "Goblin Shaman",
+                  "symbol": "s",
+                  "tier": "soldier",
+                  "hp": 50,
+                  "power": 12,
+                  "defense": 3,
+                  "speed": 4,
+                  "skills": [
+                    "Healing Touch",
+                    "Spirit Strike"
+                  ],
+                  "ai_type": "support"
+                },
+                {
+                  "name": "Goblin Berserker",
+                  "symbol": "s",
+                  "tier": "soldier",
+                  "hp": 50,
+                  "power": 12,
+                  "defense": 3,
+                  "speed": 4,
+                  "skills": [
+                    "Rage",
+                    "Berserk Charge"
+                  ],
+                  "ai_type": "aggressive"
+                },
+                {
+                  "name": "Goblin Captain",
+                  "symbol": "e",
+                  "tier": "elite",
+                  "hp": 80,
+                  "power": 15,
+                  "defense": 5,
+                  "speed": 3,
+                  "skills": [
+                    "Command",
+                    "Massacre"
+                  ],
+                  "ai_type": "bossy"
+                },
+                {
+                  "name": "Goblin King",
+                  "symbol": "B",
+                  "tier": "boss",
+                  "hp": 100,
+                  "power": 17,
+                  "defense": 6,
+                  "speed": 2,
+                  "skills": [
+                    "Mighty Blow",
+                    "Cursed Blade"
+                  ],
+                  "ai_type": "defensive"
+                }
+              ]
+            },
+            "checks": {
+              "parse_ok": true,
+              "exactly_8_monsters": true,
+              "tier_mix_exact": true,
+              "power_in_band": true,
+              "defense_in_band": true,
+              "highest_power_is_boss": true,
+              "ascii_symbols": true,
+              "all_rules_pass": true,
+              "unique_names": true,
+              "engine_count_ok": true,
+              "engine_tiers_ok": true,
+              "engine_powers_ok": true,
+              "engine_accepted": true,
+              "engine_coercion_clean": true
+            },
+            "details": {
+              "mob_count": 8,
+              "expected_count": 8,
+              "tier_counts": {
+                "minion": 3,
+                "soldier": 3,
+                "elite": 1,
+                "boss": 1
+              },
+              "expected_tier_counts": {
+                "minion": 3,
+                "soldier": 3,
+                "elite": 1,
+                "boss": 1
+              },
+              "tiers_raw": [
+                "minion",
+                "minion",
+                "minion",
+                "soldier",
+                "soldier",
+                "soldier",
+                "elite",
+                "boss"
+              ],
+              "powers": [
+                10,
+                11,
+                9,
+                13,
+                12,
+                12,
+                15,
+                17
+              ],
+              "power_band": [
+                9,
+                17
+              ],
+              "defenses": [
+                2,
+                2,
+                4,
+                4,
+                3,
+                3,
+                5,
+                6
+              ],
+              "defense_band": [
+                0,
+                6
+              ],
+              "symbols": [
+                "g",
+                "g",
+                "g",
+                "s",
+                "s",
+                "s",
+                "e",
+                "B"
+              ],
+              "names": [
+                "Goblin Scout",
+                "Goblin Archer",
+                "Goblin Brute",
+                "Goblin Warrior",
+                "Goblin Shaman",
+                "Goblin Berserker",
+                "Goblin Captain",
+                "Goblin King"
+              ],
+              "engine": {
+                "parsed": true,
+                "mobs": 8,
+                "tiers": {
+                  "minion": 3,
+                  "soldier": 3,
+                  "elite": 1,
+                  "boss": 1
+                },
+                "powers_ok": true,
+                "tiers_ok": true,
+                "count_ok": true,
+                "coercion": {
+                  "power_clamped": 0,
+                  "defense_clamped": 0,
+                  "tiers_changed": 0
+                }
+              }
+            },
+            "meta": {
+              "model": "qwen2.5-coder:7b-instruct",
+              "format": null,
+              "temperature": 0.7,
+              "top_p": 0.9,
+              "num_predict": 1024,
+              "num_ctx": 4096,
+              "latency_ms": 16391.3,
+              "total_duration_ms": 16388.3,
+              "eval_count": 655,
+              "prompt_eval_count": 569,
+              "done_reason": "stop"
+            }
+          },
+          {
+            "i": 3,
+            "raw": "```json\n{\n  \"mobs\": [\n    {\n      \"name\": \"Goblin Scout\",\n      \"symbol\": \"g\",\n      \"tier\": \"minion\",\n      \"hp\": 30,\n      \"power\": 10,\n      \"defense\": 2,\n      \"speed\": 15,\n      \"skills\": [\"Stealth\", \"Quick Strike\"],\n      \"ai_type\": \"aggressive\"\n    },\n    {\n      \"name\": \"Goblin Archer\",\n      \"symbol\": \"g\",\n      \"tier\": \"minion\",\n      \"hp\": 35,\n      \"power\": 10,\n      \"defense\": 2,\n      \"speed\": 14,\n      \"skills\": [\"Bow Shot\", \"Silent Aim\"],\n      \"ai_type\": \"ranged\"\n    },\n    {\n      \"name\": \"Goblin Brute\",\n      \"symbol\": \"g\",\n      \"tier\": \"minion\",\n      \"hp\": 40,\n      \"power\": 11,\n      \"defense\": 3,\n      \"speed\": 12,\n      \"skills\": [\"Charge\", \"Bash\"],\n      \"ai_type\": \"aggressive\"\n    },\n    {\n      \"name\": \"Goblin Warrior\",\n      \"symbol\": \"s\",\n      \"tier\": \"soldier\",\n      \"hp\": 60,\n      \"power\": 12,\n      \"defense\": 4,\n      \"speed\": 13,\n      \"skills\": [\"Sword Slash\", \"Defensive Stance\"],\n      \"ai_type\": \"aggressive\"\n    },\n    {\n      \"name\": \"Goblin Berserker\",\n      \"symbol\": \"s\",\n      \"tier\": \"soldier\",\n      \"hp\": 55,\n      \"power\": 12,\n      \"defense\": 3,\n      \"speed\": 14,\n      \"skills\": [\"Berserk Rage\", \"Wild Charge\"],\n      \"ai_type\": \"aggressive\"\n    },\n    {\n      \"name\": \"Goblin Shaman\",\n      \"symbol\": \"s\",\n      \"tier\": \"soldier\",\n      \"hp\": 50,\n      \"power\": 13,\n      \"defense\": 4,\n      \"speed\": 12,\n      \"skills\": [\"Shamanic Power\", \"Curse\"],\n      \"ai_type\": \"ranged\"\n    },\n    {\n      \"name\": \"Goblin Captain\",\n      \"symbol\": \"e\",\n      \"tier\": \"elite\",\n      \"hp\": 80,\n      \"power\": 14,\n      \"defense\": 5,\n      \"speed\": 11,\n      \"skills\": [\"Command\", \"Enhance\"],\n      \"ai_type\": \"aggressive\"\n    },\n    {\n      \"name\": \"Goblin King\",\n      \"symbol\": \"B\",\n      \"tier\": \"boss\",\n      \"hp\": 100,\n      \"power\": 17,\n      \"defense\": 6,\n      \"speed\": 8,\n      \"skills\": [\"Ultimate Power\", \"Massacre\"],\n      \"ai_type\": \"boss\"\n    }\n  ]\n}\n```",
+            "parse_error": null,
+            "parsed": {
+              "mobs": [
+                {
+                  "name": "Goblin Scout",
+                  "symbol": "g",
+                  "tier": "minion",
+                  "hp": 30,
+                  "power": 10,
+                  "defense": 2,
+                  "speed": 15,
+                  "skills": [
+                    "Stealth",
+                    "Quick Strike"
+                  ],
+                  "ai_type": "aggressive"
+                },
+                {
+                  "name": "Goblin Archer",
+                  "symbol": "g",
+                  "tier": "minion",
+                  "hp": 35,
+                  "power": 10,
+                  "defense": 2,
+                  "speed": 14,
+                  "skills": [
+                    "Bow Shot",
+                    "Silent Aim"
+                  ],
+                  "ai_type": "ranged"
+                },
+                {
+                  "name": "Goblin Brute",
+                  "symbol": "g",
+                  "tier": "minion",
+                  "hp": 40,
+                  "power": 11,
+                  "defense": 3,
+                  "speed": 12,
+                  "skills": [
+                    "Charge",
+                    "Bash"
+                  ],
+                  "ai_type": "aggressive"
+                },
+                {
+                  "name": "Goblin Warrior",
+                  "symbol": "s",
+                  "tier": "soldier",
+                  "hp": 60,
+                  "power": 12,
+                  "defense": 4,
+                  "speed": 13,
+                  "skills": [
+                    "Sword Slash",
+                    "Defensive Stance"
+                  ],
+                  "ai_type": "aggressive"
+                },
+                {
+                  "name": "Goblin Berserker",
+                  "symbol": "s",
+                  "tier": "soldier",
+                  "hp": 55,
+                  "power": 12,
+                  "defense": 3,
+                  "speed": 14,
+                  "skills": [
+                    "Berserk Rage",
+                    "Wild Charge"
+                  ],
+                  "ai_type": "aggressive"
+                },
+                {
+                  "name": "Goblin Shaman",
+                  "symbol": "s",
+                  "tier": "soldier",
+                  "hp": 50,
+                  "power": 13,
+                  "defense": 4,
+                  "speed": 12,
+                  "skills": [
+                    "Shamanic Power",
+                    "Curse"
+                  ],
+                  "ai_type": "ranged"
+                },
+                {
+                  "name": "Goblin Captain",
+                  "symbol": "e",
+                  "tier": "elite",
+                  "hp": 80,
+                  "power": 14,
+                  "defense": 5,
+                  "speed": 11,
+                  "skills": [
+                    "Command",
+                    "Enhance"
+                  ],
+                  "ai_type": "aggressive"
+                },
+                {
+                  "name": "Goblin King",
+                  "symbol": "B",
+                  "tier": "boss",
+                  "hp": 100,
+                  "power": 17,
+                  "defense": 6,
+                  "speed": 8,
+                  "skills": [
+                    "Ultimate Power",
+                    "Massacre"
+                  ],
+                  "ai_type": "boss"
+                }
+              ]
+            },
+            "checks": {
+              "parse_ok": true,
+              "exactly_8_monsters": true,
+              "tier_mix_exact": true,
+              "power_in_band": true,
+              "defense_in_band": true,
+              "highest_power_is_boss": true,
+              "ascii_symbols": true,
+              "all_rules_pass": true,
+              "unique_names": true,
+              "engine_count_ok": true,
+              "engine_tiers_ok": true,
+              "engine_powers_ok": true,
+              "engine_accepted": true,
+              "engine_coercion_clean": true
+            },
+            "details": {
+              "mob_count": 8,
+              "expected_count": 8,
+              "tier_counts": {
+                "minion": 3,
+                "soldier": 3,
+                "elite": 1,
+                "boss": 1
+              },
+              "expected_tier_counts": {
+                "minion": 3,
+                "soldier": 3,
+                "elite": 1,
+                "boss": 1
+              },
+              "tiers_raw": [
+                "minion",
+                "minion",
+                "minion",
+                "soldier",
+                "soldier",
+                "soldier",
+                "elite",
+                "boss"
+              ],
+              "powers": [
+                10,
+                10,
+                11,
+                12,
+                12,
+                13,
+                14,
+                17
+              ],
+              "power_band": [
+                9,
+                17
+              ],
+              "defenses": [
+                2,
+                2,
+                3,
+                4,
+                3,
+                4,
+                5,
+                6
+              ],
+              "defense_band": [
+                0,
+                6
+              ],
+              "symbols": [
+                "g",
+                "g",
+                "g",
+                "s",
+                "s",
+                "s",
+                "e",
+                "B"
+              ],
+              "names": [
+                "Goblin Scout",
+                "Goblin Archer",
+                "Goblin Brute",
+                "Goblin Warrior",
+                "Goblin Berserker",
+                "Goblin Shaman",
+                "Goblin Captain",
+                "Goblin King"
+              ],
+              "engine": {
+                "parsed": true,
+                "mobs": 8,
+                "tiers": {
+                  "minion": 3,
+                  "soldier": 3,
+                  "elite": 1,
+                  "boss": 1
+                },
+                "powers_ok": true,
+                "tiers_ok": true,
+                "count_ok": true,
+                "coercion": {
+                  "power_clamped": 0,
+                  "defense_clamped": 0,
+                  "tiers_changed": 0
+                }
+              }
+            },
+            "meta": {
+              "model": "qwen2.5-coder:7b-instruct",
+              "format": null,
+              "temperature": 0.7,
+              "top_p": 0.9,
+              "num_predict": 1024,
+              "num_ctx": 4096,
+              "latency_ms": 16585.7,
+              "total_duration_ms": 16582.7,
+              "eval_count": 662,
+              "prompt_eval_count": 569,
+              "done_reason": "stop"
+            }
+          }
+        ],
+        "summary": {
+          "n": 4,
+          "rules": {
+            "parse_ok": {
+              "pass": 4,
+              "n": 4
+            },
+            "exactly_8_monsters": {
+              "pass": 4,
+              "n": 4
+            },
+            "tier_mix_exact": {
+              "pass": 4,
+              "n": 4
+            },
+            "power_in_band": {
+              "pass": 4,
+              "n": 4
+            },
+            "defense_in_band": {
+              "pass": 4,
+              "n": 4
+            },
+            "highest_power_is_boss": {
+              "pass": 4,
+              "n": 4
+            },
+            "ascii_symbols": {
+              "pass": 4,
+              "n": 4
+            },
+            "unique_names": {
+              "pass": 4,
+              "n": 4
+            },
+            "engine_count_ok": {
+              "pass": 4,
+              "n": 4
+            },
+            "engine_tiers_ok": {
+              "pass": 4,
+              "n": 4
+            },
+            "engine_powers_ok": {
+              "pass": 4,
+              "n": 4
+            },
+            "engine_accepted": {
+              "pass": 4,
+              "n": 4
+            },
+            "engine_coercion_clean": {
+              "pass": 4,
+              "n": 4
+            },
+            "all_rules_pass": {
+              "pass": 4,
+              "n": 4
+            }
+          },
+          "mean_latency_ms": 16642.8
+        }
+      }
+    }
+  }
+}

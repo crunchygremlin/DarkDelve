@@ -3,6 +3,9 @@ MapBuilder - Procedural dungeon map building blocks.
 
 Provides a fluent API for constructing dungeon maps room-by-room,
 with built-in validation and game integration.
+
+Validation and repair rules are mirrored as rule nodes in the graph
+(mosan: p_my3klxpz_55e448).
 """
 
 import numpy as np

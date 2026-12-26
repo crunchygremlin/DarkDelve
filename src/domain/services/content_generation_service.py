@@ -1,6 +1,7 @@
 """Orchestration service that generates and persists content for a new game."""
 
 from __future__ import annotations
+import re
 import time
 import uuid
 from typing import Dict, Any, List, Optional
@@ -32,11 +33,14 @@ class ContentGenerationService:
         player_summary: str = "Unknown",
         items_per_batch: int = 5,
         monsters_per_batch: int = 4,
+        include_level: bool = True,
     ) -> Dict[str, Any]:
         """Generate a full set of content for a new game.
         
         Returns dict with keys: items, monsters, level_descriptions.
-        Each value is the parsed JSON from the LLM response.
+        Each value is the parsed JSON from the LLM response. Set include_level
+        to False when the caller does not use the level description (one fewer
+        LLM call).
         """
         results: Dict[str, Any] = {
             "items": [],
@@ -61,12 +65,13 @@ class ContentGenerationService:
             results["monsters"] = monster_response.get("mobs", [])
 
         # Generate level descriptions
-        level_prompt = self._seeder.build_level_prompt(
-            tags=level_tags, level_number=1, player_summary=player_summary
-        )
-        level_response = self._call_llm(level_prompt, "content_level")
-        if level_response:
-            results["level_descriptions"] = [level_response]
+        if include_level:
+            level_prompt = self._seeder.build_level_prompt(
+                tags=level_tags, level_number=1, player_summary=player_summary
+            )
+            level_response = self._call_llm(level_prompt, "content_level")
+            if level_response:
+                results["level_descriptions"] = [level_response]
 
         return results
 
@@ -121,8 +126,17 @@ class ContentGenerationService:
         start = response.find('{')
         end = response.rfind('}') + 1
         if start >= 0 and end > start:
+            text = response[start:end]
+            # A local 7B model writes +3 in JSON numbers; JSON only allows -.
+            text = re.sub(r'(:\s*)\+(\d+)', r'\1\2', text)
+            # It also writes bare dice like "damage": 1d6+2 despite the
+            # prompt; quote them so the item coercion can average the dice.
+            text = re.sub(
+                r'("(?:damage|defense|to_hit|weight|value)"\s*:\s*)'
+                r'(\d*d\d+(?:\s*[+-]\s*\d+)?)\b',
+                r'\1"\2"', text)
             try:
-                return _json.loads(response[start:end])
+                return _json.loads(text)
             except _json.JSONDecodeError:
                 pass
         return None

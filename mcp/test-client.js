@@ -135,15 +135,15 @@ function check(cond, msg) { if (!cond) throw new Error("FAIL: " + msg); }
     check(finalNoPlaytest.parsed && /playtest/i.test(String(finalNoPlaytest.parsed.error || "")), "final state needs playtest call");
     const finalNoDirector = await tool("mosan_state", { project: "darkdelve", patch: { step: "done", final: true, playtest: { goals: "test-client passes", achieved: true } } });
     check(finalNoDirector.parsed && /director/i.test(String(finalNoDirector.parsed.error || "")), "final state needs director call");
-    const finalAdvance = await tool("mosan_state", { project: "darkdelve", patch: { step: "done", final: true, playtest: { goals: "test-client passes", achieved: true, evidence: "plan block passed" }, director: { decision: "advance", reason: "first proof passed" } } });
-    check(finalAdvance.parsed && finalAdvance.parsed.ok && finalAdvance.parsed.state.milestones[0].status === "done" && finalAdvance.parsed.state.milestones[1].status === "active", "director advance moves current milestone");
-    check(finalAdvance.parsed.state.playtest.achieved === true && finalAdvance.parsed.state.director.decision === "advance", "playtest and director calls saved");
+    const finalAdvance = await tool("mosan_state", { project: "darkdelve", patch: { step: "done", final: true, playtest: { goals: "test-client passes", achieved: true, evidence: "plan block passed" }, director: { decision: "continue", reason: "plan matches state: first proof passed" } } });
+    check(finalAdvance.parsed && finalAdvance.parsed.ok && finalAdvance.parsed.state.milestones[0].status === "done" && finalAdvance.parsed.state.milestones[1].status === "active", "director continue moves current milestone");
+    check(finalAdvance.parsed.state.playtest.achieved === true && finalAdvance.parsed.state.director.decision === "continue", "playtest and director calls saved");
     const roleProposal = await tool("mosan_propose", { project: "darkdelve", target: "AGENTS.md", reason: "roles test", evidence: [], change: "probe", integrator: { decision: "reject", reason: "probe only" } });
     check(roleProposal.parsed && roleProposal.parsed.ok && roleProposal.parsed.proposal.status === "rejected" && roleProposal.parsed.proposal.integrator.decision === "reject", "integrator reject maps to rejected");
     const roleProposalBad = await tool("mosan_propose", { project: "darkdelve", target: "AGENTS.md", reason: "roles test", evidence: [], change: "probe", status: "applied" });
     check(roleProposalBad.parsed && /integrator/i.test(String(roleProposalBad.parsed.error || "")), "final proposal status needs integrator call");
     console.log("ok plan mode + milestones (Mosan 0.23.0)");
-    console.log("ok role calls: integrator + playtester + director (Mosan 0.24.0)");
+    console.log("ok role calls: integrator + playtester + director (Mosan 0.25.0)");
     console.log("ok 22 tools; project, note inference, status, query, topic, step miss, content and playtest tools passed");
   } catch (e) {
     console.error(e.stack || e.message);

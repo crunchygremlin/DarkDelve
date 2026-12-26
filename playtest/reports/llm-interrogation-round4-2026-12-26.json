@@ -1,0 +1,1880 @@
+{
+  "meta": {
+    "timestamp": "2026-12-26T04:37:23-0800",
+    "model": "qwen2.5-coder:7b-instruct",
+    "model_details": "",
+    "params": {
+      "temperature": 0.7,
+      "top_p": 0.9,
+      "num_predict": 1024,
+      "num_ctx": 4096
+    },
+    "ollama_url": "http://127.0.0.1:11434/api/generate",
+    "playtest_report": "playtest/reports/dm-run-2026-12-26-long.json"
+  },
+  "variants": {
+    "roster": {
+      "current": {
+        "prompt": "Create exactly 8 monsters for a goblin level at depth 2.\nThe dungeon is themed 'goblin'. ALL monsters must be goblin-type creatures - no off-theme creatures.\nHARD POWER LIMIT: every 'power' integer MUST be inside [9, 17]. Never write a power above 17 or below 9. Every 'defense' integer MUST be inside [0, 6].\nTier mix (REQUIRED, exactly): 3 minion, 3 soldier, 1 elite, 1 boss (8 total).\nUse this slot table, one monster per slot, in order (tier, allowed power):\nslot 1: minion, power 9-11\nslot 2: minion, power 9-11\nslot 3: minion, power 9-11\nslot 4: soldier, power 12-13\nslot 5: soldier, power 12-13\nslot 6: soldier, power 12-13\nslot 7: elite, power 14-15\nslot 8: boss, power 16-17\nPut the slot's tier name (minion, soldier, elite or boss) as a string in each monster's 'tier' field.\nEvery monster must have a DIFFERENT name; never repeat a name from an earlier slot (examples: Goblin Scout, Goblin Archer, Goblin Brute, Goblin Warrior, Goblin Shaman, Goblin Berserker, Goblin Captain, Goblin King).\nKeep every power inside the slot range above; the boss has the highest power. Never put a minion above 11.\nCheck each slot before you answer: if its power is not between the two numbers shown for that slot, change the power to fit.\nEach monster: name, symbol (ONE ASCII character: exactly one letter, g for minions, s for soldiers, e for the elite, B for the boss; never a word or two letters), tier, hp, power, defense, speed, skills[], ai_type.\nReturn JSON: {\"mobs\": [8 objects]}",
+        "prompt_sha256": "09cf97ece2bbfa05",
+        "n": 4,
+        "fmt": null,
+        "params": {},
+        "samples": [
+          {
+            "i": 0,
+            "raw": "```json\n{\n  \"mobs\": [\n    {\n      \"name\": \"Goblin Scout\",\n      \"symbol\": \"g\",\n      \"tier\": \"minion\",\n      \"hp\": 30,\n      \"power\": 10,\n      \"defense\": 2,\n      \"speed\": 8,\n      \"skills\": [\"Stealth\", \"Ranged Attack\"],\n      \"ai_type\": \"aggressive\"\n    },\n    {\n      \"name\": \"Goblin Archer\",\n      \"symbol\": \"g\",\n      \"tier\": \"minion\",\n      \"hp\": 40,\n      \"power\": 12,\n      \"defense\": 3,\n      \"speed\": 7,\n      \"skills\": [\"Bow and Arrow\", \"Silent Shot\"],\n      \"ai_type\": \"ranged\"\n    },\n    {\n      \"name\": \"Goblin Brute\",\n      \"symbol\": \"g\",\n      \"tier\": \"minion\",\n      \"hp\": 50,\n      \"power\": 11,\n      \"defense\": 4,\n      \"speed\": 6,\n      \"skills\": [\"Hammer Slam\", \"Bash\"],\n      \"ai_type\": \"brute\"\n    },\n    {\n      \"name\": \"Goblin Warrior\",\n      \"symbol\": \"s\",\n      \"tier\": \"soldier\",\n      \"hp\": 70,\n      \"power\": 13,\n      \"defense\": 5,\n      \"speed\": 5,\n      \"skills\": [\"Sword Slash\", \"Block\"],\n      \"ai_type\": \"defensive\"\n    },\n    {\n      \"name\": \"Goblin Berserker\",\n      \"symbol\": \"s\",\n      \"tier\": \"soldier\",\n      \"hp\": 60,\n      \"power\": 13,\n      \"defense\": 4,\n      \"speed\": 7,\n      \"skills\": [\"Frenzy Attack\", \"Rage\"],\n      \"ai_type\": \"aggro\"\n    },\n    {\n      \"name\": \"Goblin Shaman\",\n      \"symbol\": \"s\",\n      \"tier\": \"soldier\",\n      \"hp\": 80,\n      \"power\": 12,\n      \"defense\": 6,\n      \"speed\": 4,\n      \"skills\": [\"Healing Totem\", \"Fire Breath\"],\n      \"ai_type\": \"healer\"\n    },\n    {\n      \"name\": \"Goblin Captain\",\n      \"symbol\": \"e\",\n      \"tier\": \"elite\",\n      \"hp\": 120,\n      \"power\": 15,\n      \"defense\": 6,\n      \"speed\": 3,\n      \"skills\": [\"Commanding Presence\", \"Mass Attack\"],\n      \"ai_type\": \"commander\"\n    },\n    {\n      \"name\": \"Goblin King\",\n      \"symbol\": \"B\",\n      \"tier\": \"boss\",\n      \"hp\": 200,\n      \"power\": 17,\n      \"defense\": 6,\n      \"speed\": 2,\n      \"skills\": [\"Ultimate Smash\", \"Massive Heal\"],\n      \"ai_type\": \"boss\"\n    }\n  ]\n}\n```",
+            "parse_error": null,
+            "parsed": {
+              "mobs": [
+                {
+                  "name": "Goblin Scout",
+                  "symbol": "g",
+                  "tier": "minion",
+                  "hp": 30,
+                  "power": 10,
+                  "defense": 2,
+                  "speed": 8,
+                  "skills": [
+                    "Stealth",
+                    "Ranged Attack"
+                  ],
+                  "ai_type": "aggressive"
+                },
+                {
+                  "name": "Goblin Archer",
+                  "symbol": "g",
+                  "tier": "minion",
+                  "hp": 40,
+                  "power": 12,
+                  "defense": 3,
+                  "speed": 7,
+                  "skills": [
+                    "Bow and Arrow",
+                    "Silent Shot"
+                  ],
+                  "ai_type": "ranged"
+                },
+                {
+                  "name": "Goblin Brute",
+                  "symbol": "g",
+                  "tier": "minion",
+                  "hp": 50,
+                  "power": 11,
+                  "defense": 4,
+                  "speed": 6,
+                  "skills": [
+                    "Hammer Slam",
+                    "Bash"
+                  ],
+                  "ai_type": "brute"
+                },
+                {
+                  "name": "Goblin Warrior",
+                  "symbol": "s",
+                  "tier": "soldier",
+                  "hp": 70,
+                  "power": 13,
+                  "defense": 5,
+                  "speed": 5,
+                  "skills": [
+                    "Sword Slash",
+                    "Block"
+                  ],
+                  "ai_type": "defensive"
+                },
+                {
+                  "name": "Goblin Berserker",
+                  "symbol": "s",
+                  "tier": "soldier",
+                  "hp": 60,
+                  "power": 13,
+                  "defense": 4,
+                  "speed": 7,
+                  "skills": [
+                    "Frenzy Attack",
+                    "Rage"
+                  ],
+                  "ai_type": "aggro"
+                },
+                {
+                  "name": "Goblin Shaman",
+                  "symbol": "s",
+                  "tier": "soldier",
+                  "hp": 80,
+                  "power": 12,
+                  "defense": 6,
+                  "speed": 4,
+                  "skills": [
+                    "Healing Totem",
+                    "Fire Breath"
+                  ],
+                  "ai_type": "healer"
+                },
+                {
+                  "name": "Goblin Captain",
+                  "symbol": "e",
+                  "tier": "elite",
+                  "hp": 120,
+                  "power": 15,
+                  "defense": 6,
+                  "speed": 3,
+                  "skills": [
+                    "Commanding Presence",
+                    "Mass Attack"
+                  ],
+                  "ai_type": "commander"
+                },
+                {
+                  "name": "Goblin King",
+                  "symbol": "B",
+                  "tier": "boss",
+                  "hp": 200,
+                  "power": 17,
+                  "defense": 6,
+                  "speed": 2,
+                  "skills": [
+                    "Ultimate Smash",
+                    "Massive Heal"
+                  ],
+                  "ai_type": "boss"
+                }
+              ]
+            },
+            "checks": {
+              "parse_ok": true,
+              "exactly_8_monsters": true,
+              "tier_mix_exact": true,
+              "power_in_band": true,
+              "defense_in_band": true,
+              "highest_power_is_boss": true,
+              "ascii_symbols": true,
+              "all_rules_pass": false,
+              "unique_names": true,
+              "engine_count_ok": true,
+              "engine_tiers_ok": true,
+              "engine_powers_ok": true,
+              "engine_accepted": true,
+              "engine_coercion_clean": false
+            },
+            "details": {
+              "mob_count": 8,
+              "expected_count": 8,
+              "tier_counts": {
+                "minion": 3,
+                "soldier": 3,
+                "elite": 1,
+                "boss": 1
+              },
+              "expected_tier_counts": {
+                "minion": 3,
+                "soldier": 3,
+                "elite": 1,
+                "boss": 1
+              },
+              "tiers_raw": [
+                "minion",
+                "minion",
+                "minion",
+                "soldier",
+                "soldier",
+                "soldier",
+                "elite",
+                "boss"
+              ],
+              "powers": [
+                10,
+                12,
+                11,
+                13,
+                13,
+                12,
+                15,
+                17
+              ],
+              "power_band": [
+                9,
+                17
+              ],
+              "defenses": [
+                2,
+                3,
+                4,
+                5,
+                4,
+                6,
+                6,
+                6
+              ],
+              "defense_band": [
+                0,
+                6
+              ],
+              "symbols": [
+                "g",
+                "g",
+                "g",
+                "s",
+                "s",
+                "s",
+                "e",
+                "B"
+              ],
+              "names": [
+                "Goblin Scout",
+                "Goblin Archer",
+                "Goblin Brute",
+                "Goblin Warrior",
+                "Goblin Berserker",
+                "Goblin Shaman",
+                "Goblin Captain",
+                "Goblin King"
+              ],
+              "engine": {
+                "parsed": true,
+                "mobs": 8,
+                "tiers": {
+                  "minion": 3,
+                  "soldier": 3,
+                  "elite": 1,
+                  "boss": 1
+                },
+                "powers_ok": true,
+                "tiers_ok": true,
+                "count_ok": true,
+                "coercion": {
+                  "power_clamped": 0,
+                  "defense_clamped": 0,
+                  "tiers_changed": 2
+                }
+              }
+            },
+            "meta": {
+              "model": "qwen2.5-coder:7b-instruct",
+              "format": null,
+              "temperature": 0.7,
+              "top_p": 0.9,
+              "num_predict": 1024,
+              "num_ctx": 4096,
+              "latency_ms": 16681.8,
+              "total_duration_ms": 16670.2,
+              "eval_count": 660,
+              "prompt_eval_count": 460,
+              "done_reason": "stop"
+            }
+          },
+          {
+            "i": 1,
+            "raw": "```json\n{\n  \"mobs\": [\n    {\n      \"name\": \"Goblin Scout\",\n      \"symbol\": \"g\",\n      \"tier\": \"minion\",\n      \"hp\": 30,\n      \"power\": 10,\n      \"defense\": 2,\n      \"speed\": 7,\n      \"skills\": [\"Quick Strike\", \"Stealth\"],\n      \"ai_type\": \"aggressive\"\n    },\n    {\n      \"name\": \"Goblin Archer\",\n      \"symbol\": \"g\",\n      \"tier\": \"minion\",\n      \"hp\": 35,\n      \"power\": 10,\n      \"defense\": 1,\n      \"speed\": 6,\n      \"skills\": [\"Bow Shot\", \"Arrow Volley\"],\n      \"ai_type\": \"ranged\"\n    },\n    {\n      \"name\": \"Goblin Brute\",\n      \"symbol\": \"g\",\n      \"tier\": \"minion\",\n      \"hp\": 40,\n      \"power\": 11,\n      \"defense\": 3,\n      \"speed\": 5,\n      \"skills\": [\"Club Smash\", \"Bash\"],\n      \"ai_type\": \"melee\"\n    },\n    {\n      \"name\": \"Goblin Warrior\",\n      \"symbol\": \"s\",\n      \"tier\": \"soldier\",\n      \"hp\": 60,\n      \"power\": 13,\n      \"defense\": 4,\n      \"speed\": 5,\n      \"skills\": [\"Sword Swipe\", \"Shield Bash\"],\n      \"ai_type\": \"melee\"\n    },\n    {\n      \"name\": \"Goblin Berserker\",\n      \"symbol\": \"s\",\n      \"tier\": \"soldier\",\n      \"hp\": 60,\n      \"power\": 13,\n      \"defense\": 4,\n      \"speed\": 5,\n      \"skills\": [\"Fury Strike\", \"Revenge\"],\n      \"ai_type\": \"melee\"\n    },\n    {\n      \"name\": \"Goblin Shaman\",\n      \"symbol\": \"s\",\n      \"tier\": \"soldier\",\n      \"hp\": 60,\n      \"power\": 13,\n      \"defense\": 4,\n      \"speed\": 5,\n      \"skills\": [\"Fireball\", \"Heal\"],\n      \"ai_type\": \"ranged\"\n    },\n    {\n      \"name\": \"Goblin Captain\",\n      \"symbol\": \"e\",\n      \"tier\": \"elite\",\n      \"hp\": 90,\n      \"power\": 15,\n      \"defense\": 5,\n      \"speed\": 4,\n      \"skills\": [\"Leadership\", \"Command\"],\n      \"ai_type\": \"aggresive\"\n    },\n    {\n      \"name\": \"Goblin King\",\n      \"symbol\": \"B\",\n      \"tier\": \"boss\",\n      \"hp\": 120,\n      \"power\": 17,\n      \"defense\": 6,\n      \"speed\": 3,\n      \"skills\": [\"Ultimate Smash\", \"Massacre\"],\n      \"ai_type\": \"aggresive\"\n    }\n  ]\n}\n```",
+            "parse_error": null,
+            "parsed": {
+              "mobs": [
+                {
+                  "name": "Goblin Scout",
+                  "symbol": "g",
+                  "tier": "minion",
+                  "hp": 30,
+                  "power": 10,
+                  "defense": 2,
+                  "speed": 7,
+                  "skills": [
+                    "Quick Strike",
+                    "Stealth"
+                  ],
+                  "ai_type": "aggressive"
+                },
+                {
+                  "name": "Goblin Archer",
+                  "symbol": "g",
+                  "tier": "minion",
+                  "hp": 35,
+                  "power": 10,
+                  "defense": 1,
+                  "speed": 6,
+                  "skills": [
+                    "Bow Shot",
+                    "Arrow Volley"
+                  ],
+                  "ai_type": "ranged"
+                },
+                {
+                  "name": "Goblin Brute",
+                  "symbol": "g",
+                  "tier": "minion",
+                  "hp": 40,
+                  "power": 11,
+                  "defense": 3,
+                  "speed": 5,
+                  "skills": [
+                    "Club Smash",
+                    "Bash"
+                  ],
+                  "ai_type": "melee"
+                },
+                {
+                  "name": "Goblin Warrior",
+                  "symbol": "s",
+                  "tier": "soldier",
+                  "hp": 60,
+                  "power": 13,
+                  "defense": 4,
+                  "speed": 5,
+                  "skills": [
+                    "Sword Swipe",
+                    "Shield Bash"
+                  ],
+                  "ai_type": "melee"
+                },
+                {
+                  "name": "Goblin Berserker",
+                  "symbol": "s",
+                  "tier": "soldier",
+                  "hp": 60,
+                  "power": 13,
+                  "defense": 4,
+                  "speed": 5,
+                  "skills": [
+                    "Fury Strike",
+                    "Revenge"
+                  ],
+                  "ai_type": "melee"
+                },
+                {
+                  "name": "Goblin Shaman",
+                  "symbol": "s",
+                  "tier": "soldier",
+                  "hp": 60,
+                  "power": 13,
+                  "defense": 4,
+                  "speed": 5,
+                  "skills": [
+                    "Fireball",
+                    "Heal"
+                  ],
+                  "ai_type": "ranged"
+                },
+                {
+                  "name": "Goblin Captain",
+                  "symbol": "e",
+                  "tier": "elite",
+                  "hp": 90,
+                  "power": 15,
+                  "defense": 5,
+                  "speed": 4,
+                  "skills": [
+                    "Leadership",
+                    "Command"
+                  ],
+                  "ai_type": "aggresive"
+                },
+                {
+                  "name": "Goblin King",
+                  "symbol": "B",
+                  "tier": "boss",
+                  "hp": 120,
+                  "power": 17,
+                  "defense": 6,
+                  "speed": 3,
+                  "skills": [
+                    "Ultimate Smash",
+                    "Massacre"
+                  ],
+                  "ai_type": "aggresive"
+                }
+              ]
+            },
+            "checks": {
+              "parse_ok": true,
+              "exactly_8_monsters": true,
+              "tier_mix_exact": true,
+              "power_in_band": true,
+              "defense_in_band": true,
+              "highest_power_is_boss": true,
+              "ascii_symbols": true,
+              "all_rules_pass": true,
+              "unique_names": true,
+              "engine_count_ok": true,
+              "engine_tiers_ok": true,
+              "engine_powers_ok": true,
+              "engine_accepted": true,
+              "engine_coercion_clean": true
+            },
+            "details": {
+              "mob_count": 8,
+              "expected_count": 8,
+              "tier_counts": {
+                "minion": 3,
+                "soldier": 3,
+                "elite": 1,
+                "boss": 1
+              },
+              "expected_tier_counts": {
+                "minion": 3,
+                "soldier": 3,
+                "elite": 1,
+                "boss": 1
+              },
+              "tiers_raw": [
+                "minion",
+                "minion",
+                "minion",
+                "soldier",
+                "soldier",
+                "soldier",
+                "elite",
+                "boss"
+              ],
+              "powers": [
+                10,
+                10,
+                11,
+                13,
+                13,
+                13,
+                15,
+                17
+              ],
+              "power_band": [
+                9,
+                17
+              ],
+              "defenses": [
+                2,
+                1,
+                3,
+                4,
+                4,
+                4,
+                5,
+                6
+              ],
+              "defense_band": [
+                0,
+                6
+              ],
+              "symbols": [
+                "g",
+                "g",
+                "g",
+                "s",
+                "s",
+                "s",
+                "e",
+                "B"
+              ],
+              "names": [
+                "Goblin Scout",
+                "Goblin Archer",
+                "Goblin Brute",
+                "Goblin Warrior",
+                "Goblin Berserker",
+                "Goblin Shaman",
+                "Goblin Captain",
+                "Goblin King"
+              ],
+              "engine": {
+                "parsed": true,
+                "mobs": 8,
+                "tiers": {
+                  "minion": 3,
+                  "soldier": 3,
+                  "elite": 1,
+                  "boss": 1
+                },
+                "powers_ok": true,
+                "tiers_ok": true,
+                "count_ok": true,
+                "coercion": {
+                  "power_clamped": 0,
+                  "defense_clamped": 0,
+                  "tiers_changed": 0
+                }
+              }
+            },
+            "meta": {
+              "model": "qwen2.5-coder:7b-instruct",
+              "format": null,
+              "temperature": 0.7,
+              "top_p": 0.9,
+              "num_predict": 1024,
+              "num_ctx": 4096,
+              "latency_ms": 16200.6,
+              "total_duration_ms": 16197.4,
+              "eval_count": 653,
+              "prompt_eval_count": 460,
+              "done_reason": "stop"
+            }
+          },
+          {
+            "i": 2,
+            "raw": "```json\n{\n  \"mobs\": [\n    {\n      \"name\": \"Goblin Scout\",\n      \"symbol\": \"g\",\n      \"tier\": \"minion\",\n      \"hp\": 5,\n      \"power\": 10,\n      \"defense\": 2,\n      \"speed\": 7,\n      \"skills\": [\"Stealth\", \"Light Attack\"],\n      \"ai_type\": \"aggressive\"\n    },\n    {\n      \"name\": \"Goblin Archer\",\n      \"symbol\": \"g\",\n      \"tier\": \"minion\",\n      \"hp\": 6,\n      \"power\": 10,\n      \"defense\": 1,\n      \"speed\": 8,\n      \"skills\": [\"Rapid Shot\", \"Arrow Volley\"],\n      \"ai_type\": \"ranged\"\n    },\n    {\n      \"name\": \"Goblin Brute\",\n      \"symbol\": \"g\",\n      \"tier\": \"minion\",\n      \"hp\": 9,\n      \"power\": 10,\n      \"defense\": 3,\n      \"speed\": 4,\n      \"skills\": [\"Melee Attack\", \"Bash\"],\n      \"ai_type\": \"defensive\"\n    },\n    {\n      \"name\": \"Goblin Warrior\",\n      \"symbol\": \"s\",\n      \"tier\": \"soldier\",\n      \"hp\": 15,\n      \"power\": 12,\n      \"defense\": 4,\n      \"speed\": 6,\n      \"skills\": [\"Heavy Attack\", \"Shield Bash\"],\n      \"ai_type\": \"aggressive\"\n    },\n    {\n      \"name\": \"Goblin Shaman\",\n      \"symbol\": \"s\",\n      \"tier\": \"soldier\",\n      \"hp\": 12,\n      \"power\": 13,\n      \"defense\": 3,\n      \"speed\": 5,\n      \"skills\": [\"Healing Pulse\", \"Mana Burst\"],\n      \"ai_type\": \"support\"\n    },\n    {\n      \"name\": \"Goblin Berserker\",\n      \"symbol\": \"s\",\n      \"tier\": \"soldier\",\n      \"hp\": 14,\n      \"power\": 13,\n      \"defense\": 2,\n      \"speed\": 7,\n      \"skills\": [\"Frenzy\", \"Raging Strike\"],\n      \"ai_type\": \"aggressive\"\n    },\n    {\n      \"name\": \"Goblin Captain\",\n      \"symbol\": \"e\",\n      \"tier\": \"elite\",\n      \"hp\": 30,\n      \"power\": 14,\n      \"defense\": 5,\n      \"speed\": 6,\n      \"skills\": [\"Command\", \"Leadership\"],\n      \"ai_type\": \"strategy\"\n    },\n    {\n      \"name\": \"Goblin King\",\n      \"symbol\": \"B\",\n      \"tier\": \"boss\",\n      \"hp\": 40,\n      \"power\": 17,\n      \"defense\": 6,\n      \"speed\": 5,\n      \"skills\": [\"Ultimate Brutality\", \"Massacre\"],\n      \"ai_type\": \"tactical\"\n    }\n  ]\n}\n```",
+            "parse_error": null,
+            "parsed": {
+              "mobs": [
+                {
+                  "name": "Goblin Scout",
+                  "symbol": "g",
+                  "tier": "minion",
+                  "hp": 5,
+                  "power": 10,
+                  "defense": 2,
+                  "speed": 7,
+                  "skills": [
+                    "Stealth",
+                    "Light Attack"
+                  ],
+                  "ai_type": "aggressive"
+                },
+                {
+                  "name": "Goblin Archer",
+                  "symbol": "g",
+                  "tier": "minion",
+                  "hp": 6,
+                  "power": 10,
+                  "defense": 1,
+                  "speed": 8,
+                  "skills": [
+                    "Rapid Shot",
+                    "Arrow Volley"
+                  ],
+                  "ai_type": "ranged"
+                },
+                {
+                  "name": "Goblin Brute",
+                  "symbol": "g",
+                  "tier": "minion",
+                  "hp": 9,
+                  "power": 10,
+                  "defense": 3,
+                  "speed": 4,
+                  "skills": [
+                    "Melee Attack",
+                    "Bash"
+                  ],
+                  "ai_type": "defensive"
+                },
+                {
+                  "name": "Goblin Warrior",
+                  "symbol": "s",
+                  "tier": "soldier",
+                  "hp": 15,
+                  "power": 12,
+                  "defense": 4,
+                  "speed": 6,
+                  "skills": [
+                    "Heavy Attack",
+                    "Shield Bash"
+                  ],
+                  "ai_type": "aggressive"
+                },
+                {
+                  "name": "Goblin Shaman",
+                  "symbol": "s",
+                  "tier": "soldier",
+                  "hp": 12,
+                  "power": 13,
+                  "defense": 3,
+                  "speed": 5,
+                  "skills": [
+                    "Healing Pulse",
+                    "Mana Burst"
+                  ],
+                  "ai_type": "support"
+                },
+                {
+                  "name": "Goblin Berserker",
+                  "symbol": "s",
+                  "tier": "soldier",
+                  "hp": 14,
+                  "power": 13,
+                  "defense": 2,
+                  "speed": 7,
+                  "skills": [
+                    "Frenzy",
+                    "Raging Strike"
+                  ],
+                  "ai_type": "aggressive"
+                },
+                {
+                  "name": "Goblin Captain",
+                  "symbol": "e",
+                  "tier": "elite",
+                  "hp": 30,
+                  "power": 14,
+                  "defense": 5,
+                  "speed": 6,
+                  "skills": [
+                    "Command",
+                    "Leadership"
+                  ],
+                  "ai_type": "strategy"
+                },
+                {
+                  "name": "Goblin King",
+                  "symbol": "B",
+                  "tier": "boss",
+                  "hp": 40,
+                  "power": 17,
+                  "defense": 6,
+                  "speed": 5,
+                  "skills": [
+                    "Ultimate Brutality",
+                    "Massacre"
+                  ],
+                  "ai_type": "tactical"
+                }
+              ]
+            },
+            "checks": {
+              "parse_ok": true,
+              "exactly_8_monsters": true,
+              "tier_mix_exact": true,
+              "power_in_band": true,
+              "defense_in_band": true,
+              "highest_power_is_boss": true,
+              "ascii_symbols": true,
+              "all_rules_pass": true,
+              "unique_names": true,
+              "engine_count_ok": true,
+              "engine_tiers_ok": true,
+              "engine_powers_ok": true,
+              "engine_accepted": true,
+              "engine_coercion_clean": true
+            },
+            "details": {
+              "mob_count": 8,
+              "expected_count": 8,
+              "tier_counts": {
+                "minion": 3,
+                "soldier": 3,
+                "elite": 1,
+                "boss": 1
+              },
+              "expected_tier_counts": {
+                "minion": 3,
+                "soldier": 3,
+                "elite": 1,
+                "boss": 1
+              },
+              "tiers_raw": [
+                "minion",
+                "minion",
+                "minion",
+                "soldier",
+                "soldier",
+                "soldier",
+                "elite",
+                "boss"
+              ],
+              "powers": [
+                10,
+                10,
+                10,
+                12,
+                13,
+                13,
+                14,
+                17
+              ],
+              "power_band": [
+                9,
+                17
+              ],
+              "defenses": [
+                2,
+                1,
+                3,
+                4,
+                3,
+                2,
+                5,
+                6
+              ],
+              "defense_band": [
+                0,
+                6
+              ],
+              "symbols": [
+                "g",
+                "g",
+                "g",
+                "s",
+                "s",
+                "s",
+                "e",
+                "B"
+              ],
+              "names": [
+                "Goblin Scout",
+                "Goblin Archer",
+                "Goblin Brute",
+                "Goblin Warrior",
+                "Goblin Shaman",
+                "Goblin Berserker",
+                "Goblin Captain",
+                "Goblin King"
+              ],
+              "engine": {
+                "parsed": true,
+                "mobs": 8,
+                "tiers": {
+                  "minion": 3,
+                  "soldier": 3,
+                  "elite": 1,
+                  "boss": 1
+                },
+                "powers_ok": true,
+                "tiers_ok": true,
+                "count_ok": true,
+                "coercion": {
+                  "power_clamped": 0,
+                  "defense_clamped": 0,
+                  "tiers_changed": 0
+                }
+              }
+            },
+            "meta": {
+              "model": "qwen2.5-coder:7b-instruct",
+              "format": null,
+              "temperature": 0.7,
+              "top_p": 0.9,
+              "num_predict": 1024,
+              "num_ctx": 4096,
+              "latency_ms": 16127.1,
+              "total_duration_ms": 16123.7,
+              "eval_count": 649,
+              "prompt_eval_count": 460,
+              "done_reason": "stop"
+            }
+          },
+          {
+            "i": 3,
+            "raw": "```json\n{\n  \"mobs\": [\n    {\n      \"name\": \"Goblin Scout\",\n      \"symbol\": \"g\",\n      \"tier\": \"minion\",\n      \"hp\": 15,\n      \"power\": 10,\n      \"defense\": 1,\n      \"speed\": 9,\n      \"skills\": [\"Stealth\", \"Pounce\"],\n      \"ai_type\": \"aggressive\"\n    },\n    {\n      \"name\": \"Goblin Archer\",\n      \"symbol\": \"g\",\n      \"tier\": \"minion\",\n      \"hp\": 14,\n      \"power\": 11,\n      \"defense\": 0,\n      \"speed\": 8,\n      \"skills\": [\"Bow Shot\", \"Poison Arrow\"],\n      \"ai_type\": \"ranged\"\n    },\n    {\n      \"name\": \"Goblin Brute\",\n      \"symbol\": \"g\",\n      \"tier\": \"minion\",\n      \"hp\": 16,\n      \"power\": 10,\n      \"defense\": 2,\n      \"speed\": 7,\n      \"skills\": [\"Bash\", \"Stomp\"],\n      \"ai_type\": \"melee\"\n    },\n    {\n      \"name\": \"Goblin Warrior\",\n      \"symbol\": \"s\",\n      \"tier\": \"soldier\",\n      \"hp\": 20,\n      \"power\": 13,\n      \"defense\": 3,\n      \"speed\": 6,\n      \"skills\": [\"Shield Bash\", \"War Cry\"],\n      \"ai_type\": \"defensive\"\n    },\n    {\n      \"name\": \"Goblin Berserker\",\n      \"symbol\": \"s\",\n      \"tier\": \"soldier\",\n      \"hp\": 19,\n      \"power\": 12,\n      \"defense\": 2,\n      \"speed\": 7,\n      \"skills\": [\"Wild Swipes\", \"Fury Attack\"],\n      \"ai_type\": \"melee\"\n    },\n    {\n      \"name\": \"Goblin Shaman\",\n      \"symbol\": \"s\",\n      \"tier\": \"soldier\",\n      \"hp\": 18,\n      \"power\": 13,\n      \"defense\": 2,\n      \"speed\": 5,\n      \"skills\": [\"Spirit Shield\", \"Curse\"],\n      \"ai_type\": \"support\"\n    },\n    {\n      \"name\": \"Goblin Captain\",\n      \"symbol\": \"e\",\n      \"tier\": \"elite\",\n      \"hp\": 30,\n      \"power\": 14,\n      \"defense\": 4,\n      \"speed\": 5,\n      \"skills\": [\"Command\", \"Inspire\"],\n      \"ai_type\": \"leader\"\n    },\n    {\n      \"name\": \"Goblin King\",\n      \"symbol\": \"B\",\n      \"tier\": \"boss\",\n      \"hp\": 40,\n      \"power\": 17,\n      \"defense\": 5,\n      \"speed\": 4,\n      \"skills\": [\"Mighty Blow\", \"Massacre\"],\n      \"ai_type\": \"tactical\"\n    }\n  ]\n}\n```",
+            "parse_error": null,
+            "parsed": {
+              "mobs": [
+                {
+                  "name": "Goblin Scout",
+                  "symbol": "g",
+                  "tier": "minion",
+                  "hp": 15,
+                  "power": 10,
+                  "defense": 1,
+                  "speed": 9,
+                  "skills": [
+                    "Stealth",
+                    "Pounce"
+                  ],
+                  "ai_type": "aggressive"
+                },
+                {
+                  "name": "Goblin Archer",
+                  "symbol": "g",
+                  "tier": "minion",
+                  "hp": 14,
+                  "power": 11,
+                  "defense": 0,
+                  "speed": 8,
+                  "skills": [
+                    "Bow Shot",
+                    "Poison Arrow"
+                  ],
+                  "ai_type": "ranged"
+                },
+                {
+                  "name": "Goblin Brute",
+                  "symbol": "g",
+                  "tier": "minion",
+                  "hp": 16,
+                  "power": 10,
+                  "defense": 2,
+                  "speed": 7,
+                  "skills": [
+                    "Bash",
+                    "Stomp"
+                  ],
+                  "ai_type": "melee"
+                },
+                {
+                  "name": "Goblin Warrior",
+                  "symbol": "s",
+                  "tier": "soldier",
+                  "hp": 20,
+                  "power": 13,
+                  "defense": 3,
+                  "speed": 6,
+                  "skills": [
+                    "Shield Bash",
+                    "War Cry"
+                  ],
+                  "ai_type": "defensive"
+                },
+                {
+                  "name": "Goblin Berserker",
+                  "symbol": "s",
+                  "tier": "soldier",
+                  "hp": 19,
+                  "power": 12,
+                  "defense": 2,
+                  "speed": 7,
+                  "skills": [
+                    "Wild Swipes",
+                    "Fury Attack"
+                  ],
+                  "ai_type": "melee"
+                },
+                {
+                  "name": "Goblin Shaman",
+                  "symbol": "s",
+                  "tier": "soldier",
+                  "hp": 18,
+                  "power": 13,
+                  "defense": 2,
+                  "speed": 5,
+                  "skills": [
+                    "Spirit Shield",
+                    "Curse"
+                  ],
+                  "ai_type": "support"
+                },
+                {
+                  "name": "Goblin Captain",
+                  "symbol": "e",
+                  "tier": "elite",
+                  "hp": 30,
+                  "power": 14,
+                  "defense": 4,
+                  "speed": 5,
+                  "skills": [
+                    "Command",
+                    "Inspire"
+                  ],
+                  "ai_type": "leader"
+                },
+                {
+                  "name": "Goblin King",
+                  "symbol": "B",
+                  "tier": "boss",
+                  "hp": 40,
+                  "power": 17,
+                  "defense": 5,
+                  "speed": 4,
+                  "skills": [
+                    "Mighty Blow",
+                    "Massacre"
+                  ],
+                  "ai_type": "tactical"
+                }
+              ]
+            },
+            "checks": {
+              "parse_ok": true,
+              "exactly_8_monsters": true,
+              "tier_mix_exact": true,
+              "power_in_band": true,
+              "defense_in_band": true,
+              "highest_power_is_boss": true,
+              "ascii_symbols": true,
+              "all_rules_pass": true,
+              "unique_names": true,
+              "engine_count_ok": true,
+              "engine_tiers_ok": true,
+              "engine_powers_ok": true,
+              "engine_accepted": true,
+              "engine_coercion_clean": true
+            },
+            "details": {
+              "mob_count": 8,
+              "expected_count": 8,
+              "tier_counts": {
+                "minion": 3,
+                "soldier": 3,
+                "elite": 1,
+                "boss": 1
+              },
+              "expected_tier_counts": {
+                "minion": 3,
+                "soldier": 3,
+                "elite": 1,
+                "boss": 1
+              },
+              "tiers_raw": [
+                "minion",
+                "minion",
+                "minion",
+                "soldier",
+                "soldier",
+                "soldier",
+                "elite",
+                "boss"
+              ],
+              "powers": [
+                10,
+                11,
+                10,
+                13,
+                12,
+                13,
+                14,
+                17
+              ],
+              "power_band": [
+                9,
+                17
+              ],
+              "defenses": [
+                1,
+                0,
+                2,
+                3,
+                2,
+                2,
+                4,
+                5
+              ],
+              "defense_band": [
+                0,
+                6
+              ],
+              "symbols": [
+                "g",
+                "g",
+                "g",
+                "s",
+                "s",
+                "s",
+                "e",
+                "B"
+              ],
+              "names": [
+                "Goblin Scout",
+                "Goblin Archer",
+                "Goblin Brute",
+                "Goblin Warrior",
+                "Goblin Berserker",
+                "Goblin Shaman",
+                "Goblin Captain",
+                "Goblin King"
+              ],
+              "engine": {
+                "parsed": true,
+                "mobs": 8,
+                "tiers": {
+                  "minion": 3,
+                  "soldier": 3,
+                  "elite": 1,
+                  "boss": 1
+                },
+                "powers_ok": true,
+                "tiers_ok": true,
+                "count_ok": true,
+                "coercion": {
+                  "power_clamped": 0,
+                  "defense_clamped": 0,
+                  "tiers_changed": 0
+                }
+              }
+            },
+            "meta": {
+              "model": "qwen2.5-coder:7b-instruct",
+              "format": null,
+              "temperature": 0.7,
+              "top_p": 0.9,
+              "num_predict": 1024,
+              "num_ctx": 4096,
+              "latency_ms": 16149.4,
+              "total_duration_ms": 16145.7,
+              "eval_count": 650,
+              "prompt_eval_count": 460,
+              "done_reason": "stop"
+            }
+          }
+        ],
+        "summary": {
+          "n": 4,
+          "rules": {
+            "parse_ok": {
+              "pass": 4,
+              "n": 4
+            },
+            "exactly_8_monsters": {
+              "pass": 4,
+              "n": 4
+            },
+            "tier_mix_exact": {
+              "pass": 4,
+              "n": 4
+            },
+            "power_in_band": {
+              "pass": 4,
+              "n": 4
+            },
+            "defense_in_band": {
+              "pass": 4,
+              "n": 4
+            },
+            "highest_power_is_boss": {
+              "pass": 4,
+              "n": 4
+            },
+            "ascii_symbols": {
+              "pass": 4,
+              "n": 4
+            },
+            "unique_names": {
+              "pass": 4,
+              "n": 4
+            },
+            "engine_count_ok": {
+              "pass": 4,
+              "n": 4
+            },
+            "engine_tiers_ok": {
+              "pass": 4,
+              "n": 4
+            },
+            "engine_powers_ok": {
+              "pass": 4,
+              "n": 4
+            },
+            "engine_accepted": {
+              "pass": 4,
+              "n": 4
+            },
+            "engine_coercion_clean": {
+              "pass": 3,
+              "n": 4
+            },
+            "all_rules_pass": {
+              "pass": 3,
+              "n": 4
+            }
+          },
+          "mean_latency_ms": 16289.7
+        }
+      }
+    },
+    "run_theme": {
+      "current": {
+        "prompt": "You are a sentient dungeon entity trapped at the bottom.\nMEMORY OF PAST ADVENTURERS: \nPAST ARCHETYPES SEEN: ['unknown']\nWERE YOU FREED BEFORE: False; ARE YOU HOSTILE: False\nRECENT GAME LOGS: \nSet the dungeon's STORY THEME and your starting MOOD for this run.\nKeep \"theme\" to one line, one short sentence of 15 words or fewer, and 160 characters or fewer.\n\"mood\" must be exactly one of: cynical, hopeful, desperate, insane_hostile, serene.\nReturn JSON: {\"theme\": \"<one-line story theme>\", \"mood\": \"cynical\"}",
+        "prompt_sha256": "090822e798cc9c4d",
+        "n": 4,
+        "fmt": null,
+        "params": {},
+        "samples": [
+          {
+            "i": 0,
+            "raw": "```json\n{\n  \"theme\": \"A forgotten realm where memories of the past are all that remain.\",\n  \"mood\": \"cynical\"\n}\n```",
+            "parse_error": null,
+            "parsed": {
+              "theme": "A forgotten realm where memories of the past are all that remain.",
+              "mood": "cynical"
+            },
+            "checks": {
+              "parse_ok": true,
+              "has_theme": true,
+              "theme_one_line": true,
+              "theme_len_ok": true,
+              "mood_valid": true,
+              "all_rules_pass": true
+            },
+            "details": {
+              "theme": "A forgotten realm where memories of the past are all that remain.",
+              "mood": "cynical",
+              "theme_len": 65
+            },
+            "meta": {
+              "model": "qwen2.5-coder:7b-instruct",
+              "format": null,
+              "temperature": 0.7,
+              "top_p": 0.9,
+              "num_predict": 1024,
+              "num_ctx": 4096,
+              "latency_ms": 1434.1,
+              "total_duration_ms": 1432.5,
+              "eval_count": 35,
+              "prompt_eval_count": 170,
+              "done_reason": "stop"
+            }
+          },
+          {
+            "i": 1,
+            "raw": "```json\n{\n  \"theme\": \"A forgotten dungeon where danger lurks at every turn.\",\n  \"mood\": \"cynical\"\n}\n```",
+            "parse_error": null,
+            "parsed": {
+              "theme": "A forgotten dungeon where danger lurks at every turn.",
+              "mood": "cynical"
+            },
+            "checks": {
+              "parse_ok": true,
+              "has_theme": true,
+              "theme_one_line": true,
+              "theme_len_ok": true,
+              "mood_valid": true,
+              "all_rules_pass": true
+            },
+            "details": {
+              "theme": "A forgotten dungeon where danger lurks at every turn.",
+              "mood": "cynical",
+              "theme_len": 53
+            },
+            "meta": {
+              "model": "qwen2.5-coder:7b-instruct",
+              "format": null,
+              "temperature": 0.7,
+              "top_p": 0.9,
+              "num_predict": 1024,
+              "num_ctx": 4096,
+              "latency_ms": 1006.1,
+              "total_duration_ms": 1004.6,
+              "eval_count": 33,
+              "prompt_eval_count": 170,
+              "done_reason": "stop"
+            }
+          },
+          {
+            "i": 2,
+            "raw": "```json\n{\n  \"theme\": \"Ancient ruins hidden in the forgotten mountains.\",\n  \"mood\": \"cynical\"\n}\n```",
+            "parse_error": null,
+            "parsed": {
+              "theme": "Ancient ruins hidden in the forgotten mountains.",
+              "mood": "cynical"
+            },
+            "checks": {
+              "parse_ok": true,
+              "has_theme": true,
+              "theme_one_line": true,
+              "theme_len_ok": true,
+              "mood_valid": true,
+              "all_rules_pass": true
+            },
+            "details": {
+              "theme": "Ancient ruins hidden in the forgotten mountains.",
+              "mood": "cynical",
+              "theme_len": 48
+            },
+            "meta": {
+              "model": "qwen2.5-coder:7b-instruct",
+              "format": null,
+              "temperature": 0.7,
+              "top_p": 0.9,
+              "num_predict": 1024,
+              "num_ctx": 4096,
+              "latency_ms": 953.9,
+              "total_duration_ms": 952.0,
+              "eval_count": 31,
+              "prompt_eval_count": 170,
+              "done_reason": "stop"
+            }
+          },
+          {
+            "i": 3,
+            "raw": "{\"theme\": \"Ancient ruins hidden deep in the heart of an unforgiving jungle.\", \"mood\": \"cynical\"}",
+            "parse_error": null,
+            "parsed": {
+              "theme": "Ancient ruins hidden deep in the heart of an unforgiving jungle.",
+              "mood": "cynical"
+            },
+            "checks": {
+              "parse_ok": true,
+              "has_theme": true,
+              "theme_one_line": true,
+              "theme_len_ok": true,
+              "mood_valid": true,
+              "all_rules_pass": true
+            },
+            "details": {
+              "theme": "Ancient ruins hidden deep in the heart of an unforgiving jungle.",
+              "mood": "cynical",
+              "theme_len": 64
+            },
+            "meta": {
+              "model": "qwen2.5-coder:7b-instruct",
+              "format": null,
+              "temperature": 0.7,
+              "top_p": 0.9,
+              "num_predict": 1024,
+              "num_ctx": 4096,
+              "latency_ms": 916.8,
+              "total_duration_ms": 915.2,
+              "eval_count": 29,
+              "prompt_eval_count": 170,
+              "done_reason": "stop"
+            }
+          }
+        ],
+        "summary": {
+          "n": 4,
+          "rules": {
+            "parse_ok": {
+              "pass": 4,
+              "n": 4
+            },
+            "has_theme": {
+              "pass": 4,
+              "n": 4
+            },
+            "theme_one_line": {
+              "pass": 4,
+              "n": 4
+            },
+            "theme_len_ok": {
+              "pass": 4,
+              "n": 4
+            },
+            "mood_valid": {
+              "pass": 4,
+              "n": 4
+            },
+            "all_rules_pass": {
+              "pass": 4,
+              "n": 4
+            }
+          },
+          "mean_latency_ms": 1077.7
+        }
+      }
+    },
+    "content_items": {
+      "current": {
+        "prompt": "You are generating items for a roguelike dungeon game.\n\nPLAYER PROFILE: Unknown\n\nSEED IDEAS from previously generated content (use these as INSPIRATION, create NEW items):\n- [items_martial|arcane|divine|primal] {\"items\": [{\"name\": \"Mystic Blade\", \"type\": \"weapon\", \"rarity\": \"epic\", \"damage\": \"d12+3\", \"defense\": \"0\", \"to_hit\": \"+4\", \"weight\": \"6 lbs\", \"value\": \"5000 gold\", \"description\": \"A shimmering sword forged from the essence of arcane magic.\", \"special\": \"Adds +2 to spell attack rolls made with magic \n- [items_divine|arcane|primal|martial] {\"items\": [{\"name\": \"Divine Blade\", \"type\": \"weapon\", \"rarity\": \"legendary\", \"damage\": 100, \"defense\": 50, \"to_hit\": 20, \"weight\": 3.5, \"value\": 50000, \"description\": \"A holy blade forged by the gods themselves, imbued with divine energy.\", \"special\": \"Cuts through all types of resistance and can he\n- [items_primal|divine|arcane|martial] {\"items\": [{\"name\": \"Iron Blade\", \"type\": \"weapon\", \"rarity\": \"common\", \"damage\": \"1d6+1\", \"defense\": \"-\", \"to_hit\": \"+1\", \"weight\": \"2 lbs\", \"value\": \"50gp\", \"description\": \"A simple, yet effective iron blade suitable for beginners.\", \"special\": \"None\", \"appearance\": \"A standard longsword with a si\n\nGenerate 3 NEW items that are thematically similar but NOT identical to the seeds.\nEach item must have: name, symbol (ONE ASCII letter), type (weapon/armor/potion/scroll/food/misc), rarity (common/uncommon/rare/epic/legendary),\ndamage (integer, 0 if none), defense (integer, 0 if none), to_hit (integer, 0 if none), weight (integer), value (integer), description.\nUse whole numbers only for numeric fields, no dice notation such as d10+2 and no units.\nWrite positive numbers with digits only (write 3, not +3).\nExample item: {\"name\": \"Iron Blade\", \"symbol\": \"/\", \"type\": \"weapon\", \"rarity\": \"common\", \"damage\": 3, \"defense\": 0, \"to_hit\": 1, \"weight\": 4, \"value\": 25, \"description\": \"A plain blade.\"}\n\nReturn JSON: {\"items\": [...]}",
+        "prompt_sha256": "a27500591e3f32b4",
+        "n": 4,
+        "fmt": null,
+        "params": {},
+        "samples": [
+          {
+            "i": 0,
+            "raw": "```json\n{\n  \"items\": [\n    {\n      \"name\": \"Emerald Staff\",\n      \"symbol\": \"E\",\n      \"type\": \"weapon\",\n      \"rarity\": \"epic\",\n      \"damage\": 12,\n      \"defense\": 0,\n      \"to_hit\": 3,\n      \"weight\": 7,\n      \"value\": 4500,\n      \"description\": \"A staff made from the emerald crystal, emitting a faint glow.\",\n      \"special\": \"Grants resistance to poison damage\"\n    },\n    {\n      \"name\": \"Shadow Amulet\",\n      \"symbol\": \"S\",\n      \"type\": \"armor\",\n      \"rarity\": \"uncommon\",\n      \"damage\": 0,\n      \"defense\": 3,\n      \"to_hit\": 0,\n      \"weight\": 1,\n      \"value\": 500,\n      \"description\": \"An amulet that seems to absorb some of your dark energy.\",\n      \"special\": \"Reduces magic resistance by 1\"\n    },\n    {\n      \"name\": \"Healing Dewdrop\",\n      \"symbol\": \"H\",\n      \"type\": \"potion\",\n      \"rarity\": \"common\",\n      \"damage\": 0,\n      \"defense\": 0,\n      \"to_hit\": 0,\n      \"weight\": 1,\n      \"value\": 25,\n      \"description\": \"A small vial filled with a golden liquid that glows faintly.\",\n      \"special\": \"Restores 5 health points\"\n    }\n  ]\n}\n```",
+            "parse_error": null,
+            "parsed": {
+              "items": [
+                {
+                  "name": "Emerald Staff",
+                  "symbol": "E",
+                  "type": "weapon",
+                  "rarity": "epic",
+                  "damage": 12,
+                  "defense": 0,
+                  "to_hit": 3,
+                  "weight": 7,
+                  "value": 4500,
+                  "description": "A staff made from the emerald crystal, emitting a faint glow.",
+                  "special": "Grants resistance to poison damage"
+                },
+                {
+                  "name": "Shadow Amulet",
+                  "symbol": "S",
+                  "type": "armor",
+                  "rarity": "uncommon",
+                  "damage": 0,
+                  "defense": 3,
+                  "to_hit": 0,
+                  "weight": 1,
+                  "value": 500,
+                  "description": "An amulet that seems to absorb some of your dark energy.",
+                  "special": "Reduces magic resistance by 1"
+                },
+                {
+                  "name": "Healing Dewdrop",
+                  "symbol": "H",
+                  "type": "potion",
+                  "rarity": "common",
+                  "damage": 0,
+                  "defense": 0,
+                  "to_hit": 0,
+                  "weight": 1,
+                  "value": 25,
+                  "description": "A small vial filled with a golden liquid that glows faintly.",
+                  "special": "Restores 5 health points"
+                }
+              ]
+            },
+            "checks": {
+              "parse_ok": true,
+              "items_is_list": true,
+              "count_exact": true,
+              "names_present": true,
+              "types_valid": true,
+              "symbol_single_ascii": true,
+              "fields_complete": true,
+              "numeric_fields_ok": true,
+              "all_rules_pass": true
+            },
+            "details": {
+              "missing_fields": {},
+              "unparseable_fields": {},
+              "types": [
+                "weapon",
+                "armor",
+                "potion"
+              ],
+              "coerced_damage": [
+                12,
+                0,
+                0
+              ],
+              "coerced_stats": [
+                {
+                  "damage": 12,
+                  "defense": 0,
+                  "to_hit": 3,
+                  "weight": 7,
+                  "value": 4500
+                },
+                {
+                  "damage": 0,
+                  "defense": 3,
+                  "to_hit": 0,
+                  "weight": 1,
+                  "value": 500
+                },
+                {
+                  "damage": 0,
+                  "defense": 0,
+                  "to_hit": 0,
+                  "weight": 1,
+                  "value": 25
+                }
+              ],
+              "items": [
+                {
+                  "name": "Emerald Staff",
+                  "symbol": "E",
+                  "type": "weapon",
+                  "rarity": "epic",
+                  "damage": 12,
+                  "defense": 0,
+                  "to_hit": 3,
+                  "weight": 7,
+                  "value": 4500,
+                  "description": "A staff made from the emerald crystal, emitting a faint glow.",
+                  "special": "Grants resistance to poison damage"
+                },
+                {
+                  "name": "Shadow Amulet",
+                  "symbol": "S",
+                  "type": "armor",
+                  "rarity": "uncommon",
+                  "damage": 0,
+                  "defense": 3,
+                  "to_hit": 0,
+                  "weight": 1,
+                  "value": 500,
+                  "description": "An amulet that seems to absorb some of your dark energy.",
+                  "special": "Reduces magic resistance by 1"
+                },
+                {
+                  "name": "Healing Dewdrop",
+                  "symbol": "H",
+                  "type": "potion",
+                  "rarity": "common",
+                  "damage": 0,
+                  "defense": 0,
+                  "to_hit": 0,
+                  "weight": 1,
+                  "value": 25,
+                  "description": "A small vial filled with a golden liquid that glows faintly.",
+                  "special": "Restores 5 health points"
+                }
+              ]
+            },
+            "meta": {
+              "model": "qwen2.5-coder:7b-instruct",
+              "format": null,
+              "temperature": 0.7,
+              "top_p": 0.9,
+              "num_predict": 1024,
+              "num_ctx": 4096,
+              "latency_ms": 8593.6,
+              "total_duration_ms": 8590.6,
+              "eval_count": 332,
+              "prompt_eval_count": 606,
+              "done_reason": "stop"
+            }
+          },
+          {
+            "i": 1,
+            "raw": "```json\n{\n  \"items\": [\n    {\n      \"name\": \"Cursed Blade\",\n      \"symbol\": \"*\",\n      \"type\": \"weapon\",\n      \"rarity\": \"rare\",\n      \"damage\": 4,\n      \"defense\": 0,\n      \"to_hit\": 3,\n      \"weight\": 5,\n      \"value\": 1000,\n      \"description\": \"A blade that seems to gain strength the more blood it stains.\"\n    },\n    {\n      \"name\": \"Shadow Blade\",\n      \"symbol\": \"@\",\n      \"type\": \"weapon\",\n      \"rarity\": \"uncommon\",\n      \"damage\": 2,\n      \"defense\": 0,\n      \"to_hit\": 1,\n      \"weight\": 3,\n      \"value\": 500,\n      \"description\": \"A blade that seems to disappear when not in use, reappearing just as needed.\"\n    },\n    {\n      \"name\": \"Healing Potion\",\n      \"symbol\": \"H\",\n      \"type\": \"potion\",\n      \"rarity\": \"common\",\n      \"damage\": 0,\n      \"defense\": 0,\n      \"to_hit\": 0,\n      \"weight\": 1,\n      \"value\": 50,\n      \"description\": \"A small bottle that heals 2 hit points when drunk.\"\n    }\n  ]\n}\n```",
+            "parse_error": null,
+            "parsed": {
+              "items": [
+                {
+                  "name": "Cursed Blade",
+                  "symbol": "*",
+                  "type": "weapon",
+                  "rarity": "rare",
+                  "damage": 4,
+                  "defense": 0,
+                  "to_hit": 3,
+                  "weight": 5,
+                  "value": 1000,
+                  "description": "A blade that seems to gain strength the more blood it stains."
+                },
+                {
+                  "name": "Shadow Blade",
+                  "symbol": "@",
+                  "type": "weapon",
+                  "rarity": "uncommon",
+                  "damage": 2,
+                  "defense": 0,
+                  "to_hit": 1,
+                  "weight": 3,
+                  "value": 500,
+                  "description": "A blade that seems to disappear when not in use, reappearing just as needed."
+                },
+                {
+                  "name": "Healing Potion",
+                  "symbol": "H",
+                  "type": "potion",
+                  "rarity": "common",
+                  "damage": 0,
+                  "defense": 0,
+                  "to_hit": 0,
+                  "weight": 1,
+                  "value": 50,
+                  "description": "A small bottle that heals 2 hit points when drunk."
+                }
+              ]
+            },
+            "checks": {
+              "parse_ok": true,
+              "items_is_list": true,
+              "count_exact": true,
+              "names_present": true,
+              "types_valid": true,
+              "symbol_single_ascii": true,
+              "fields_complete": true,
+              "numeric_fields_ok": true,
+              "all_rules_pass": true
+            },
+            "details": {
+              "missing_fields": {},
+              "unparseable_fields": {},
+              "types": [
+                "weapon",
+                "weapon",
+                "potion"
+              ],
+              "coerced_damage": [
+                4,
+                2,
+                0
+              ],
+              "coerced_stats": [
+                {
+                  "damage": 4,
+                  "defense": 0,
+                  "to_hit": 3,
+                  "weight": 5,
+                  "value": 1000
+                },
+                {
+                  "damage": 2,
+                  "defense": 0,
+                  "to_hit": 1,
+                  "weight": 3,
+                  "value": 500
+                },
+                {
+                  "damage": 0,
+                  "defense": 0,
+                  "to_hit": 0,
+                  "weight": 1,
+                  "value": 50
+                }
+              ],
+              "items": [
+                {
+                  "name": "Cursed Blade",
+                  "symbol": "*",
+                  "type": "weapon",
+                  "rarity": "rare",
+                  "damage": 4,
+                  "defense": 0,
+                  "to_hit": 3,
+                  "weight": 5,
+                  "value": 1000,
+                  "description": "A blade that seems to gain strength the more blood it stains."
+                },
+                {
+                  "name": "Shadow Blade",
+                  "symbol": "@",
+                  "type": "weapon",
+                  "rarity": "uncommon",
+                  "damage": 2,
+                  "defense": 0,
+                  "to_hit": 1,
+                  "weight": 3,
+                  "value": 500,
+                  "description": "A blade that seems to disappear when not in use, reappearing just as needed."
+                },
+                {
+                  "name": "Healing Potion",
+                  "symbol": "H",
+                  "type": "potion",
+                  "rarity": "common",
+                  "damage": 0,
+                  "defense": 0,
+                  "to_hit": 0,
+                  "weight": 1,
+                  "value": 50,
+                  "description": "A small bottle that heals 2 hit points when drunk."
+                }
+              ]
+            },
+            "meta": {
+              "model": "qwen2.5-coder:7b-instruct",
+              "format": null,
+              "temperature": 0.7,
+              "top_p": 0.9,
+              "num_predict": 1024,
+              "num_ctx": 4096,
+              "latency_ms": 7216.2,
+              "total_duration_ms": 7213.2,
+              "eval_count": 291,
+              "prompt_eval_count": 606,
+              "done_reason": "stop"
+            }
+          },
+          {
+            "i": 2,
+            "raw": "```json\n{\n  \"items\": [\n    {\n      \"name\": \"Golden Sword\",\n      \"symbol\": \"$\",\n      \"type\": \"weapon\",\n      \"rarity\": \"epic\",\n      \"damage\": 18,\n      \"defense\": 3,\n      \"to_hit\": 4,\n      \"weight\": 8,\n      \"value\": 7500,\n      \"description\": \"A sword crafted from pure gold, shimmering in the light.\",\n      \"special\": \"Grants advantage on saving throws against fear.\"\n    },\n    {\n      \"name\": \"Shadow Cloak\",\n      \"symbol\": \"S\",\n      \"type\": \"armor\",\n      \"rarity\": \"rare\",\n      \"damage\": 0,\n      \"defense\": 15,\n      \"to_hit\": 0,\n      \"weight\": 5,\n      \"value\": 4000,\n      \"description\": \"A cloak that seems to absorb light, offering excellent protection.\",\n      \"special\": \"Increases stealth bonus by +2.\"\n    },\n    {\n      \"name\": \"Healing Potion\",\n      \"symbol\": \"H\",\n      \"type\": \"potion\",\n      \"rarity\": \"uncommon\",\n      \"damage\": 0,\n      \"defense\": 0,\n      \"to_hit\": 0,\n      \"weight\": 1,\n      \"value\": 500,\n      \"description\": \"A vial of liquid that restores hit points to a creature.\",\n      \"special\": \"Restores 6d4+3 HP.\"\n    }\n  ]\n}\n```",
+            "parse_error": null,
+            "parsed": {
+              "items": [
+                {
+                  "name": "Golden Sword",
+                  "symbol": "$",
+                  "type": "weapon",
+                  "rarity": "epic",
+                  "damage": 18,
+                  "defense": 3,
+                  "to_hit": 4,
+                  "weight": 8,
+                  "value": 7500,
+                  "description": "A sword crafted from pure gold, shimmering in the light.",
+                  "special": "Grants advantage on saving throws against fear."
+                },
+                {
+                  "name": "Shadow Cloak",
+                  "symbol": "S",
+                  "type": "armor",
+                  "rarity": "rare",
+                  "damage": 0,
+                  "defense": 15,
+                  "to_hit": 0,
+                  "weight": 5,
+                  "value": 4000,
+                  "description": "A cloak that seems to absorb light, offering excellent protection.",
+                  "special": "Increases stealth bonus by +2."
+                },
+                {
+                  "name": "Healing Potion",
+                  "symbol": "H",
+                  "type": "potion",
+                  "rarity": "uncommon",
+                  "damage": 0,
+                  "defense": 0,
+                  "to_hit": 0,
+                  "weight": 1,
+                  "value": 500,
+                  "description": "A vial of liquid that restores hit points to a creature.",
+                  "special": "Restores 6d4+3 HP."
+                }
+              ]
+            },
+            "checks": {
+              "parse_ok": true,
+              "items_is_list": true,
+              "count_exact": true,
+              "names_present": true,
+              "types_valid": true,
+              "symbol_single_ascii": true,
+              "fields_complete": true,
+              "numeric_fields_ok": true,
+              "all_rules_pass": true
+            },
+            "details": {
+              "missing_fields": {},
+              "unparseable_fields": {},
+              "types": [
+                "weapon",
+                "armor",
+                "potion"
+              ],
+              "coerced_damage": [
+                18,
+                0,
+                0
+              ],
+              "coerced_stats": [
+                {
+                  "damage": 18,
+                  "defense": 3,
+                  "to_hit": 4,
+                  "weight": 8,
+                  "value": 7500
+                },
+                {
+                  "damage": 0,
+                  "defense": 15,
+                  "to_hit": 0,
+                  "weight": 5,
+                  "value": 4000
+                },
+                {
+                  "damage": 0,
+                  "defense": 0,
+                  "to_hit": 0,
+                  "weight": 1,
+                  "value": 500
+                }
+              ],
+              "items": [
+                {
+                  "name": "Golden Sword",
+                  "symbol": "$",
+                  "type": "weapon",
+                  "rarity": "epic",
+                  "damage": 18,
+                  "defense": 3,
+                  "to_hit": 4,
+                  "weight": 8,
+                  "value": 7500,
+                  "description": "A sword crafted from pure gold, shimmering in the light.",
+                  "special": "Grants advantage on saving throws against fear."
+                },
+                {
+                  "name": "Shadow Cloak",
+                  "symbol": "S",
+                  "type": "armor",
+                  "rarity": "rare",
+                  "damage": 0,
+                  "defense": 15,
+                  "to_hit": 0,
+                  "weight": 5,
+                  "value": 4000,
+                  "description": "A cloak that seems to absorb light, offering excellent protection.",
+                  "special": "Increases stealth bonus by +2."
+                },
+                {
+                  "name": "Healing Potion",
+                  "symbol": "H",
+                  "type": "potion",
+                  "rarity": "uncommon",
+                  "damage": 0,
+                  "defense": 0,
+                  "to_hit": 0,
+                  "weight": 1,
+                  "value": 500,
+                  "description": "A vial of liquid that restores hit points to a creature.",
+                  "special": "Restores 6d4+3 HP."
+                }
+              ]
+            },
+            "meta": {
+              "model": "qwen2.5-coder:7b-instruct",
+              "format": null,
+              "temperature": 0.7,
+              "top_p": 0.9,
+              "num_predict": 1024,
+              "num_ctx": 4096,
+              "latency_ms": 8299.1,
+              "total_duration_ms": 8295.4,
+              "eval_count": 333,
+              "prompt_eval_count": 606,
+              "done_reason": "stop"
+            }
+          },
+          {
+            "i": 3,
+            "raw": "```json\n{\n  \"items\": [\n    {\n      \"name\": \"Shadow Dagger\",\n      \"symbol\": \"$\",\n      \"type\": \"weapon\",\n      \"rarity\": \"uncommon\",\n      \"damage\": 5,\n      \"defense\": 0,\n      \"to_hit\": 2,\n      \"weight\": 1,\n      \"value\": 100,\n      \"description\": \"A deadly dagger that seems to vanish and reappear in an enemy's hand.\"\n    },\n    {\n      \"name\": \"Ruby Amulet\",\n      \"symbol\": \"*\",\n      \"type\": \"accessory\",\n      \"rarity\": \"rare\",\n      \"damage\": 0,\n      \"defense\": 2,\n      \"to_hit\": 1,\n      \"weight\": 0.5,\n      \"value\": 300,\n      \"description\": \"A sparkling ruby that enhances the wearer's resilience and perception.\"\n    },\n    {\n      \"name\": \"Ethereal Shield\",\n      \"symbol\": \"@\",\n      \"type\": \"armor\",\n      \"rarity\": \"epic\",\n      \"damage\": 0,\n      \"defense\": 15,\n      \"to_hit\": 0,\n      \"weight\": 10,\n      \"value\": 2000,\n      \"description\": \"A translucent shield that seems to shift and change colors, providing powerful protection.\"\n    }\n  ]\n}\n```",
+            "parse_error": null,
+            "parsed": {
+              "items": [
+                {
+                  "name": "Shadow Dagger",
+                  "symbol": "$",
+                  "type": "weapon",
+                  "rarity": "uncommon",
+                  "damage": 5,
+                  "defense": 0,
+                  "to_hit": 2,
+                  "weight": 1,
+                  "value": 100,
+                  "description": "A deadly dagger that seems to vanish and reappear in an enemy's hand."
+                },
+                {
+                  "name": "Ruby Amulet",
+                  "symbol": "*",
+                  "type": "accessory",
+                  "rarity": "rare",
+                  "damage": 0,
+                  "defense": 2,
+                  "to_hit": 1,
+                  "weight": 0.5,
+                  "value": 300,
+                  "description": "A sparkling ruby that enhances the wearer's resilience and perception."
+                },
+                {
+                  "name": "Ethereal Shield",
+                  "symbol": "@",
+                  "type": "armor",
+                  "rarity": "epic",
+                  "damage": 0,
+                  "defense": 15,
+                  "to_hit": 0,
+                  "weight": 10,
+                  "value": 2000,
+                  "description": "A translucent shield that seems to shift and change colors, providing powerful protection."
+                }
+              ]
+            },
+            "checks": {
+              "parse_ok": true,
+              "items_is_list": true,
+              "count_exact": true,
+              "names_present": true,
+              "types_valid": true,
+              "symbol_single_ascii": true,
+              "fields_complete": true,
+              "numeric_fields_ok": true,
+              "all_rules_pass": true
+            },
+            "details": {
+              "missing_fields": {},
+              "unparseable_fields": {},
+              "types": [
+                "weapon",
+                "accessory",
+                "armor"
+              ],
+              "coerced_damage": [
+                5,
+                0,
+                0
+              ],
+              "coerced_stats": [
+                {
+                  "damage": 5,
+                  "defense": 0,
+                  "to_hit": 2,
+                  "weight": 1,
+                  "value": 100
+                },
+                {
+                  "damage": 0,
+                  "defense": 2,
+                  "to_hit": 1,
+                  "weight": 0,
+                  "value": 300
+                },
+                {
+                  "damage": 0,
+                  "defense": 15,
+                  "to_hit": 0,
+                  "weight": 10,
+                  "value": 2000
+                }
+              ],
+              "items": [
+                {
+                  "name": "Shadow Dagger",
+                  "symbol": "$",
+                  "type": "weapon",
+                  "rarity": "uncommon",
+                  "damage": 5,
+                  "defense": 0,
+                  "to_hit": 2,
+                  "weight": 1,
+                  "value": 100,
+                  "description": "A deadly dagger that seems to vanish and reappear in an enemy's hand."
+                },
+                {
+                  "name": "Ruby Amulet",
+                  "symbol": "*",
+                  "type": "accessory",
+                  "rarity": "rare",
+                  "damage": 0,
+                  "defense": 2,
+                  "to_hit": 1,
+                  "weight": 0.5,
+                  "value": 300,
+                  "description": "A sparkling ruby that enhances the wearer's resilience and perception."
+                },
+                {
+                  "name": "Ethereal Shield",
+                  "symbol": "@",
+                  "type": "armor",
+                  "rarity": "epic",
+                  "damage": 0,
+                  "defense": 15,
+                  "to_hit": 0,
+                  "weight": 10,
+                  "value": 2000,
+                  "description": "A translucent shield that seems to shift and change colors, providing powerful protection."
+                }
+              ]
+            },
+            "meta": {
+              "model": "qwen2.5-coder:7b-instruct",
+              "format": null,
+              "temperature": 0.7,
+              "top_p": 0.9,
+              "num_predict": 1024,
+              "num_ctx": 4096,
+              "latency_ms": 7374.1,
+              "total_duration_ms": 7371.3,
+              "eval_count": 297,
+              "prompt_eval_count": 606,
+              "done_reason": "stop"
+            }
+          }
+        ],
+        "summary": {
+          "n": 4,
+          "rules": {
+            "parse_ok": {
+              "pass": 4,
+              "n": 4
+            },
+            "items_is_list": {
+              "pass": 4,
+              "n": 4
+            },
+            "count_exact": {
+              "pass": 4,
+              "n": 4
+            },
+            "names_present": {
+              "pass": 4,
+              "n": 4
+            },
+            "types_valid": {
+              "pass": 4,
+              "n": 4
+            },
+            "symbol_single_ascii": {
+              "pass": 4,
+              "n": 4
+            },
+            "fields_complete": {
+              "pass": 4,
+              "n": 4
+            },
+            "numeric_fields_ok": {
+              "pass": 4,
+              "n": 4
+            },
+            "all_rules_pass": {
+              "pass": 4,
+              "n": 4
+            }
+          },
+          "mean_latency_ms": 7870.8
+        }
+      }
+    }
+  }
+}

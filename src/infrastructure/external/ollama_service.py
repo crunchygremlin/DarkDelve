@@ -91,20 +91,25 @@ class OllamaService:
     def generate(self, prompt: str, **kwargs) -> str:
         """Generate text using Ollama."""
         try:
-            payload = {
-                "model": self.model,
-                "prompt": prompt,
-                "stream": False,
+            # Ollama reads sampling values from "options"; top-level keys are
+            # ignored. Probe: top-level temperature 0.0 still sampled randomly.
+            options = {
                 "temperature": kwargs.get("temperature", 0.7),
                 "top_p": kwargs.get("top_p", 0.9),
                 "num_predict": kwargs.get("num_predict", 1024),
             }
+            num_ctx = kwargs.get("num_ctx", self.num_ctx)
+            if num_ctx is not None:
+                options["num_ctx"] = int(num_ctx)
+            payload = {
+                "model": self.model,
+                "prompt": prompt,
+                "stream": False,
+                "options": options,
+            }
             keep_alive = kwargs.get("keep_alive", self.keep_alive)
             if keep_alive is not None:
                 payload["keep_alive"] = keep_alive
-            num_ctx = kwargs.get("num_ctx", self.num_ctx)
-            if num_ctx is not None:
-                payload["num_ctx"] = int(num_ctx)
             with llm_generation_lock:
                 resp = requests.post(
                     f"{self.base_url}/api/generate",

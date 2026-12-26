@@ -68,6 +68,27 @@ class TestOllamaServiceKeepAlive:
         assert 'keep_alive' not in payload
 
     @patch('requests.post')
+    def test_generate_sends_sampling_values_in_options(self, mock_post):
+        """Sampling values must be inside options; Ollama ignores top-level keys."""
+        mock_response = Mock()
+        mock_response.json.return_value = {"response": "test output"}
+        mock_response.status_code = 200
+        mock_post.return_value = mock_response
+
+        service = OllamaService(num_ctx=2048)
+        result = service.generate("test prompt", temperature=0.3, top_p=0.8,
+                                  num_predict=256)
+
+        assert result == "test output"
+        payload = mock_post.call_args[1]['json']
+        assert payload['options'] == {
+            'temperature': 0.3, 'top_p': 0.8, 'num_predict': 256,
+            'num_ctx': 2048,
+        }
+        for key in ('temperature', 'top_p', 'num_predict', 'num_ctx'):
+            assert key not in payload
+
+    @patch('requests.post')
     def test_generate_sets_model_loaded_flag(self, mock_post):
         """Successful generate() should set _model_loaded to True."""
         mock_response = Mock()
@@ -208,3 +229,24 @@ class TestEmbeddedOllamaKeepAlive:
             config = yaml.safe_load(f)
         assert 'keep_alive' in config['llm']
         assert config['llm']['keep_alive'] == "2h"
+
+    @patch('requests.post')
+    def test_embedded_generate_sends_sampling_values_in_options(self, mock_post):
+        """EmbeddedOllama must use the same options shape as OllamaService."""
+        from src.infrastructure.external.embedded_ollama import EmbeddedOllama
+
+        mock_response = Mock()
+        mock_response.json.return_value = {"response": "hi"}
+        mock_response.status_code = 200
+        mock_post.return_value = mock_response
+
+        ollama = EmbeddedOllama(num_ctx=1024)
+        out = ollama.generate("test prompt", temperature=0.2, num_predict=64)
+
+        assert out == "hi"
+        payload = mock_post.call_args[1]['json']
+        assert payload['options']['temperature'] == 0.2
+        assert payload['options']['num_predict'] == 64
+        assert payload['options']['num_ctx'] == 1024
+        assert 'temperature' not in payload
+        assert 'num_ctx' not in payload

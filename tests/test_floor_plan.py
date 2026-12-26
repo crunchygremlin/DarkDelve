@@ -194,6 +194,9 @@ class TestStrategyKnobs:  # (mosan: p_mxwe83yx_d93bf4)
         assert "GAME KNOBS" in prompt
         assert "adventurer_chance = 0.25" in prompt
         assert '"knobs"' in prompt
+        assert "80 characters or fewer" in prompt
+        assert "120 characters or fewer" in prompt
+        assert "never write a" in prompt
         # M6: metrics recorded
         assert len(agent._floor_plan_metrics) == 1
         assert agent._floor_plan_metrics[0]['cached'] is False

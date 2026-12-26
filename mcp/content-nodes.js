@@ -256,6 +256,7 @@ function monsterSpec(input) {
   const tags = ["content:monster", "monster_name:" + slug(name)];
   if (tier) tags.push("tier:" + slug(tier));
   if (a.ai_type) tags.push("ai:" + slug(a.ai_type));
+  if (a.monster_kind) tags.push("monster_kind:" + slug(a.monster_kind));
   if (a.depth != null) tags.push("depth:" + a.depth);
   if (a.source) tags.push("source:" + slug(a.source));
   tags.push(...(Array.isArray(a.tags) ? a.tags : []));
@@ -283,6 +284,7 @@ function monsterSpec(input) {
     { rel: "about", dst: "concept:system:combat" },
   ];
   if (a.depth != null) edges.push({ rel: "in_depth", dst: "level:" + a.depth });
+  for (const e of Array.isArray(a.edges) ? a.edges : []) edges.push(e);
   return { kind: "monster", key, text, tags, meta, edges, files: a.files, data_ref: a.data_ref, model: a.model };
 }
 
@@ -377,18 +379,96 @@ function ruleSpec(input) {
   if (!name) throw new Error("name is required");
   const key = String(a.key || ("rule:" + slug(name)));
   const text = a.text || clip(name + ": " + (a.description || ""));
-  const tags = ["content:rule", ...(Array.isArray(a.tags) ? a.tags : [])];
+  const tags = [
+    "content:rule",
+    ...(a.scope ? ["rule_scope:" + slug(a.scope)] : []),
+    ...(Array.isArray(a.tags) ? a.tags : []),
+  ];
   if (a.source) tags.push("source:" + slug(a.source));
   const meta = {
     title: name,
     content: "rule",
     description: a.description || "",
+    scope: a.scope || null,
+    rule: a.rule || null,
     source: a.source || SOURCE,
     ...(a.meta && typeof a.meta === "object" ? a.meta : {}),
   };
   const edges = [{ rel: "is_a", dst: "concept:content:rule" }];
+  for (const dst of Array.isArray(a.about) ? a.about : []) edges.push({ rel: "about", dst });
   for (const e of Array.isArray(a.edges) ? a.edges : []) edges.push(e);
   return { kind: "rule", key, text, tags, meta, edges, files: a.files, data_ref: a.data_ref, model: a.model };
+}
+
+function knobSpec(input) {
+  const a = input || {};
+  const name = String(a.name || "").trim();
+  if (!name) throw new Error("name is required");
+  const key = String(a.key || ("knob:" + slug(name)));
+  const kind = String(a.knob_kind || "config");
+  const range = (a.minimum != null && a.maximum != null)
+    ? " range " + a.minimum + ".." + a.maximum : "";
+  const current = a.current !== undefined ? " current " + JSON.stringify(a.current) : "";
+  const text = a.text || clip(
+    "Knob " + name + " (" + kind + ", " + (a.section || "config") + "." + (a.config_key || name) + ")" +
+    range + current + ". " + (a.description || "")
+  );
+  const tags = ["knob", "knob_kind:" + slug(kind)];
+  if (a.section) tags.push("config_section:" + slug(a.section));
+  tags.push(...(Array.isArray(a.tags) ? a.tags : []));
+  const meta = {
+    title: name,
+    content: "knob",
+    name,
+    knob_kind: kind,
+    section: a.section || null,
+    config_key: a.config_key || null,
+    value_kind: a.value_kind || null,
+    minimum: a.minimum != null ? a.minimum : null,
+    maximum: a.maximum != null ? a.maximum : null,
+    default: a.default != null ? a.default : null,
+    current: a.current !== undefined ? a.current : null,
+    description: a.description || "",
+    exposed_to_llm: !!a.exposed_to_llm,
+    reader: a.reader || null,
+    source: a.source || SOURCE,
+    ...(a.meta && typeof a.meta === "object" ? a.meta : {}),
+  };
+  const edges = [{ rel: "is_a", dst: "concept:content:knob" }];
+  for (const dst of Array.isArray(a.about) ? a.about : []) edges.push({ rel: "about", dst });
+  return { kind: "knob", key, text, tags, meta, edges, files: a.files, data_ref: a.data_ref, model: a.model };
+}
+
+function monsterConceptSpec(input) {
+  const a = input || {};
+  const ctype = String(a.concept_type || "concept").trim().toLowerCase();
+  const value = String(a.value || "").trim();
+  if (!value) throw new Error("value is required");
+  const key = String(a.key || ("monster-concept:" + slug(ctype) + ":" + slug(value)));
+  const parts = [ctype.replace("_", " ") + ": " + value];
+  if (a.description) parts.push(String(a.description).trim());
+  if (Array.isArray(a.actions) && a.actions.length) parts.push("actions: " + a.actions.join(", "));
+  if (Array.isArray(a.conditions) && a.conditions.length) parts.push("conditions: " + a.conditions.join(", "));
+  const text = a.text || clip(parts.join(". "));
+  const tags = ["monster-concept", "concept_type:" + slug(ctype), "concept_value:" + slug(value)];
+  tags.push(...(Array.isArray(a.tags) ? a.tags : []));
+  const meta = {
+    title: ctype + ": " + value,
+    content: "monster-concept",
+    concept_type: ctype,
+    value,
+    description: a.description || "",
+    actions: Array.isArray(a.actions) ? a.actions : [],
+    conditions: Array.isArray(a.conditions) ? a.conditions : [],
+    source: a.source || SOURCE,
+    ...(a.meta && typeof a.meta === "object" ? a.meta : {}),
+  };
+  const edges = [
+    { rel: "is_a", dst: "concept:content:monster-concept" },
+    { rel: "about", dst: "concept:content:monster" },
+    { rel: "about", dst: (ctype === "behavior" || ctype === "ai_type") ? "concept:system:ai-agents" : "concept:system:combat" },
+  ];
+  return { kind: "monster-concept", key, text, tags, meta, edges, files: a.files, data_ref: a.data_ref, model: a.model };
 }
 
 function playtestSpec(input) {
@@ -408,8 +488,24 @@ function playtestSpec(input) {
   if (a.power != null) parts.push("power " + a.power);
   if (a.max_hp != null) parts.push("max HP " + a.max_hp);
   if (a.death_cause) parts.push("death cause: " + a.death_cause);
+  const dc = a.design_checks && typeof a.design_checks === "object" ? a.design_checks : null;
+  const dcs = dc && dc.summary && typeof dc.summary === "object" ? dc.summary : null;
+  let checkText = "";
+  if (dcs) {
+    const fp = dcs.floor_plan || {};
+    const th = dcs.theme || {};
+    const mp = dcs.map || {};
+    const ro = dcs.roster || {};
+    checkText = "Design checks (" + (dcs.floors_checked || 0) + " floors): " +
+      "floor plan ok " + (fp.strategy_valid || 0) + "/" + (fp.checked || 0) +
+      ", knobs clamped " + (fp.knobs_clamped || 0) + ", dropped " + (fp.knobs_dropped || 0) +
+      "; theme kept " + (th.monster_theme_valid || 0) + "/" + (th.checked || 0) +
+      "; map accepted " + (mp.first_valid || 0) + ", repaired " + (mp.repaired || 0) +
+      ", rejected " + (mp.rejected || 0) +
+      "; roster llm " + (ro.llm || 0) + "/" + (ro.checked || 0) + ".";
+  }
   const notes = a.notes || a.text || "";
-  const text = clip(parts.join(", ") + (notes ? ". " + notes : "."));
+  const text = clip(parts.join(", ") + (checkText ? ". " + checkText : "") + (notes ? ". " + notes : "."));
   const tags = ["content:playtest", "playtest:run", "result:" + slug(outcome), "policy:" + slug(policy)];
   if (depth != null) tags.push("depth:" + depth);
   if (batch) tags.push("batch:" + slug(batch));
@@ -436,6 +532,8 @@ function playtestSpec(input) {
     death_cause: a.death_cause || null,
     killed_by: killedBy || null,
     batch: batch || null,
+    llm: a.llm != null ? !!a.llm : null,
+    design_checks: dc,
     source: a.source || SOURCE,
     notes: notes || "",
     ...(a.meta && typeof a.meta === "object" ? a.meta : {}),
@@ -450,6 +548,9 @@ function playtestSpec(input) {
   if (killedBy) {
     // Bare slug resolves through the monster_name:<slug> tag (canonical or cache monster).
     edges.push({ rel: "killed_by", dst: killedBy.includes(":") ? killedBy : slug(killedBy) });
+  }
+  for (const ref of Array.isArray(a.verifies) ? a.verifies : []) {
+    edges.push({ rel: "verifies", dst: ref });
   }
   return { kind: "playtest-run", key, text, tags, meta, edges, files: a.files, data_ref: a.data_ref, model: a.model };
 }
@@ -508,6 +609,8 @@ module.exports = {
   levelSpec,
   areaSpec,
   ruleSpec,
+  knobSpec,
+  monsterConceptSpec,
   playtestSpec,
   recordPlaytest,
   recordObservation,

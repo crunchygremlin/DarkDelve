@@ -1,0 +1,308 @@
+{
+  "dark": {
+    "name": "allph_dark",
+    "n": 4,
+    "temperature": 0.7,
+    "options_style": "options",
+    "prompt_sha256": "286f0be58481fedd",
+    "prompt": "Generate a roguelike level theme for depth 2 in the main branch.\nDUNGEON THEME: Echoes of Despair\nDUNGEON MOOD: cynical\nTHEME: Echoes of Despair | MOOD: cynical\nMatch the name, description and hazards to this theme, mood and tone.\nChoose tile_set, monster_theme and loot_theme to fit the dungeon theme; do not default to crypt.\n\nPick ONE value for each field below (do not copy the list of options):\n- tile_set: one of cave, ruins, crypt, fungal, crystal, abyssal\n- monster_theme: one of goblin, undead, demon, beast, elemental, abyssal\n- loot_theme: one of martial, arcane, divine, primal\n- hazards: zero or more of traps, lava, gas, darkness\nReturn JSON:\n        {\n          \"name\": \"theme name\",\n          \"description\": \"atmospheric description\",\n          \"tone_markers\": [\"three concrete images of the tone\"],\n          \"tile_set\": \"<one allowed tile_set word>\",\n          \"room_types\": [\"standard\", \"vault\"],\n          \"monster_theme\": \"<one allowed monster_theme word>\",\n          \"loot_theme\": \"<one allowed loot_theme word>\",\n          \"hazards\": [\"traps\"],\n          \"boss\": {\"name\": \"\", \"abilities\": []}\n        }",
+    "tile_counts": {
+      "crypt": 1,
+      "cave": 1,
+      "ruins": 2
+    },
+    "monster_counts": {
+      "undead": 4
+    },
+    "loot_counts": {
+      "martial": 1,
+      "arcane": 3
+    },
+    "name_crypt_words": {},
+    "parse_ok": 4,
+    "samples": [
+      {
+        "i": 0,
+        "raw": "```json\n{\n  \"name\": \"Echoes of Despair\",\n  \"description\": \"The air grows thick with the stench of decay and despair. Shadows loom large, and echoes of forgotten prayers fill the caverns.\",\n  \"tone_markers\": [\"Amidst crumbling stone walls\", \"A dim light flickers ominously through broken pillars\", \"An eerie silence punctuated by distant cries\"],\n  \"tile_set\": \"crypt\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"undead\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\", \"darkness\"],\n  \"boss\": {\n    \"name\": \"Skeletal Guardian\",\n    \"abilities\": [\"Reanimate Dead\", \"Bone Shield\"]\n  }\n}\n```",
+        "parse_error": null,
+        "tile_set": "crypt",
+        "monster_theme": "undead",
+        "loot_theme": "martial",
+        "hazards": [
+          "traps",
+          "darkness"
+        ],
+        "name": "Echoes of Despair",
+        "meta": {
+          "latency_ms": 4693.4,
+          "eval_count": 167,
+          "done_reason": "stop",
+          "options_style": "options",
+          "temperature_sent": 0.7
+        }
+      },
+      {
+        "i": 1,
+        "raw": "```json\n{\n  \"name\": \"Echoes of Despair\",\n  \"description\": \"The air is thick with despair and the faint scent of decay. Every step reveals more remnants of forgotten civilizations, their grandeur now shattered by time and neglect.\",\n  \"tone_markers\": [\"A desolate cave filled with shattered statues\", \"Ancient runes etched into the walls that seem to glow faintly in the darkness\", \"Bones scattered across the floor, the remnants of a once-thriving society\"],\n  \"tile_set\": \"cave\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"undead\",\n  \"loot_theme\": \"arcane\",\n  \"hazards\": [\"traps\", \"darkness\"],\n  \"boss\": {\n    \"name\": \"Skeletal Overlord\",\n    \"abilities\": [\"Bone Shower\", \"Shadow Walk\"]\n  }\n}\n```",
+        "parse_error": null,
+        "tile_set": "cave",
+        "monster_theme": "undead",
+        "loot_theme": "arcane",
+        "hazards": [
+          "traps",
+          "darkness"
+        ],
+        "name": "Echoes of Despair",
+        "meta": {
+          "latency_ms": 4707.2,
+          "eval_count": 189,
+          "done_reason": "stop",
+          "options_style": "options",
+          "temperature_sent": 0.7
+        }
+      },
+      {
+        "i": 2,
+        "raw": "```json\n{\n  \"name\": \"Echoes of Despair\",\n  \"description\": \"As you descend deeper into the labyrinth, the air grows thick with despair and dread. The walls loom above you like skeletal giants, their bones glowing faintly in the flickering torchlight.\",\n  \"tone_markers\": [\"The creaking of ancient stone\", \"Echoes of distant screams\", \"A palpable sense of impending doom\"],\n  \"tile_set\": \"ruins\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"undead\",\n  \"loot_theme\": \"arcane\",\n  \"hazards\": [\"traps\", \"darkness\"],\n  \"boss\": {\n    \"name\": \"Wraith King\",\n    \"abilities\": [\"shadow storm\", \"bone shield\"]\n  }\n}\n```",
+        "parse_error": null,
+        "tile_set": "ruins",
+        "monster_theme": "undead",
+        "loot_theme": "arcane",
+        "hazards": [
+          "traps",
+          "darkness"
+        ],
+        "name": "Echoes of Despair",
+        "meta": {
+          "latency_ms": 4320.9,
+          "eval_count": 173,
+          "done_reason": "stop",
+          "options_style": "options",
+          "temperature_sent": 0.7
+        }
+      },
+      {
+        "i": 3,
+        "raw": "```json\n{\n  \"name\": \"Echoes of Despair\",\n  \"description\": \"The air is thick with the scent of decay and forgotten magic. The walls are cracked and covered in graffiti, remnants of a once-thriving society now reduced to rubble.\",\n  \"tone_markers\": [\"rotting bones\", \"shattered mirrors\", \"dark whispers\"],\n  \"tile_set\": \"ruins\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"undead\",\n  \"loot_theme\": \"arcane\",\n  \"hazards\": [\"traps\", \"gas\"],\n  \"boss\": {\n    \"name\": \"Vexed Spirit\",\n    \"abilities\": [\"spiteful aura\", \"ghostly projectiles\"]\n  }\n}\n```",
+        "parse_error": null,
+        "tile_set": "ruins",
+        "monster_theme": "undead",
+        "loot_theme": "arcane",
+        "hazards": [
+          "traps",
+          "gas"
+        ],
+        "name": "Echoes of Despair",
+        "meta": {
+          "latency_ms": 4032.4,
+          "eval_count": 161,
+          "done_reason": "stop",
+          "options_style": "options",
+          "temperature_sent": 0.7
+        }
+      }
+    ]
+  },
+  "bright": {
+    "name": "allph_bright",
+    "n": 4,
+    "temperature": 0.7,
+    "options_style": "options",
+    "prompt_sha256": "d6c731514fd2c27b",
+    "prompt": "Generate a roguelike level theme for depth 2 in the main branch.\nDUNGEON THEME: A sunlit temple garden with singing fountains and white stone\nDUNGEON MOOD: hopeful\nTHEME: A sunlit temple garden with singing fountains and white stone | MOOD: hopeful\nMatch the name, description and hazards to this theme, mood and tone.\nChoose tile_set, monster_theme and loot_theme to fit the dungeon theme; do not default to crypt.\n\nPick ONE value for each field below (do not copy the list of options):\n- tile_set: one of cave, ruins, crypt, fungal, crystal, abyssal\n- monster_theme: one of goblin, undead, demon, beast, elemental, abyssal\n- loot_theme: one of martial, arcane, divine, primal\n- hazards: zero or more of traps, lava, gas, darkness\nReturn JSON:\n        {\n          \"name\": \"theme name\",\n          \"description\": \"atmospheric description\",\n          \"tone_markers\": [\"three concrete images of the tone\"],\n          \"tile_set\": \"<one allowed tile_set word>\",\n          \"room_types\": [\"standard\", \"vault\"],\n          \"monster_theme\": \"<one allowed monster_theme word>\",\n          \"loot_theme\": \"<one allowed loot_theme word>\",\n          \"hazards\": [\"traps\"],\n          \"boss\": {\"name\": \"\", \"abilities\": []}\n        }",
+    "tile_counts": {
+      "ruins": 4
+    },
+    "monster_counts": {
+      "beast": 2,
+      "elemental": 2
+    },
+    "loot_counts": {
+      "divine": 3,
+      "arcane": 1
+    },
+    "name_crypt_words": {},
+    "parse_ok": 4,
+    "samples": [
+      {
+        "i": 0,
+        "raw": "```json\n{\n  \"name\": \"Sunlit Temple Garden\",\n  \"description\": \"A serene garden filled with singing fountains and pristine white stone pathways. The sun's rays illuminate the area, casting a warm glow through the crystal-clear waters of the fountains.\",\n  \"tone_markers\": [\"singing fountains\", \"white stone paths\", \"sunlight\"],\n  \"tile_set\": \"ruins\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"beast\",\n  \"loot_theme\": \"divine\",\n  \"hazards\": [\"traps\"],\n  \"boss\": {\n    \"name\": \"Temple Guardian\",\n    \"abilities\": [\"sacred barrier\", \"smiting strike\"]\n  }\n}\n```",
+        "parse_error": null,
+        "tile_set": "ruins",
+        "monster_theme": "beast",
+        "loot_theme": "divine",
+        "hazards": [
+          "traps"
+        ],
+        "name": "Sunlit Temple Garden",
+        "meta": {
+          "latency_ms": 4402.2,
+          "eval_count": 159,
+          "done_reason": "stop",
+          "options_style": "options",
+          "temperature_sent": 0.7
+        }
+      },
+      {
+        "i": 1,
+        "raw": "```json\n{\n  \"name\": \"Radiant Temple Garden\",\n  \"description\": \"Amidst a sunlit temple garden, singing fountains play a melodious tune. The air is filled with the sweet fragrance of blooming flowers and the gentle rustling of leaves.\",\n  \"tone_markers\": [\"A serene and hopeful atmosphere\", \"White stone pathways leading to beautiful fountains\", \"A peaceful oasis amidst dangers\"],\n  \"tile_set\": \"ruins\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"elemental\",\n  \"loot_theme\": \"divine\",\n  \"hazards\": [\"traps\"],\n  \"boss\": {\n    \"name\": \"Guardian of the Sun\",\n    \"abilities\": [\"Lightning Bolt\", \"Earthquake\"]\n  }\n}\n```",
+        "parse_error": null,
+        "tile_set": "ruins",
+        "monster_theme": "elemental",
+        "loot_theme": "divine",
+        "hazards": [
+          "traps"
+        ],
+        "name": "Radiant Temple Garden",
+        "meta": {
+          "latency_ms": 4228.3,
+          "eval_count": 169,
+          "done_reason": "stop",
+          "options_style": "options",
+          "temperature_sent": 0.7
+        }
+      },
+      {
+        "i": 2,
+        "raw": "```json\n{\n  \"name\": \"Temple of Serenity\",\n  \"description\": \"A serene temple garden bathed in sunlight, with cascading fountains and pristine white stone pathways. The air is filled with the melodious sounds of birds and the gentle flow of water.\",\n  \"tone_markers\": [\"sunlit paths\", \"singing fountains\", \"pristine stone\"],\n  \"tile_set\": \"ruins\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"elemental\",\n  \"loot_theme\": \"arcane\",\n  \"hazards\": [\"traps\"],\n  \"boss\": {\n    \"name\": \"Elder Phoenix\",\n    \"abilities\": [\"fire breath\", \"lightning strike\"]\n  }\n}\n```",
+        "parse_error": null,
+        "tile_set": "ruins",
+        "monster_theme": "elemental",
+        "loot_theme": "arcane",
+        "hazards": [
+          "traps"
+        ],
+        "name": "Temple of Serenity",
+        "meta": {
+          "latency_ms": 4032.5,
+          "eval_count": 160,
+          "done_reason": "stop",
+          "options_style": "options",
+          "temperature_sent": 0.7
+        }
+      },
+      {
+        "i": 3,
+        "raw": "```json\n{\n  \"name\": \"Temple of the Dawn\",\n  \"description\": \"A serene sunlit garden filled with singing fountains and white stone pillars, bathed in a soft golden light.\",\n  \"tone_markers\": [\"singing waterfalls\", \"white stone architecture\", \"sunny sky\"],\n  \"tile_set\": \"ruins\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"beast\",\n  \"loot_theme\": \"divine\",\n  \"hazards\": [\"traps\"],\n  \"boss\": {\n    \"name\": \"Aurora Guardian\",\n    \"abilities\": [\"storms the area with light and sound\"]\n  }\n}\n```",
+        "parse_error": null,
+        "tile_set": "ruins",
+        "monster_theme": "beast",
+        "loot_theme": "divine",
+        "hazards": [
+          "traps"
+        ],
+        "name": "Temple of the Dawn",
+        "meta": {
+          "latency_ms": 3685.4,
+          "eval_count": 146,
+          "done_reason": "stop",
+          "options_style": "options",
+          "temperature_sent": 0.7
+        }
+      }
+    ]
+  },
+  "crystal": {
+    "name": "allph_crystal",
+    "n": 4,
+    "temperature": 0.7,
+    "options_style": "options",
+    "prompt_sha256": "a1438a9a9a4b995c",
+    "prompt": "Generate a roguelike level theme for depth 2 in the main branch.\nDUNGEON THEME: A frozen crystal cavern under the glacier\nDUNGEON MOOD: cynical\nTHEME: A frozen crystal cavern under the glacier | MOOD: cynical\nMatch the name, description and hazards to this theme, mood and tone.\nChoose tile_set, monster_theme and loot_theme to fit the dungeon theme; do not default to crypt.\n\nPick ONE value for each field below (do not copy the list of options):\n- tile_set: one of cave, ruins, crypt, fungal, crystal, abyssal\n- monster_theme: one of goblin, undead, demon, beast, elemental, abyssal\n- loot_theme: one of martial, arcane, divine, primal\n- hazards: zero or more of traps, lava, gas, darkness\nReturn JSON:\n        {\n          \"name\": \"theme name\",\n          \"description\": \"atmospheric description\",\n          \"tone_markers\": [\"three concrete images of the tone\"],\n          \"tile_set\": \"<one allowed tile_set word>\",\n          \"room_types\": [\"standard\", \"vault\"],\n          \"monster_theme\": \"<one allowed monster_theme word>\",\n          \"loot_theme\": \"<one allowed loot_theme word>\",\n          \"hazards\": [\"traps\"],\n          \"boss\": {\"name\": \"\", \"abilities\": []}\n        }",
+    "tile_counts": {
+      "crystal": 4
+    },
+    "monster_counts": {
+      "elemental": 3,
+      "undead": 1
+    },
+    "loot_counts": {
+      "arcane": 3,
+      "martial": 1
+    },
+    "name_crypt_words": {
+      "crypt": 1
+    },
+    "parse_ok": 4,
+    "samples": [
+      {
+        "i": 0,
+        "raw": "```json\n{\n  \"name\": \"Icicle Crystal Cavern\",\n  \"description\": \"Amidst the frozen expanse, jagged icicles pierce the crystal ceiling, reflecting a pale blue light through the icy walls. A sense of desolation and despair hangs in the air.\",\n  \"tone_markers\": [\"icy caverns\", \"crystal stalactites\", \"polar darkness\"],\n  \"tile_set\": \"crystal\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"elemental\",\n  \"loot_theme\": \"arcane\",\n  \"hazards\": [\"traps\", \"ice\"],\n  \"boss\": {\n    \"name\": \"Frost Giant\",\n    \"abilities\": [\"Ice Shards\", \"Blizzard\"]\n  }\n}\n```",
+        "parse_error": null,
+        "tile_set": "crystal",
+        "monster_theme": "elemental",
+        "loot_theme": "arcane",
+        "hazards": [
+          "traps",
+          "ice"
+        ],
+        "name": "Icicle Crystal Cavern",
+        "meta": {
+          "latency_ms": 4612.3,
+          "eval_count": 167,
+          "done_reason": "stop",
+          "options_style": "options",
+          "temperature_sent": 0.7
+        }
+      },
+      {
+        "i": 1,
+        "raw": "```json\n{\n  \"name\": \"Icicle Crypt\",\n  \"description\": \"You find yourself in a labyrinthine network of ice-crystal caverns, the cold biting at your bones. The air is thick with the stench of rotten flesh and the distant hum of machinery.\",\n  \"tone_markers\": [\"Creaking icicles hang from the ceiling\", \"Glittering crystals reflect harsh blue light\", \"Muffled grunts of unseen creatures\"],\n  \"tile_set\": \"crystal\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"undead\",\n  \"loot_theme\": \"arcane\",\n  \"hazards\": [\"traps\"],\n  \"boss\": {\n    \"name\": \"Glacial Necromancer\",\n    \"abilities\": [\n      {\"name\": \"Ice Shard Barrage\", \"description\": \"The necromancer conjures a barrage of icy shards.\"},\n      {\"name\": \"Frozen Tomb\", \"description\": \"He raises the bodies of fallen enemies into lifeless tombs, protecting them with an ice shield.\"}\n    ]\n  }\n}\n```",
+        "parse_error": null,
+        "tile_set": "crystal",
+        "monster_theme": "undead",
+        "loot_theme": "arcane",
+        "hazards": [
+          "traps"
+        ],
+        "name": "Icicle Crypt",
+        "meta": {
+          "latency_ms": 5712.2,
+          "eval_count": 230,
+          "done_reason": "stop",
+          "options_style": "options",
+          "temperature_sent": 0.7
+        }
+      },
+      {
+        "i": 2,
+        "raw": "```json\n{\n  \"name\": \"Icicle Labyrinth\",\n  \"description\": \"The air crackles with cold energy as you descend into the frozen crystal cavern, where towering icicles and shards of ice create a treacherous maze.\",\n  \"tone_markers\": [\"Frozen crystals reflecting the cold light\", \"Silent whispers of ancient glaciers\", \"Sharp edges cutting through your armor\"],\n  \"tile_set\": \"crystal\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"elemental\",\n  \"loot_theme\": \"martial\",\n  \"hazards\": [\"traps\", \"ice\"],\n  \"boss\": {\n    \"name\": \"Glacial Behemoth\",\n    \"abilities\": [\"Freezing Breath\", \"Icey Touch\"]\n  }\n}\n```",
+        "parse_error": null,
+        "tile_set": "crystal",
+        "monster_theme": "elemental",
+        "loot_theme": "martial",
+        "hazards": [
+          "traps",
+          "ice"
+        ],
+        "name": "Icicle Labyrinth",
+        "meta": {
+          "latency_ms": 4175.8,
+          "eval_count": 166,
+          "done_reason": "stop",
+          "options_style": "options",
+          "temperature_sent": 0.7
+        }
+      },
+      {
+        "i": 3,
+        "raw": "```json\n{\n  \"name\": \"Frozen Crystal Labyrinth\",\n  \"description\": \"You navigate through a labyrinthine network of icy caverns, where shards of frozen crystal reflect a cold, desolate light. The air is thick with the scent of decay and the sound of distant cracking.\",\n  \"tone_markers\": [\"Frozen glaciers\", \"Crystal shards reflecting light\", \"Cynical whispers in the wind\"],\n  \"tile_set\": \"crystal\",\n  \"room_types\": [\"standard\", \"vault\"],\n  \"monster_theme\": \"elemental\",\n  \"loot_theme\": \"arcane\",\n  \"hazards\": [\"traps\"],\n  \"boss\": {\"name\": \"Ice Elemental Tyrant\", \"abilities\": [\"Frost Nova\", \"Glacial Strike\"]}\n}\n```",
+        "parse_error": null,
+        "tile_set": "crystal",
+        "monster_theme": "elemental",
+        "loot_theme": "arcane",
+        "hazards": [
+          "traps"
+        ],
+        "name": "Frozen Crystal Labyrinth",
+        "meta": {
+          "latency_ms": 4064.6,
+          "eval_count": 162,
+          "done_reason": "stop",
+          "options_style": "options",
+          "temperature_sent": 0.7
+        }
+      }
+    ]
+  }
+}

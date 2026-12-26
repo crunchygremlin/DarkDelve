@@ -127,6 +127,32 @@ class MobTemplate:
     armor_value: int = 0
 
 
+def safe_ascii_symbol(raw: Any, default: str = "?") -> str:
+    """Return one printable ASCII character for an LLM sprite symbol."""
+    text = str(raw) if raw is not None else ""
+    if text and ord(text[0]) < 128 and text[0].isprintable() and not text[0].isspace():
+        return text[0]
+    return default
+
+
+def coerce_mob_tier(raw: Any) -> MobTier:
+    """Map an LLM tier value (a name or a number 1-5) to a MobTier."""
+    if isinstance(raw, bool):
+        return MobTier.MINION
+    key = None
+    if isinstance(raw, (int, float)):
+        key = int(raw)
+    elif isinstance(raw, str) and raw.strip().isdigit():
+        key = int(raw.strip())
+    if key is not None:
+        return {1: MobTier.MINION, 2: MobTier.SOLDIER, 3: MobTier.ELITE,
+                4: MobTier.BOSS, 5: MobTier.BOSS}.get(key, MobTier.MINION)
+    try:
+        return MobTier(str(raw).strip().lower())
+    except (ValueError, TypeError):
+        return MobTier.MINION
+
+
 @dataclass
 class MobRoster:
     mobs: Dict[str, MobTemplate] = field(default_factory=dict)
@@ -141,9 +167,6 @@ class MobRoster:
         self.mobs[mob_id] = template
 
     def add_mobs_from_dict(self, mobs_list: List[Dict]):
-        # Mapping numeric indices to string names as a safety fallback
-        numeric_tier_map = {1: "minion", 2: "soldier", 3: "elite", 4: "boss"}
-
         color_map = {
             "minion": (100, 200, 100),
             "soldier": (100, 150, 200),
@@ -152,21 +175,12 @@ class MobRoster:
         }
 
         for i, mob_data in enumerate(mobs_list):
-            # FIX 1: Safely handle raw integers or strings coming from the AI model
-            raw_tier = mob_data.get("tier", "minion")
-            if isinstance(raw_tier, int):
-                tier_str = numeric_tier_map.get(raw_tier, "minion")
-            else:
-                tier_str = str(raw_tier).lower()
+            # Safely handle tier names and numbers coming from the AI model.
+            tier = coerce_mob_tier(mob_data.get("tier", "minion"))
+            tier_str = tier.value
 
-            try:
-                tier = MobTier(tier_str)
-            except ValueError:
-                tier = MobTier.MINION
-
-            # FIX 2: Safely convert symbol to string and handle empty structures
-            raw_symbol = str(mob_data.get("symbol", "?"))
-            symbol = raw_symbol[0] if raw_symbol else "?"
+            # Safely convert symbol to one printable ASCII character.
+            symbol = safe_ascii_symbol(mob_data.get("symbol", "?"))
 
             template = MobTemplate(
                 name=mob_data.get("name", f"Enemy {i}"),
@@ -181,7 +195,12 @@ class MobRoster:
                 description=mob_data.get("description", ""),
                 ai_type=mob_data.get("ai_type", "aggressive"),
             )
-            self.add_mob(template.name.lower().replace(" ", "_"), template)
+            key = template.name.lower().replace(" ", "_")
+            suffix = 2
+            while key in self.mobs:
+                key = f"{template.name.lower().replace(' ', '_')}_{suffix}"
+                suffix += 1
+            self.add_mob(key, template)
 
     def spawn_random(self, count: int = 1) -> List[MobTemplate]:
         if not self.mobs:

@@ -13,7 +13,7 @@ const os = require("os");
 const store = require("./store");
 
 const PROTOCOL_VERSION = "2024-11-05";
-const SERVER_INFO = { name: "mosan", version: "0.24.0" };
+const SERVER_INFO = { name: "mosan", version: "0.25.0" };
 
 let sessionModel = null;
 function envModel() {
@@ -44,7 +44,7 @@ const SENTINEL = "MOSAN-MCP-v1";
 const CONTRACT =
   "Usage contract: status first and after compaction; before a long run write step in one line with mosan_state; " +
   "state after each finished step; search past notes first (mosan_read, mosan_links) before you wing a decision or action; if you wing it (no note covers the case), save a note tagged wip with what you did and the result so the next session can improve it; tool descriptions and server instructions are the hard rules, notes are working suggestions/WIP until confirmed; note for a kept fact, choice or wall as soon as it is kept, during the work - do not wait for closeout or review; save a note by default, skip only secrets, raw logs or one-off debug chatter with no choice kept; if you state a fact or a choice in your final answer, save a Mosan note for it first; a kept choice includes keeping a default, for example keeping CRLF line ends, or a repeat count or timing bound; plan mode: when a project or idea has more than one step and state has no plan, write plan and an ordered list of milestones in mosan_state before you work: plan is a short text; each milestone is {id, title, done_when, status} where status is open, active, done or dropped and done_when is the proof or check that shows the milestone is done; work the current milestone (the active one, or the first open one); mark a milestone done only when its done_when proof passes, then make the next open milestone active; keep the loop going while milestones are open, and do not call the goal done while milestones are open; end order: closeout, then review, then a notes sweep that only back-checks that facts and kept choices already have notes and saves any missing one (it should normally find none), then the integrator pass: one mosan_propose per review cause, checked for fit against the target, its rules and past proposals, with the smallest safe change and a final status applied (do now), deferred (queue) or rejected (no); then the test lead call: did this turn change code, a rule or balance? if yes, a re-test is required: run the smallest re-test (command, check or seed) now and continue the loop until it passes; do not end the turn with the re-test only written in next; say no re-test needed only when nothing changed or the re-test already passed this turn; if state has milestones, check the current milestone's done_when proof in the same test lead call, and mark it done with the next open milestone active only when the proof passes; then a final mosan_state as the last call; log after a run you will report; " +
-  "role calls: proposals take an integrator call in integrator={decision: take|queue|reject, reason}; take maps to status applied (do now), queue to deferred (queue), reject to rejected (no); a final proposal status is refused without an integrator call; in the final mosan_state the playtester makes a call in state.playtest={goals, achieved, evidence} to say whether this run achieved its playtest goals, then the director makes a call in state.director={decision: advance|hold, reason} to decide whether the plan moves to the next step; advance needs playtest.achieved true and marks the current milestone done with the next open active; a final state with a current milestone is refused unless that mosan_state call includes both playtest and director calls; " +
+  "role calls: proposals take an integrator call in integrator={decision: take|queue|reject, reason}; take maps to status applied (do now), queue to deferred (queue), reject to rejected (no); a final proposal status is refused without an integrator call; in the final mosan_state the playtester makes a call in state.playtest={goals, achieved, evidence} to say whether this run achieved its playtest goals, then the director makes a call in state.director={decision: continue|blocked, reason} after checking the plan against the state; continue means the plan moves to the next step and needs playtest.achieved true, and it marks the current milestone done with the next open active; blocked means the plan stays on the current milestone and cannot mark it done or dropped; a final state with a current milestone is refused unless that mosan_state call includes both playtest and director calls; " +
   "read and propose before a skill/rule edit; before you edit PLAN.md or any skill, rule or instruction file, even in the middle of the work, read past proposals for that file/target (mosan_read kind=proposal, file or target), then call mosan_propose first; closeout before every final answer, even when no file changed (text then says what you checked); " +
   "skill-update contract: the model writes the real rule/change into the skill or plan and adds the proposal ref id on that rule, for example (mosan: p_...). The proposal stores the full record: reason, evidence, change, check, result, files and target. A rejected proposal writes nothing to the skill. Before a new change, read old proposals for the same file/target to avoid loops; " +
   "that last state text (last_result) names each proposal id and its status (applied, rejected, or deferred), or says none found; do not end a turn on a review result; review is also the place for helped/blocked/better and the helpfulness counts (useful_nodes, not_useful_nodes, node_writes); " +
@@ -85,7 +85,7 @@ const TOOLS = [
   {
     name: "mosan_state",
     description:
-      "You just started or completed working on a plan step, or you just finished the review proposals. Use this to record your state. so a compacted or interupted session can resume (step, next, last_result, active_files, invariants, open_questions, goal, blocked, plan, milestones, playtest, director). Role calls: in a final state with a current milestone, the playtester makes a call in patch.playtest={goals, achieved, evidence} to say whether this run achieved its playtest goals, then the director makes a call in patch.director={decision: advance|hold, reason} to decide whether the plan moves to the next step; advance needs achieved=true and marks the current milestone done with the next open active; this mosan_state call must include both calls. Example: after setup, write step='setup done', next='run the bench'. Skip if you are about to call mosan_closeout in the same turn; it writes the same fields. Do not skip the final mosan_state after review/propose: it is the required last call, it is a state write and not a note, and its last_result must name each proposal id and its status (applied, rejected, or deferred), or say none found. A final state (step contains done/complete/finished, or patch.final is true) is refused while any warning is open. A deferred proposal (status deferred, with defer_reason) does not block the final state; it stays in open_deferred in status until applied or rejected. Test lead call: if this turn changed code, a rule or balance, run the smallest re-test (command, check or seed) now and continue the loop until it passes; do not end the turn with the re-test only written in next. If milestones are set, the re-test includes the current milestone's done_when proof; update the milestone list only when that proof passes. Set next to the next action, or to no re-test needed only when nothing changed or the re-test already passed this turn. Plan mode: state.plan is a short plan; state.milestones is an ordered list of {id, title, done_when, status} where status is open, active, done or dropped. Every milestone needs done_when: the proof or check that shows it is done. Only one milestone can be active; a missing id defaults to m1, m2, and a missing status defaults to open. Work the current milestone (the active one, or the first open one). Mark it done only when its done_when proof passes, then make the next open milestone active. Keep the loop going while milestones are open; do not call the goal done while milestones are open. Writes to a project whose root does not contain server_cwd are refused unless confirm_root:true (set it only when the user asked you to switch projects).",
+      "You just started or completed working on a plan step, or you just finished the review proposals. Use this to record your state. so a compacted or interupted session can resume (step, next, last_result, active_files, invariants, open_questions, goal, blocked, plan, milestones, playtest, director). Role calls: in a final state with a current milestone, the playtester makes a call in patch.playtest={goals, achieved, evidence} to say whether this run achieved its playtest goals, then the director makes a call in patch.director={decision: continue|blocked, reason} after checking the plan against the state; continue means the plan moves to the next step and needs achieved=true, and it marks the current milestone done with the next open active; blocked means the plan stays on the current milestone; this mosan_state call must include both calls. Example: after setup, write step='setup done', next='run the bench'. Skip if you are about to call mosan_closeout in the same turn; it writes the same fields. Do not skip the final mosan_state after review/propose: it is the required last call, it is a state write and not a note, and its last_result must name each proposal id and its status (applied, rejected, or deferred), or say none found. A final state (step contains done/complete/finished, or patch.final is true) is refused while any warning is open. A deferred proposal (status deferred, with defer_reason) does not block the final state; it stays in open_deferred in status until applied or rejected. Test lead call: if this turn changed code, a rule or balance, run the smallest re-test (command, check or seed) now and continue the loop until it passes; do not end the turn with the re-test only written in next. If milestones are set, the re-test includes the current milestone's done_when proof; update the milestone list only when that proof passes. Set next to the next action, or to no re-test needed only when nothing changed or the re-test already passed this turn. Plan mode: state.plan is a short plan; state.milestones is an ordered list of {id, title, done_when, status} where status is open, active, done or dropped. Every milestone needs done_when: the proof or check that shows it is done. Only one milestone can be active; a missing id defaults to m1, m2, and a missing status defaults to open. Work the current milestone (the active one, or the first open one). Mark it done only when its done_when proof passes, then make the next open milestone active. Keep the loop going while milestones are open; do not call the goal done while milestones are open. Writes to a project whose root does not contain server_cwd are refused unless confirm_root:true (set it only when the user asked you to switch projects).",
     inputSchema: {
       type: "object",
       properties: {
@@ -129,9 +129,9 @@ const TOOLS = [
             },
             director: {
               type: "object",
-              description: "Director call: decides whether the plan moves to the next step.",
+              description: "Director call: evaluates the plan against the state and calls whether the plan is blocked or should continue (continue moves on; blocked keeps the current milestone).",
               properties: {
-                decision: { type: "string", enum: ["advance", "hold"] },
+                decision: { type: "string", enum: ["continue", "blocked"] },
                 reason: { type: "string" },
               },
               required: ["decision", "reason"],
@@ -215,7 +215,7 @@ const TOOLS = [
   {
     name: "mosan_closeout",
     description:
-      "You are about to give your final answer. Call this after the work, before that answer, even when no file changed; then text says what you checked and that nothing changed. End order: closeout, then mosan_review, then mosan_propose if the review found a change, then a final mosan_state as the last call. One call writes the final state plus one closeout note. Example: text='bench done; the output file has header + 6 rows', with data_ref to that file. this is also your review stage. read back your mosan writes and compare to the steps. is there a problem? note it here. if you have a goal, did you reach it? if not, note why. if you did, note what you learned. if you are blocked, note what is missing. if you are done, note what is next. pay attention. Test lead call: if this turn changed code, a rule or balance, run the smallest re-test (command, check or seed) now; a needed re-test means continue the loop, not end the turn. If it fails, fix and loop back through closeout and review. Do not end with the re-test only written in next. Set next to the next action, or to no re-test needed only when nothing changed or the re-test already passed this turn. Role calls: pass playtest={goals, achieved, evidence} and director={decision: advance|hold, reason} to record the playtester call on whether this run achieved its playtest goals and the director call on whether the plan moves to the next step; advance needs playtest.achieved true and marks the current milestone done with the next open active; the final mosan_state still needs both calls in that call when a milestone is current. Plan mode: pass plan and milestones to update them; mark the current milestone done only when its done_when proof passes, then make the next open milestone active; do not call the goal done while milestones are open.",
+      "You are about to give your final answer. Call this after the work, before that answer, even when no file changed; then text says what you checked and that nothing changed. End order: closeout, then mosan_review, then mosan_propose if the review found a change, then a final mosan_state as the last call. One call writes the final state plus one closeout note. Example: text='bench done; the output file has header + 6 rows', with data_ref to that file. this is also your review stage. read back your mosan writes and compare to the steps. is there a problem? note it here. if you have a goal, did you reach it? if not, note why. if you did, note what you learned. if you are blocked, note what is missing. if you are done, note what is next. pay attention. Test lead call: if this turn changed code, a rule or balance, run the smallest re-test (command, check or seed) now; a needed re-test means continue the loop, not end the turn. If it fails, fix and loop back through closeout and review. Do not end with the re-test only written in next. Set next to the next action, or to no re-test needed only when nothing changed or the re-test already passed this turn. Role calls: pass playtest={goals, achieved, evidence} and director={decision: continue|blocked, reason} to record the playtester call on whether this run achieved its playtest goals and the director call on whether the plan is blocked or should continue; continue needs playtest.achieved true and marks the current milestone done with the next open active; blocked keeps the current milestone; the final mosan_state still needs both calls in that call when a milestone is current. Plan mode: pass plan and milestones to update them; mark the current milestone done only when its done_when proof passes, then make the next open milestone active; do not call the goal done while milestones are open.",
     inputSchema: {
       type: "object",
       properties: {
@@ -255,9 +255,9 @@ const TOOLS = [
         },
         director: {
           type: "object",
-          description: "Director call: decides whether the plan moves to the next step.",
+          description: "Director call: evaluates the plan against the state and calls whether the plan is blocked or should continue (continue moves on; blocked keeps the current milestone).",
           properties: {
-            decision: { type: "string", enum: ["advance", "hold"] },
+            decision: { type: "string", enum: ["continue", "blocked"] },
             reason: { type: "string" },
           },
           required: ["decision", "reason"],
@@ -627,6 +627,7 @@ function currentMilestone(state) {
 }
 
 // Role calls (v0.24.0): integrator on proposals; playtester and director in state: (mosan: p_my005jtj_8358f0).
+// Director call (v0.25.0) decides continue|blocked after checking the plan against the state: (mosan: p_my21xs0e_dafa26).
 const INTEGRATOR_DECISION_STATUS = { take: "applied", queue: "deferred", reject: "rejected" };
 function normalizeIntegrator(v) {
   if (!v || typeof v !== "object" || Array.isArray(v)) return { error: "integrator must be an object {decision: take|queue|reject, reason}" };
@@ -650,9 +651,9 @@ function normalizePlaytest(v) {
   return { playtest: { goals: cleanGoals, achieved, evidence } };
 }
 function normalizeDirector(v) {
-  if (!v || typeof v !== "object" || Array.isArray(v)) return { error: "director must be an object {decision: advance|hold, reason}" };
+  if (!v || typeof v !== "object" || Array.isArray(v)) return { error: "director must be an object {decision: continue|blocked, reason}" };
   const decision = String(v.decision == null ? "" : v.decision).trim().toLowerCase();
-  if (decision !== "advance" && decision !== "hold") return { error: "director decision must be advance or hold" };
+  if (decision !== "continue" && decision !== "blocked") return { error: "director decision must be continue or blocked" };
   const reason = String(v.reason == null ? "" : v.reason).trim();
   if (!reason) return { error: "director needs a reason" };
   return { director: { decision, reason } };
@@ -679,18 +680,24 @@ function normalizeRolePatch(slug, patch) {
     const old = store.getState(slug) || {};
     const pt = Object.prototype.hasOwnProperty.call(patch, "playtest") ? patch.playtest : old.playtest;
     if (!pt || typeof pt !== "object" || Array.isArray(pt)) return "director call needs a playtest call first: set playtest {goals, achieved, evidence}";
-    if (patch.director.decision === "advance") {
-      if (pt.achieved !== true) return "director cannot advance when playtest.achieved is false; use decision hold";
+    if (patch.director.decision === "continue") {
+      if (pt.achieved !== true) return "director cannot continue when playtest.achieved is false; use decision blocked";
       if (Object.prototype.hasOwnProperty.call(patch, "milestones")) {
         const prevCur = currentMilestone(old);
         if (prevCur) {
           const hit = patch.milestones.find((m) => m.id === prevCur.id);
-          if (hit && (hit.status === "open" || hit.status === "active")) return "director advance needs the current milestone " + prevCur.id + " marked done or dropped (or omit milestones so the server advances it)";
+          if (hit && (hit.status === "open" || hit.status === "active")) return "director continue needs the current milestone " + prevCur.id + " marked done or dropped (or omit milestones so the server advances it)";
         }
       } else if (Array.isArray(old.milestones) && old.milestones.length) {
         const nm = normalizeMilestones(advanceMilestones(old.milestones));
         if (nm.error) return nm.error;
         patch.milestones = nm.milestones;
+      }
+    } else if (Object.prototype.hasOwnProperty.call(patch, "milestones")) {
+      const prevCur = currentMilestone(old);
+      if (prevCur) {
+        const hit = patch.milestones.find((m) => m.id === prevCur.id);
+        if (hit && (hit.status === "done" || hit.status === "dropped")) return "director blocked keeps the current milestone " + prevCur.id + " active; use decision continue to move on";
       }
     }
   }
@@ -720,7 +727,7 @@ function handleState(args) {
       const after = { ...before, ...args.patch };
       if (currentMilestone(before) || currentMilestone(after)) {
         if (!Object.prototype.hasOwnProperty.call(args.patch, "playtest")) return err("Final state needs playtest call in this mosan_state call: set patch.playtest {goals, achieved, evidence} to say whether this run achieved its playtest goals.");
-        if (!Object.prototype.hasOwnProperty.call(args.patch, "director")) return err("Final state needs director call in this mosan_state call: set patch.director {decision: 'advance'|'hold', reason} to decide whether the plan moves to the next step.");
+        if (!Object.prototype.hasOwnProperty.call(args.patch, "director")) return err("Final state needs director call in this mosan_state call: set patch.director {decision: 'continue'|'blocked', reason} to evaluate the plan against the state (continue moves on; blocked keeps the current milestone).");
       }
     }
     const state = store.patchState(slug, args.patch);
@@ -1214,7 +1221,7 @@ function handleCloseout(args) {
   }
   if (!state.next) hints.push("Test lead call: state.next is empty. Did this turn change code, a rule or balance? If yes, run the smallest re-test (command, check or seed) now and continue the loop until it passes; do not end the turn with it only in next. Set next to the next action, or to no re-test needed only when nothing changed or the re-test already passed this turn.");
   if ((state.goal || state.plan) && !(Array.isArray(state.milestones) && state.milestones.length)) hints.push("Plan mode: a goal or plan is set but state has no milestones. Write plan and milestones (id, title, done_when, status: open|active|done|dropped) in mosan_state before the next work step.");
-  if (currentMilestone(state) && (!state.playtest || !state.director)) hints.push("Plan mode role calls: the final mosan_state must include playtest {goals, achieved, evidence} then director {decision: advance|hold, reason} while a milestone is current.");
+  if (currentMilestone(state) && (!state.playtest || !state.director)) hints.push("Plan mode role calls: the final mosan_state must include playtest {goals, achieved, evidence} then director {decision: continue|blocked, reason} while a milestone is current.");
   return textResult(withWarnings({ sentinel: SENTINEL, ok: true, action: "closeout", state, note, hints }, [...pathWarnings(slug, args.files, args.data_ref), ...reviewProposalWarnings(slug), ...planEditWarnings(slug), ...lessonWarnings(slug), ...pointerWarnings(slug), ...deferredWarnings(slug)]));
 }
 

@@ -26,6 +26,7 @@ from src.domain.agents.dungeon_master_agent import DungeonMasterAgent
 from src.domain.agents.integration import AgentTurnProcessor
 from src.domain.entities.core_entities import (
     Entity, Inventory, Item, LevelTheme, MobRoster, MobTemplate,
+    coerce_mob_tier, safe_ascii_symbol,
 )
 from src.domain.services.behavior_script_service import BehaviorScriptService
 from src.domain.services.combat_resolver import CombatResolver
@@ -45,6 +46,7 @@ from src.domain.story.prison import PRISON
 from src.domain.value_objects.bark import Bark, tongue_for_theme
 from src.domain.value_objects.bark_codex import BarkCodex
 from src.domain.value_objects.depth_scaling import (
+    VALID_MONSTER_THEMES,
     depth_defense_band,
     depth_power_band,
     monster_theme_for_depth,
@@ -56,6 +58,7 @@ from src.domain.value_objects.floor_plan import (
 )
 from src.domain.value_objects.strategy_knobs import format_knobs_for_prompt
 from src.domain.value_objects.theme_dials import format_theme_dials, theme_dials
+from src.domain.value_objects.design_checks import check_floor_plan, check_theme
 from src.domain.value_objects.floor_record import FloorRecord
 from src.domain.value_objects.guardian_ledger import GuardianLedger, should_place_stone
 from src.domain.value_objects.llm_logging import LLMLogger
@@ -99,6 +102,8 @@ class Game:
         self.survival = SurvivalSystem(self.config)
         self.current_theme: Optional[LevelTheme] = None
         self.floor_plan: Optional[FloorPlan] = None
+        # Grounded DM design checks per floor (playtest data; no rule effect).
+        self.design_checks: List[Dict[str, Any]] = []
         # Pending async strategy results, applied on the next floor (mosan: p_mxye2urj_c84dd3).
         self._pending_floor_plan: Optional[Dict[str, Any]] = None
         # Plans keyed by the floor they describe: the DM designs floor N+1 during
@@ -382,6 +387,13 @@ class Game:
         if (depth > 1 and previous_depth == depth - 1
                 and getattr(self, "dungeon_map", None) is not None):
             self._record_level_performance()
+
+        # Drain design responses that arrived since the last turn before the
+        # depth changes, so a floor plan or map prepared for this depth is
+        # stored and can be popped by the build below (mosan: p_my3lxzq4_5af552).
+        if (getattr(self, 'dm_enabled', False) and depth > previous_depth
+                and getattr(self, 'llm_response_queue', None) is not None):
+            self._process_llm_responses()
 
         self.state.depth = depth
         self.state.branch = branch
@@ -682,6 +694,7 @@ class Game:
                 player_summary='Unknown',
                 items_per_batch=items_per,
                 monsters_per_batch=monsters_per,
+                include_level=False,
             )
             if not isinstance(result, dict):
                 return None
@@ -828,6 +841,7 @@ class Game:
                 try:
                     level = self._level_from_map_builder(prepared)
                     self._last_map_gen = 'llm'
+                    self._record_map_check(depth, getattr(prepared, '_design_validation', None))
                     return level
                 except Exception:
                     self._last_map_gen = 'procedural'
@@ -841,6 +855,11 @@ class Game:
                 height=self.config['dungeon'].get('height', 40),
                 depth=depth,
             )
+            gen = getattr(getattr(self, 'dm_agent', None), '_llm_map_generator', None)
+            validation = getattr(builder, '_design_validation', None) if builder is not None else None
+            if validation is None and gen is not None:
+                validation = getattr(gen, 'last_validation', None)
+            self._record_map_check(depth, validation)
             if builder is None:
                 self._last_map_gen = 'procedural'
                 return self.dungeon_generator.generate_level(depth, branch, self.current_theme)
@@ -850,6 +869,21 @@ class Game:
         except Exception:
             self._last_map_gen = 'procedural'
             return self.dungeon_generator.generate_level(depth, branch, self.current_theme)
+
+    def _record_map_check(self, depth: int, validation: Any) -> None:
+        """Store the LLM map validation result (grounded design check data)."""
+        if isinstance(validation, dict):
+            checks = getattr(self, 'design_checks', None)
+            if checks is None:
+                checks = []
+                self.design_checks = checks
+            checks.append({'depth': depth, 'kind': 'map', **validation})
+
+    def _resolve_monster_theme(self, depth: int):
+        """Keep the LLM's monster_theme when it is valid; fall back to the
+        depth-based theme otherwise (mosan: p_my15bf3i_1a4f65)."""
+        if getattr(self.current_theme, "monster_theme", "") not in VALID_MONSTER_THEMES:
+            self.current_theme.monster_theme = monster_theme_for_depth(depth)
 
     def _generate_standard_level(self, depth: int, branch: str):
         """Generate standard dungeon level (depth > 1)."""
@@ -878,17 +912,35 @@ class Game:
                     self.floor_plan = validate_floor_plan(pending['floor_plan'])
                 except Exception:
                     self.floor_plan = FloorPlan.standard()
+                self.design_checks.append({
+                    'depth': depth, 'kind': 'floor_plan',
+                    **check_floor_plan(pending['floor_plan']),
+                })
+            else:
+                # Grounded check: floor plans are enabled but no plan was ready
+                # when the floor built (the async reply arrived too late).
+                # Recorded as missing rather than skipped (mosan: p_my3lxzpl_b45845).
+                self.design_checks.append({
+                    'depth': depth, 'kind': 'floor_plan',
+                    'checked': False, 'missing': True,
+                })
             EntityStoryTelemetry.emit_floor_plan(
                 depth, self.floor_plan.strategy, self.floor_plan.tone,
                 self.floor_plan.goal, pressure,
             )
             if self.floor_plan.goal:
                 # The tone is part of the floor's intent, so the player sees it
-                # (mosan: n_my14pavz_86e8f3).
+                # (mosan: n_my14pavz_86e8f3). The strategy name and description
+                # are also shown so the player sees why the floor feels different
+                # (mosan: n_my1dtaid_a915f5).
                 goal_line = self.floor_plan.goal
                 if self.floor_plan.tone:
                     goal_line = f"{goal_line} (tone: {self.floor_plan.tone})"
                 self.add_message(f"Floor goal: {goal_line}")
+                strategy = self.floor_plan.strategy
+                if strategy and strategy != "standard":
+                    desc = self.floor_plan.config.description
+                    self.add_message(f"DM strategy: {strategy} — {desc}")
 
         # Generate theme
         self.current_theme = self.content_generator.generate_level_theme(
@@ -901,7 +953,21 @@ class Game:
         self.add_message(f"Entering {self.current_theme.name}: {self.current_theme.description}")
 
         # TASK_DEPTH_THEME: group levels by the monster types that live there.
-        self.current_theme.monster_theme = monster_theme_for_depth(depth)
+        # Keep the LLM's monster_theme when it is valid; fall back to the
+        # depth-based theme otherwise (mosan: p_my15bf3i_1a4f65).
+        # The grounded check reads the raw reply kept by the generator before
+        # its clamp, so bad model values stay visible in the run data.
+        theme_check = getattr(self.content_generator, 'last_theme_check', None)
+        if not isinstance(theme_check, dict):
+            theme_check = check_theme(self.current_theme)
+        self._resolve_monster_theme(depth)
+        self.design_checks.append({
+            'depth': depth, 'kind': 'theme', **theme_check,
+            'resolved_monster_theme': self.current_theme.monster_theme,
+            'resolved_tile_set': getattr(self.current_theme, 'tile_set', ''),
+            'resolved_loot_theme': getattr(self.current_theme, 'loot_theme', ''),
+            'resolved_hazards': list(getattr(self.current_theme, 'hazards', []) or []),
+        })
 
         # Corpse-line pool: one LLM call when the floor is built; picked on a
         # kill, so per-kill latency is zero (mosan: p_my15c36p_a7d569).
@@ -937,6 +1003,9 @@ class Game:
         # leaves less denial, so the next floor is measurably quieter.
         roster = self.content_generator.generate_monster_roster(
             self.current_theme.monster_theme, depth, pressure=pressure)
+        roster_check = getattr(self.content_generator, 'last_roster_check', None)
+        if isinstance(roster_check, dict):
+            self.design_checks.append({'depth': depth, 'kind': 'roster', **roster_check})
         # Survivors: a few of the floor above's creatures came down with the player.
         base_mobs = dict(roster.mobs)
         carried = getattr(self, '_carry_over_mobs', None) or {}
@@ -958,14 +1027,10 @@ class Game:
                 key = name.lower().replace(' ', '_')
                 if key in roster.mobs:
                     key = f"{key}_{added}"
-                try:
-                    tier_name = str(m.get('tier', 'minion')).lower()
-                    tier = MobTier(tier_name) if tier_name in ('minion', 'soldier', 'elite', 'boss') else MobTier.MINION
-                except Exception:
-                    tier = MobTier.MINION
+                tier = coerce_mob_tier(m.get('tier', 'minion'))
                 tpl = MobTemplate(
                     name=name,
-                    symbol=str(m.get('symbol') or 'm')[:1],
+                    symbol=safe_ascii_symbol(m.get('symbol'), 'm'),
                     color=(120, 180, 120),
                     tier=tier,
                     hp=max(1, _cint(m.get('hp', 8))),
@@ -1089,7 +1154,7 @@ class Game:
 
         # Optional LLM content items (M2, off by default): spawn a few extra items.
         if llm_content and isinstance(llm_content.get('items'), list):
-            from src.application.services.content_generator import _coerce_int
+            from src.application.services.content_generator import _coerce_item_int
             dm_config = self.config.get('dungeon_master', {})
             max_items = int(dm_config.get('content_items_per_floor', 3))
             spawned_items = 0
@@ -1106,12 +1171,12 @@ class Game:
                         id=str(it.get('name', f'llm_item_{spawned_items}')).lower().replace(' ', '_'),
                         name=str(it.get('name', f'LLM Item {spawned_items}')),
                         item_type=item_type,
-                        symbol=str(it.get('symbol', '?'))[:1] or '?',
-                        weight=_coerce_int(it.get('weight', 1), 1),
-                        value=_coerce_int(it.get('value', 10), 10),
-                        damage_bonus=_coerce_int(it.get('damage', 0)),
-                        defense_bonus=_coerce_int(it.get('defense', 0)),
-                        to_hit_bonus=_coerce_int(it.get('to_hit', 0)),
+                        symbol=safe_ascii_symbol(it.get('symbol'), '?'),
+                        weight=_coerce_item_int(it.get('weight', 1), 1),
+                        value=_coerce_item_int(it.get('value', 10), 10),
+                        damage_bonus=_coerce_item_int(it.get('damage', 0)),
+                        defense_bonus=_coerce_item_int(it.get('defense', 0)),
+                        to_hit_bonus=_coerce_item_int(it.get('to_hit', 0)),
                         description=str(it.get('description', '')),
                     )
                 except Exception:

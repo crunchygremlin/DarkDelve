@@ -1,5 +1,6 @@
 # Floor 1 Monster Templates
 # All monsters are weaker than starting player (HP <= 15, Power <= 3)
+# Graph schema: these are base monsters linked to monster-concept nodes (mosan: p_my3klxq8_37e158).
 
 floor1_monsters:
   # === GUARD SQUAD (from lower levels, patrol in groups) ===

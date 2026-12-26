@@ -1,0 +1,159 @@
+{
+  "config": {
+    "dials": {},
+    "flags": {
+      "enable_content_generation": false,
+      "enable_corpse_lines": false,
+      "enable_map_generation": true
+    },
+    "llm": true,
+    "player_class": "warrior",
+    "turns": 160
+  },
+  "runs": [
+    {
+      "death_cause": null,
+      "depth": 2,
+      "design_checks": {
+        "floors": [
+          {
+            "checked": true,
+            "depth": 2,
+            "hazards": [
+              "traps",
+              "lava",
+              "gas",
+              "darkness"
+            ],
+            "invalid_hazards": [],
+            "kind": "theme",
+            "loot_theme": "martial|arcane|divine|primal",
+            "loot_theme_valid": false,
+            "monster_theme": "goblin|undead|demon|beast|elemental|abyssal",
+            "monster_theme_valid": false,
+            "resolved_monster_theme": "goblin",
+            "tile_set": "ruins|crypt|fungal|abyssal",
+            "tile_set_valid": false
+          },
+          {
+            "after_repair_errors": [],
+            "checked": true,
+            "corridors": 4,
+            "depth": 2,
+            "entities": 3,
+            "error_kinds": [
+              "entity_off_floor",
+              "unreachable_rooms"
+            ],
+            "errors": [
+              "Entity 'goblin' at (65, 43) is on a wall or out of bounds",
+              "3 room(s) are unreachable from entrance"
+            ],
+            "final_valid": true,
+            "first_valid": false,
+            "height": 43,
+            "kind": "map",
+            "outcome": "repaired",
+            "prompt_checks": {
+              "coords_in_bounds": false,
+              "corridor_centres_ok": false,
+              "entities_in_rooms": false,
+              "height": 43,
+              "rooms_in_range": true,
+              "rooms_no_overlap": true,
+              "size_ok": true,
+              "stairs_in_rooms": false,
+              "violations": [
+                "corridors_not_centred",
+                "stairs_outside_rooms",
+                "entities_outside_rooms",
+                "coords_out_of_bounds"
+              ],
+              "width": 80
+            },
+            "repaired": true,
+            "rooms": 5,
+            "stairs": 2,
+            "width": 80
+          },
+          {
+            "defense_clamped": 0,
+            "depth": 2,
+            "kind": "roster",
+            "power_clamped": 0,
+            "source": "llm",
+            "theme": "goblin",
+            "tiers_changed": 1
+          }
+        ],
+        "summary": {
+          "floor_plan": {
+            "checked": 0,
+            "goal_trimmed": 0,
+            "knobs_accepted": 0,
+            "knobs_clamped": 0,
+            "knobs_dropped": 0,
+            "knobs_proposed": 0,
+            "strategy_fallback": 0,
+            "strategy_valid": 0,
+            "tone_trimmed": 0
+          },
+          "floors_checked": 1,
+          "map": {
+            "checked": 1,
+            "error_kinds": {
+              "entity_off_floor": 1,
+              "unreachable_rooms": 1
+            },
+            "first_valid": 0,
+            "outcomes": {
+              "repaired": 1
+            },
+            "prompt_violations": {
+              "coords_out_of_bounds": 1,
+              "corridors_not_centred": 1,
+              "entities_outside_rooms": 1,
+              "stairs_outside_rooms": 1
+            },
+            "rejected": 0,
+            "repaired": 1
+          },
+          "roster": {
+            "checked": 1,
+            "defense_clamped": 0,
+            "fallback": 0,
+            "llm": 1,
+            "power_clamped": 0,
+            "tiers_changed": 1
+          },
+          "theme": {
+            "checked": 1,
+            "invalid_hazards": 0,
+            "loot_theme_invalid": 1,
+            "monster_theme_fallback": 1,
+            "monster_theme_valid": 0,
+            "tile_set_invalid": 1
+          }
+        }
+      },
+      "dials": {},
+      "flags": {
+        "enable_content_generation": false,
+        "enable_corpse_lines": false,
+        "enable_map_generation": true
+      },
+      "killed_by": null,
+      "kills": 21,
+      "level": 3,
+      "llm": true,
+      "max_hp": 43,
+      "outcome": "max_turns",
+      "policy": "SmartExploration",
+      "power": 9,
+      "seed": 20260605,
+      "start_depth": 1,
+      "status": "max_turns",
+      "turns": 160
+    }
+  ]
+}

@@ -1,0 +1,3011 @@
+{
+  "meta": {
+    "timestamp": "2026-12-26T04:32:36-0800",
+    "model": "qwen2.5-coder:7b-instruct",
+    "model_details": "",
+    "params": {
+      "temperature": 0.7,
+      "top_p": 0.9,
+      "num_predict": 1024,
+      "num_ctx": 4096
+    },
+    "ollama_url": "http://127.0.0.1:11434/api/generate",
+    "playtest_report": "playtest/reports/dm-run-2026-12-26-long.json"
+  },
+  "variants": {
+    "map": {
+      "current": {
+        "prompt": "You are a dungeon architect. Design a roguelike dungeon floor layout.\n\nDESCRIPTION: Echoes of Despair dungeon, depth 2, main branch. A labyrinthine maze of shadowy corridors, with crumbling stone walls. Defeat the Spider Queen and claim her cursed treasure.\n\n\nMAP DIMENSIONS: 80 x 43\nDEPTH: 2\n\nDesign a dungeon with:\n1. 4-8 rooms connected by corridors\n2. Stairs up (near entrance) and stairs down (far from entrance)\n3. Entity placements appropriate to depth 2\n\nDo NOT write corridor, stair or entity coordinates. Give room_id names only; the engine fills the exact coordinates (corridor ends are the room centres).\nReturn ONLY valid JSON in this exact format. This example is valid for a 80 x 43 map:\n{\n  \"width\": 80,\n  \"height\": 43,\n  \"rooms\": [\n    {\n      \"x\": 3,\n      \"y\": 3,\n      \"width\": 10,\n      \"height\": 7,\n      \"room_id\": \"entrance\"\n    },\n    {\n      \"x\": 15,\n      \"y\": 3,\n      \"width\": 10,\n      \"height\": 7,\n      \"room_id\": \"room_2\"\n    },\n    {\n      \"x\": 27,\n      \"y\": 3,\n      \"width\": 10,\n      \"height\": 7,\n      \"room_id\": \"room_3\"\n    },\n    {\n      \"x\": 39,\n      \"y\": 3,\n      \"width\": 10,\n      \"height\": 7,\n      \"room_id\": \"exit\"\n    }\n  ],\n  \"corridors\": [\n    [\n      \"entrance\",\n      \"room_2\"\n    ],\n    [\n      \"room_2\",\n      \"room_3\"\n    ],\n    [\n      \"room_3\",\n      \"exit\"\n    ]\n  ],\n  \"stairs\": [\n    {\n      \"room_id\": \"entrance\",\n      \"direction\": \"up\"\n    },\n    {\n      \"room_id\": \"exit\",\n      \"direction\": \"down\"\n    }\n  ],\n  \"entities\": [\n    {\n      \"room_id\": \"room_2\",\n      \"type\": \"goblin\",\n      \"name\": \"Goblin Scout\"\n    }\n  ]\n}\n\nRules:\n- \"width\" must be exactly 80 and \"height\" must be exactly 43\n- 4-8 rooms; rooms must not overlap (leave at least 2 tiles gap)\n- Rooms must be inside the map: x + width <= 80 and y + height <= 43\n- \"corridors\" is a list of [from_room_id, to_room_id] pairs; connect every room to the entrance\n- Stairs must name a room_id; entities must name a room_id\n- Use only room_id names that appear in \"rooms\"\n- All coordinates must be within map bounds (0 to 79, 0 to 42)\n\nBOUNDS CHECK (do this before you answer):\n- For every room compute x + width and y + height. x + width must be 80 or less and y + height must be 43 or less.\n- A room with width 14 must start at x <= 66. A room with height 10 must start at y <= 33.\n- If a room breaks a limit, move it left or up until it fits. Never place a room past x=79 or y=42.\n",
+        "prompt_sha256": "effe56697d337298",
+        "n": 4,
+        "fmt": null,
+        "params": {},
+        "samples": [
+          {
+            "i": 0,
+            "raw": "```json\n{\n  \"width\": 80,\n  \"height\": 43,\n  \"rooms\": [\n    {\n      \"x\": 3,\n      \"y\": 3,\n      \"width\": 10,\n      \"height\": 7,\n      \"room_id\": \"entrance\"\n    },\n    {\n      \"x\": 27,\n      \"y\": 3,\n      \"width\": 10,\n      \"height\": 7,\n      \"room_id\": \"room_2\"\n    },\n    {\n      \"x\": 47,\n      \"y\": 3,\n      \"width\": 10,\n      \"height\": 7,\n      \"room_id\": \"room_3\"\n    },\n    {\n      \"x\": 67,\n      \"y\": 3,\n      \"width\": 10,\n      \"height\": 7,\n      \"room_id\": \"room_4\"\n    },\n    {\n      \"x\": 27,\n      \"y\": 25,\n      \"width\": 10,\n      \"height\": 7,\n      \"room_id\": \"room_5\"\n    },\n    {\n      \"x\": 47,\n      \"y\": 25,\n      \"width\": 10,\n      \"height\": 7,\n      \"room_id\": \"room_6\"\n    }\n  ],\n  \"corridors\": [\n    [\n      \"entrance\",\n      \"room_2\"\n    ],\n    [\n      \"room_2\",\n      \"room_3\"\n    ],\n    [\n      \"room_3\",\n      \"room_4\"\n    ],\n    [\n      \"room_4\",\n      \"room_5\"\n    ],\n    [\n      \"room_5\",\n      \"entrance\"\n    ],\n    [\n      \"room_6\",\n      \"room_2\"\n    ]\n  ],\n  \"stairs\": [\n    {\n      \"room_id\": \"entrance\",\n      \"direction\": \"up\"\n    },\n    {\n      \"room_id\": \"room_4\",\n      \"direction\": \"down\"\n    }\n  ],\n  \"entities\": [\n    {\n      \"room_id\": \"room_2\",\n      \"type\": \"goblin\",\n      \"name\": \"Goblin Scout\"\n    },\n    {\n      \"room_id\": \"room_6\",\n      \"type\": \"spider\",\n      \"name\": \"Spider Queen\"\n    }\n  ]\n}\n```",
+            "parse_error": null,
+            "parsed": {
+              "width": 80,
+              "height": 43,
+              "rooms": [
+                {
+                  "x": 3,
+                  "y": 3,
+                  "width": 10,
+                  "height": 7,
+                  "room_id": "entrance"
+                },
+                {
+                  "x": 27,
+                  "y": 3,
+                  "width": 10,
+                  "height": 7,
+                  "room_id": "room_2"
+                },
+                {
+                  "x": 47,
+                  "y": 3,
+                  "width": 10,
+                  "height": 7,
+                  "room_id": "room_3"
+                },
+                {
+                  "x": 67,
+                  "y": 3,
+                  "width": 10,
+                  "height": 7,
+                  "room_id": "room_4"
+                },
+                {
+                  "x": 27,
+                  "y": 25,
+                  "width": 10,
+                  "height": 7,
+                  "room_id": "room_5"
+                },
+                {
+                  "x": 47,
+                  "y": 25,
+                  "width": 10,
+                  "height": 7,
+                  "room_id": "room_6"
+                }
+              ],
+              "corridors": [
+                [
+                  "entrance",
+                  "room_2"
+                ],
+                [
+                  "room_2",
+                  "room_3"
+                ],
+                [
+                  "room_3",
+                  "room_4"
+                ],
+                [
+                  "room_4",
+                  "room_5"
+                ],
+                [
+                  "room_5",
+                  "entrance"
+                ],
+                [
+                  "room_6",
+                  "room_2"
+                ]
+              ],
+              "stairs": [
+                {
+                  "room_id": "entrance",
+                  "direction": "up"
+                },
+                {
+                  "room_id": "room_4",
+                  "direction": "down"
+                }
+              ],
+              "entities": [
+                {
+                  "room_id": "room_2",
+                  "type": "goblin",
+                  "name": "Goblin Scout"
+                },
+                {
+                  "room_id": "room_6",
+                  "type": "spider",
+                  "name": "Spider Queen"
+                }
+              ]
+            },
+            "checks": {
+              "parse_ok": true,
+              "room_refs_ok": true,
+              "rooms_4_to_8": true,
+              "rooms_no_overlap": true,
+              "rooms_in_bounds": true,
+              "engine_first_valid": true,
+              "engine_valid": true,
+              "stairs_up_down": true,
+              "all_rules_pass": true
+            },
+            "details": {
+              "errors": [],
+              "violations": [],
+              "out_of_bounds": [],
+              "rooms": 6,
+              "models_rooms": [
+                {
+                  "x": 3,
+                  "y": 3,
+                  "width": 10,
+                  "height": 7,
+                  "room_id": "entrance"
+                },
+                {
+                  "x": 27,
+                  "y": 3,
+                  "width": 10,
+                  "height": 7,
+                  "room_id": "room_2"
+                },
+                {
+                  "x": 47,
+                  "y": 3,
+                  "width": 10,
+                  "height": 7,
+                  "room_id": "room_3"
+                },
+                {
+                  "x": 67,
+                  "y": 3,
+                  "width": 10,
+                  "height": 7,
+                  "room_id": "room_4"
+                },
+                {
+                  "x": 27,
+                  "y": 25,
+                  "width": 10,
+                  "height": 7,
+                  "room_id": "room_5"
+                },
+                {
+                  "x": 47,
+                  "y": 25,
+                  "width": 10,
+                  "height": 7,
+                  "room_id": "room_6"
+                }
+              ],
+              "parse_error": null,
+              "stairs": [
+                "down",
+                "up"
+              ],
+              "engine_errors": [],
+              "after_repair_errors": []
+            },
+            "meta": {
+              "model": "qwen2.5-coder:7b-instruct",
+              "format": null,
+              "temperature": 0.7,
+              "top_p": 0.9,
+              "num_predict": 1024,
+              "num_ctx": 4096,
+              "latency_ms": 13132.5,
+              "total_duration_ms": 13120.8,
+              "eval_count": 513,
+              "prompt_eval_count": 791,
+              "done_reason": "stop"
+            }
+          },
+          {
+            "i": 1,
+            "raw": "```json\n{\n  \"width\": 80,\n  \"height\": 43,\n  \"rooms\": [\n    {\n      \"x\": 3,\n      \"y\": 3,\n      \"width\": 10,\n      \"height\": 7,\n      \"room_id\": \"entrance\"\n    },\n    {\n      \"x\": 27,\n      \"y\": 3,\n      \"width\": 10,\n      \"height\": 7,\n      \"room_id\": \"room_2\"\n    },\n    {\n      \"x\": 47,\n      \"y\": 3,\n      \"width\": 10,\n      \"height\": 7,\n      \"room_id\": \"room_3\"\n    },\n    {\n      \"x\": 67,\n      \"y\": 3,\n      \"width\": 10,\n      \"height\": 7,\n      \"room_id\": \"exit\"\n    },\n    {\n      \"x\": 3,\n      \"y\": 27,\n      \"width\": 10,\n      \"height\": 7,\n      \"room_id\": \"room_4\"\n    }\n  ],\n  \"corridors\": [\n    [\n      \"entrance\",\n      \"room_2\"\n    ],\n    [\n      \"room_2\",\n      \"room_3\"\n    ],\n    [\n      \"room_3\",\n      \"exit\"\n    ],\n    [\n      \"entrance\",\n      \"room_4\"\n    ]\n  ],\n  \"stairs\": [\n    {\n      \"room_id\": \"entrance\",\n      \"direction\": \"up\"\n    },\n    {\n      \"room_id\": \"exit\",\n      \"direction\": \"down\"\n    }\n  ],\n  \"entities\": [\n    {\n      \"room_id\": \"room_2\",\n      \"type\": \"goblin\",\n      \"name\": \"Goblin Scout\"\n    },\n    {\n      \"room_id\": \"room_4\",\n      \"type\": \"spider\",\n      \"name\": \"Spider Queen\"\n    }\n  ]\n}\n```",
+            "parse_error": null,
+            "parsed": {
+              "width": 80,
+              "height": 43,
+              "rooms": [
+                {
+                  "x": 3,
+                  "y": 3,
+                  "width": 10,
+                  "height": 7,
+                  "room_id": "entrance"
+                },
+                {
+                  "x": 27,
+                  "y": 3,
+                  "width": 10,
+                  "height": 7,
+                  "room_id": "room_2"
+                },
+                {
+                  "x": 47,
+                  "y": 3,
+                  "width": 10,
+                  "height": 7,
+                  "room_id": "room_3"
+                },
+                {
+                  "x": 67,
+                  "y": 3,
+                  "width": 10,
+                  "height": 7,
+                  "room_id": "exit"
+                },
+                {
+                  "x": 3,
+                  "y": 27,
+                  "width": 10,
+                  "height": 7,
+                  "room_id": "room_4"
+                }
+              ],
+              "corridors": [
+                [
+                  "entrance",
+                  "room_2"
+                ],
+                [
+                  "room_2",
+                  "room_3"
+                ],
+                [
+                  "room_3",
+                  "exit"
+                ],
+                [
+                  "entrance",
+                  "room_4"
+                ]
+              ],
+              "stairs": [
+                {
+                  "room_id": "entrance",
+                  "direction": "up"
+                },
+                {
+                  "room_id": "exit",
+                  "direction": "down"
+                }
+              ],
+              "entities": [
+                {
+                  "room_id": "room_2",
+                  "type": "goblin",
+                  "name": "Goblin Scout"
+                },
+                {
+                  "room_id": "room_4",
+                  "type": "spider",
+                  "name": "Spider Queen"
+                }
+              ]
+            },
+            "checks": {
+              "parse_ok": true,
+              "room_refs_ok": true,
+              "rooms_4_to_8": true,
+              "rooms_no_overlap": true,
+              "rooms_in_bounds": true,
+              "engine_first_valid": true,
+              "engine_valid": true,
+              "stairs_up_down": true,
+              "all_rules_pass": true
+            },
+            "details": {
+              "errors": [],
+              "violations": [],
+              "out_of_bounds": [],
+              "rooms": 5,
+              "models_rooms": [
+                {
+                  "x": 3,
+                  "y": 3,
+                  "width": 10,
+                  "height": 7,
+                  "room_id": "entrance"
+                },
+                {
+                  "x": 27,
+                  "y": 3,
+                  "width": 10,
+                  "height": 7,
+                  "room_id": "room_2"
+                },
+                {
+                  "x": 47,
+                  "y": 3,
+                  "width": 10,
+                  "height": 7,
+                  "room_id": "room_3"
+                },
+                {
+                  "x": 67,
+                  "y": 3,
+                  "width": 10,
+                  "height": 7,
+                  "room_id": "exit"
+                },
+                {
+                  "x": 3,
+                  "y": 27,
+                  "width": 10,
+                  "height": 7,
+                  "room_id": "room_4"
+                }
+              ],
+              "parse_error": null,
+              "stairs": [
+                "down",
+                "up"
+              ],
+              "engine_errors": [],
+              "after_repair_errors": []
+            },
+            "meta": {
+              "model": "qwen2.5-coder:7b-instruct",
+              "format": null,
+              "temperature": 0.7,
+              "top_p": 0.9,
+              "num_predict": 1024,
+              "num_ctx": 4096,
+              "latency_ms": 10785.5,
+              "total_duration_ms": 10782.5,
+              "eval_count": 429,
+              "prompt_eval_count": 791,
+              "done_reason": "stop"
+            }
+          },
+          {
+            "i": 2,
+            "raw": "```json\n{\n  \"width\": 80,\n  \"height\": 43,\n  \"rooms\": [\n    {\n      \"x\": 5,\n      \"y\": 10,\n      \"width\": 16,\n      \"height\": 7,\n      \"room_id\": \"entrance\"\n    },\n    {\n      \"x\": 30,\n      \"y\": 10,\n      \"width\": 14,\n      \"height\": 8,\n      \"room_id\": \"room_2\"\n    },\n    {\n      \"x\": 55,\n      \"y\": 10,\n      \"width\": 12,\n      \"height\": 9,\n      \"room_id\": \"room_3\"\n    },\n    {\n      \"x\": 15,\n      \"y\": 30,\n      \"width\": 14,\n      \"height\": 7,\n      \"room_id\": \"exit\"\n    }\n  ],\n  \"corridors\": [\n    [\n      \"entrance\",\n      \"room_2\"\n    ],\n    [\n      \"room_2\",\n      \"room_3\"\n    ],\n    [\n      \"room_3\",\n      \"exit\"\n    ]\n  ],\n  \"stairs\": [\n    {\n      \"room_id\": \"entrance\",\n      \"direction\": \"up\"\n    },\n    {\n      \"room_id\": \"exit\",\n      \"direction\": \"down\"\n    }\n  ],\n  \"entities\": [\n    {\n      \"room_id\": \"room_2\",\n      \"type\": \"goblin\",\n      \"name\": \"Goblin Scout\"\n    }\n  ]\n}\n```",
+            "parse_error": null,
+            "parsed": {
+              "width": 80,
+              "height": 43,
+              "rooms": [
+                {
+                  "x": 5,
+                  "y": 10,
+                  "width": 16,
+                  "height": 7,
+                  "room_id": "entrance"
+                },
+                {
+                  "x": 30,
+                  "y": 10,
+                  "width": 14,
+                  "height": 8,
+                  "room_id": "room_2"
+                },
+                {
+                  "x": 55,
+                  "y": 10,
+                  "width": 12,
+                  "height": 9,
+                  "room_id": "room_3"
+                },
+                {
+                  "x": 15,
+                  "y": 30,
+                  "width": 14,
+                  "height": 7,
+                  "room_id": "exit"
+                }
+              ],
+              "corridors": [
+                [
+                  "entrance",
+                  "room_2"
+                ],
+                [
+                  "room_2",
+                  "room_3"
+                ],
+                [
+                  "room_3",
+                  "exit"
+                ]
+              ],
+              "stairs": [
+                {
+                  "room_id": "entrance",
+                  "direction": "up"
+                },
+                {
+                  "room_id": "exit",
+                  "direction": "down"
+                }
+              ],
+              "entities": [
+                {
+                  "room_id": "room_2",
+                  "type": "goblin",
+                  "name": "Goblin Scout"
+                }
+              ]
+            },
+            "checks": {
+              "parse_ok": true,
+              "room_refs_ok": true,
+              "rooms_4_to_8": true,
+              "rooms_no_overlap": true,
+              "rooms_in_bounds": true,
+              "engine_first_valid": true,
+              "engine_valid": true,
+              "stairs_up_down": true,
+              "all_rules_pass": true
+            },
+            "details": {
+              "errors": [],
+              "violations": [],
+              "out_of_bounds": [],
+              "rooms": 4,
+              "models_rooms": [
+                {
+                  "x": 5,
+                  "y": 10,
+                  "width": 16,
+                  "height": 7,
+                  "room_id": "entrance"
+                },
+                {
+                  "x": 30,
+                  "y": 10,
+                  "width": 14,
+                  "height": 8,
+                  "room_id": "room_2"
+                },
+                {
+                  "x": 55,
+                  "y": 10,
+                  "width": 12,
+                  "height": 9,
+                  "room_id": "room_3"
+                },
+                {
+                  "x": 15,
+                  "y": 30,
+                  "width": 14,
+                  "height": 7,
+                  "room_id": "exit"
+                }
+              ],
+              "parse_error": null,
+              "stairs": [
+                "down",
+                "up"
+              ],
+              "engine_errors": [],
+              "after_repair_errors": []
+            },
+            "meta": {
+              "model": "qwen2.5-coder:7b-instruct",
+              "format": null,
+              "temperature": 0.7,
+              "top_p": 0.9,
+              "num_predict": 1024,
+              "num_ctx": 4096,
+              "latency_ms": 8710.6,
+              "total_duration_ms": 8707.7,
+              "eval_count": 344,
+              "prompt_eval_count": 791,
+              "done_reason": "stop"
+            }
+          },
+          {
+            "i": 3,
+            "raw": "```json\n{\n  \"width\": 80,\n  \"height\": 43,\n  \"rooms\": [\n    {\n      \"x\": 3,\n      \"y\": 3,\n      \"width\": 10,\n      \"height\": 7,\n      \"room_id\": \"entrance\"\n    },\n    {\n      \"x\": 27,\n      \"y\": 3,\n      \"width\": 10,\n      \"height\": 7,\n      \"room_id\": \"room_2\"\n    },\n    {\n      \"x\": 47,\n      \"y\": 3,\n      \"width\": 10,\n      \"height\": 7,\n      \"room_id\": \"room_3\"\n    },\n    {\n      \"x\": 67,\n      \"y\": 3,\n      \"width\": 10,\n      \"height\": 7,\n      \"room_id\": \"exit\"\n    },\n    {\n      \"x\": 3,\n      \"y\": 25,\n      \"width\": 10,\n      \"height\": 7,\n      \"room_id\": \"room_4\"\n    },\n    {\n      \"x\": 27,\n      \"y\": 25,\n      \"width\": 10,\n      \"height\": 7,\n      \"room_id\": \"room_5\"\n    }\n  ],\n  \"corridors\": [\n    [\n      \"entrance\",\n      \"room_2\"\n    ],\n    [\n      \"entrance\",\n      \"room_4\"\n    ],\n    [\n      \"room_2\",\n      \"room_3\"\n    ],\n    [\n      \"room_3\",\n      \"exit\"\n    ],\n    [\n      \"room_4\",\n      \"room_5\"\n    ]\n  ],\n  \"stairs\": [\n    {\n      \"room_id\": \"entrance\",\n      \"direction\": \"up\"\n    },\n    {\n      \"room_id\": \"exit\",\n      \"direction\": \"down\"\n    }\n  ],\n  \"entities\": [\n    {\n      \"room_id\": \"room_2\",\n      \"type\": \"goblin\",\n      \"name\": \"Goblin Scout\"\n    },\n    {\n      \"room_id\": \"room_4\",\n      \"type\": \"orc\",\n      \"name\": \"Orc Warrior\"\n    }\n  ]\n}\n```",
+            "parse_error": null,
+            "parsed": {
+              "width": 80,
+              "height": 43,
+              "rooms": [
+                {
+                  "x": 3,
+                  "y": 3,
+                  "width": 10,
+                  "height": 7,
+                  "room_id": "entrance"
+                },
+                {
+                  "x": 27,
+                  "y": 3,
+                  "width": 10,
+                  "height": 7,
+                  "room_id": "room_2"
+                },
+                {
+                  "x": 47,
+                  "y": 3,
+                  "width": 10,
+                  "height": 7,
+                  "room_id": "room_3"
+                },
+                {
+                  "x": 67,
+                  "y": 3,
+                  "width": 10,
+                  "height": 7,
+                  "room_id": "exit"
+                },
+                {
+                  "x": 3,
+                  "y": 25,
+                  "width": 10,
+                  "height": 7,
+                  "room_id": "room_4"
+                },
+                {
+                  "x": 27,
+                  "y": 25,
+                  "width": 10,
+                  "height": 7,
+                  "room_id": "room_5"
+                }
+              ],
+              "corridors": [
+                [
+                  "entrance",
+                  "room_2"
+                ],
+                [
+                  "entrance",
+                  "room_4"
+                ],
+                [
+                  "room_2",
+                  "room_3"
+                ],
+                [
+                  "room_3",
+                  "exit"
+                ],
+                [
+                  "room_4",
+                  "room_5"
+                ]
+              ],
+              "stairs": [
+                {
+                  "room_id": "entrance",
+                  "direction": "up"
+                },
+                {
+                  "room_id": "exit",
+                  "direction": "down"
+                }
+              ],
+              "entities": [
+                {
+                  "room_id": "room_2",
+                  "type": "goblin",
+                  "name": "Goblin Scout"
+                },
+                {
+                  "room_id": "room_4",
+                  "type": "orc",
+                  "name": "Orc Warrior"
+                }
+              ]
+            },
+            "checks": {
+              "parse_ok": true,
+              "room_refs_ok": true,
+              "rooms_4_to_8": true,
+              "rooms_no_overlap": true,
+              "rooms_in_bounds": true,
+              "engine_first_valid": true,
+              "engine_valid": true,
+              "stairs_up_down": true,
+              "all_rules_pass": true
+            },
+            "details": {
+              "errors": [],
+              "violations": [],
+              "out_of_bounds": [],
+              "rooms": 6,
+              "models_rooms": [
+                {
+                  "x": 3,
+                  "y": 3,
+                  "width": 10,
+                  "height": 7,
+                  "room_id": "entrance"
+                },
+                {
+                  "x": 27,
+                  "y": 3,
+                  "width": 10,
+                  "height": 7,
+                  "room_id": "room_2"
+                },
+                {
+                  "x": 47,
+                  "y": 3,
+                  "width": 10,
+                  "height": 7,
+                  "room_id": "room_3"
+                },
+                {
+                  "x": 67,
+                  "y": 3,
+                  "width": 10,
+                  "height": 7,
+                  "room_id": "exit"
+                },
+                {
+                  "x": 3,
+                  "y": 25,
+                  "width": 10,
+                  "height": 7,
+                  "room_id": "room_4"
+                },
+                {
+                  "x": 27,
+                  "y": 25,
+                  "width": 10,
+                  "height": 7,
+                  "room_id": "room_5"
+                }
+              ],
+              "parse_error": null,
+              "stairs": [
+                "down",
+                "up"
+              ],
+              "engine_errors": [],
+              "after_repair_errors": []
+            },
+            "meta": {
+              "model": "qwen2.5-coder:7b-instruct",
+              "format": null,
+              "temperature": 0.7,
+              "top_p": 0.9,
+              "num_predict": 1024,
+              "num_ctx": 4096,
+              "latency_ms": 12318.4,
+              "total_duration_ms": 12315.3,
+              "eval_count": 490,
+              "prompt_eval_count": 791,
+              "done_reason": "stop"
+            }
+          }
+        ],
+        "summary": {
+          "n": 4,
+          "rules": {
+            "parse_ok": {
+              "pass": 4,
+              "n": 4
+            },
+            "room_refs_ok": {
+              "pass": 4,
+              "n": 4
+            },
+            "rooms_4_to_8": {
+              "pass": 4,
+              "n": 4
+            },
+            "rooms_no_overlap": {
+              "pass": 4,
+              "n": 4
+            },
+            "rooms_in_bounds": {
+              "pass": 4,
+              "n": 4
+            },
+            "engine_first_valid": {
+              "pass": 4,
+              "n": 4
+            },
+            "engine_valid": {
+              "pass": 4,
+              "n": 4
+            },
+            "stairs_up_down": {
+              "pass": 4,
+              "n": 4
+            },
+            "all_rules_pass": {
+              "pass": 4,
+              "n": 4
+            }
+          },
+          "mean_latency_ms": 11236.8
+        }
+      }
+    },
+    "roster": {
+      "current": {
+        "prompt": "Create exactly 8 monsters for a goblin level at depth 2.\nThe dungeon is themed 'goblin'. ALL monsters must be goblin-type creatures - no off-theme creatures.\nHARD POWER LIMIT: every 'power' integer MUST be inside [9, 17]. Never write a power above 17 or below 9. Every 'defense' integer MUST be inside [0, 6].\nTier mix (REQUIRED, exactly): 3 minion, 3 soldier, 1 elite, 1 boss (8 total).\nUse this slot table, one monster per slot, in order (tier, allowed power):\nslot 1: minion, power 9-11\nslot 2: minion, power 9-11\nslot 3: minion, power 9-11\nslot 4: soldier, power 12-13\nslot 5: soldier, power 12-13\nslot 6: soldier, power 12-13\nslot 7: elite, power 14-15\nslot 8: boss, power 16-17\nPut the slot's tier name (minion, soldier, elite or boss) as a string in each monster's 'tier' field.\nEvery monster must have a DIFFERENT name; never repeat a name from an earlier slot (examples: Goblin Scout, Goblin Archer, Goblin Brute, Goblin Warrior, Goblin Shaman, Goblin Berserker, Goblin Captain, Goblin King).\nKeep every power inside the slot range above; the boss has the highest power. Never put a minion above 11.\nEach monster: name, symbol (ONE ASCII character: exactly one letter, g for minions, s for soldiers, e for the elite, B for the boss; never a word or two letters), tier, hp, power, defense, speed, skills[], ai_type.\nReturn JSON: {\"mobs\": [8 objects]}",
+        "prompt_sha256": "1d9c7aaca99ff81d",
+        "n": 4,
+        "fmt": null,
+        "params": {},
+        "samples": [
+          {
+            "i": 0,
+            "raw": "```json\n{\n  \"mobs\": [\n    {\n      \"name\": \"Goblin Scout\",\n      \"symbol\": \"g\",\n      \"tier\": \"minion\",\n      \"hp\": 12,\n      \"power\": 10,\n      \"defense\": 1,\n      \"speed\": 8,\n      \"skills\": [\"Stealth\", \"Light Attack\"],\n      \"ai_type\": \"chase\"\n    },\n    {\n      \"name\": \"Goblin Archer\",\n      \"symbol\": \"g\",\n      \"tier\": \"minion\",\n      \"hp\": 10,\n      \"power\": 9,\n      \"defense\": 0,\n      \"speed\": 7,\n      \"skills\": [\"Arrow Volley\", \"Snipe\"],\n      \"ai_type\": \"attack\"\n    },\n    {\n      \"name\": \"Goblin Brute\",\n      \"symbol\": \"g\",\n      \"tier\": \"minion\",\n      \"hp\": 14,\n      \"power\": 11,\n      \"defense\": 2,\n      \"speed\": 6,\n      \"skills\": [\"Bash\", \"Hammer Slam\"],\n      \"ai_type\": \"defend\"\n    },\n    {\n      \"name\": \"Goblin Warrior\",\n      \"symbol\": \"s\",\n      \"tier\": \"soldier\",\n      \"hp\": 18,\n      \"power\": 12,\n      \"defense\": 3,\n      \"speed\": 5,\n      \"skills\": [\"Sword Slash\", \"Shield Bash\"],\n      \"ai_type\": \"guard\"\n    },\n    {\n      \"name\": \"Goblin Berserker\",\n      \"symbol\": \"s\",\n      \"tier\": \"soldier\",\n      \"hp\": 16,\n      \"power\": 13,\n      \"defense\": 2,\n      \"speed\": 7,\n      \"skills\": [\"Rage Strike\", \"Berserk Charge\"],\n      \"ai_type\": \"attack\"\n    },\n    {\n      \"name\": \"Goblin Shaman\",\n      \"symbol\": \"s\",\n      \"tier\": \"soldier\",\n      \"hp\": 15,\n      \"power\": 12,\n      \"defense\": 3,\n      \"speed\": 6,\n      \"skills\": [\"Healing Totem\", \"Spirit Shield\"],\n      \"ai_type\": \"support\"\n    },\n    {\n      \"name\": \"Goblin Captain\",\n      \"symbol\": \"e\",\n      \"tier\": \"elite\",\n      \"hp\": 20,\n      \"power\": 14,\n      \"defense\": 5,\n      \"speed\": 4,\n      \"skills\": [\"Command\", \"Enrage\"],\n      \"ai_type\": \"control\"\n    },\n    {\n      \"name\": \"Goblin King\",\n      \"symbol\": \"B\",\n      \"tier\": \"boss\",\n      \"hp\": 25,\n      \"power\": 17,\n      \"defense\": 6,\n      \"speed\": 3,\n      \"skills\": [\"Ultimate Annihilation\", \"Frenzy\"],\n      \"ai_type\": \"final\"\n    }\n  ]\n}\n```",
+            "parse_error": null,
+            "parsed": {
+              "mobs": [
+                {
+                  "name": "Goblin Scout",
+                  "symbol": "g",
+                  "tier": "minion",
+                  "hp": 12,
+                  "power": 10,
+                  "defense": 1,
+                  "speed": 8,
+                  "skills": [
+                    "Stealth",
+                    "Light Attack"
+                  ],
+                  "ai_type": "chase"
+                },
+                {
+                  "name": "Goblin Archer",
+                  "symbol": "g",
+                  "tier": "minion",
+                  "hp": 10,
+                  "power": 9,
+                  "defense": 0,
+                  "speed": 7,
+                  "skills": [
+                    "Arrow Volley",
+                    "Snipe"
+                  ],
+                  "ai_type": "attack"
+                },
+                {
+                  "name": "Goblin Brute",
+                  "symbol": "g",
+                  "tier": "minion",
+                  "hp": 14,
+                  "power": 11,
+                  "defense": 2,
+                  "speed": 6,
+                  "skills": [
+                    "Bash",
+                    "Hammer Slam"
+                  ],
+                  "ai_type": "defend"
+                },
+                {
+                  "name": "Goblin Warrior",
+                  "symbol": "s",
+                  "tier": "soldier",
+                  "hp": 18,
+                  "power": 12,
+                  "defense": 3,
+                  "speed": 5,
+                  "skills": [
+                    "Sword Slash",
+                    "Shield Bash"
+                  ],
+                  "ai_type": "guard"
+                },
+                {
+                  "name": "Goblin Berserker",
+                  "symbol": "s",
+                  "tier": "soldier",
+                  "hp": 16,
+                  "power": 13,
+                  "defense": 2,
+                  "speed": 7,
+                  "skills": [
+                    "Rage Strike",
+                    "Berserk Charge"
+                  ],
+                  "ai_type": "attack"
+                },
+                {
+                  "name": "Goblin Shaman",
+                  "symbol": "s",
+                  "tier": "soldier",
+                  "hp": 15,
+                  "power": 12,
+                  "defense": 3,
+                  "speed": 6,
+                  "skills": [
+                    "Healing Totem",
+                    "Spirit Shield"
+                  ],
+                  "ai_type": "support"
+                },
+                {
+                  "name": "Goblin Captain",
+                  "symbol": "e",
+                  "tier": "elite",
+                  "hp": 20,
+                  "power": 14,
+                  "defense": 5,
+                  "speed": 4,
+                  "skills": [
+                    "Command",
+                    "Enrage"
+                  ],
+                  "ai_type": "control"
+                },
+                {
+                  "name": "Goblin King",
+                  "symbol": "B",
+                  "tier": "boss",
+                  "hp": 25,
+                  "power": 17,
+                  "defense": 6,
+                  "speed": 3,
+                  "skills": [
+                    "Ultimate Annihilation",
+                    "Frenzy"
+                  ],
+                  "ai_type": "final"
+                }
+              ]
+            },
+            "checks": {
+              "parse_ok": true,
+              "exactly_8_monsters": true,
+              "tier_mix_exact": true,
+              "power_in_band": true,
+              "defense_in_band": true,
+              "highest_power_is_boss": true,
+              "ascii_symbols": true,
+              "all_rules_pass": true,
+              "unique_names": true,
+              "engine_count_ok": true,
+              "engine_tiers_ok": true,
+              "engine_powers_ok": true,
+              "engine_accepted": true,
+              "engine_coercion_clean": true
+            },
+            "details": {
+              "mob_count": 8,
+              "expected_count": 8,
+              "tier_counts": {
+                "minion": 3,
+                "soldier": 3,
+                "elite": 1,
+                "boss": 1
+              },
+              "expected_tier_counts": {
+                "minion": 3,
+                "soldier": 3,
+                "elite": 1,
+                "boss": 1
+              },
+              "tiers_raw": [
+                "minion",
+                "minion",
+                "minion",
+                "soldier",
+                "soldier",
+                "soldier",
+                "elite",
+                "boss"
+              ],
+              "powers": [
+                10,
+                9,
+                11,
+                12,
+                13,
+                12,
+                14,
+                17
+              ],
+              "power_band": [
+                9,
+                17
+              ],
+              "defenses": [
+                1,
+                0,
+                2,
+                3,
+                2,
+                3,
+                5,
+                6
+              ],
+              "defense_band": [
+                0,
+                6
+              ],
+              "symbols": [
+                "g",
+                "g",
+                "g",
+                "s",
+                "s",
+                "s",
+                "e",
+                "B"
+              ],
+              "names": [
+                "Goblin Scout",
+                "Goblin Archer",
+                "Goblin Brute",
+                "Goblin Warrior",
+                "Goblin Berserker",
+                "Goblin Shaman",
+                "Goblin Captain",
+                "Goblin King"
+              ],
+              "engine": {
+                "parsed": true,
+                "mobs": 8,
+                "tiers": {
+                  "minion": 3,
+                  "soldier": 3,
+                  "elite": 1,
+                  "boss": 1
+                },
+                "powers_ok": true,
+                "tiers_ok": true,
+                "count_ok": true,
+                "coercion": {
+                  "power_clamped": 0,
+                  "defense_clamped": 0,
+                  "tiers_changed": 0
+                }
+              }
+            },
+            "meta": {
+              "model": "qwen2.5-coder:7b-instruct",
+              "format": null,
+              "temperature": 0.7,
+              "top_p": 0.9,
+              "num_predict": 1024,
+              "num_ctx": 4096,
+              "latency_ms": 16258.2,
+              "total_duration_ms": 16255.1,
+              "eval_count": 650,
+              "prompt_eval_count": 433,
+              "done_reason": "stop"
+            }
+          },
+          {
+            "i": 1,
+            "raw": "```json\n{\n  \"mobs\": [\n    {\n      \"name\": \"Goblin Scout\",\n      \"symbol\": \"g\",\n      \"tier\": \"minion\",\n      \"hp\": 20,\n      \"power\": 10,\n      \"defense\": 3,\n      \"speed\": 8,\n      \"skills\": [\"Stealth\", \"Light Attack\"],\n      \"ai_type\": \"aggressive\"\n    },\n    {\n      \"name\": \"Goblin Archer\",\n      \"symbol\": \"g\",\n      \"tier\": \"minion\",\n      \"hp\": 15,\n      \"power\": 9,\n      \"defense\": 2,\n      \"speed\": 7,\n      \"skills\": [\"Bow Attack\", \"Quick Shot\"],\n      \"ai_type\": \"ranged\"\n    },\n    {\n      \"name\": \"Goblin Brute\",\n      \"symbol\": \"g\",\n      \"tier\": \"minion\",\n      \"hp\": 30,\n      \"power\": 11,\n      \"defense\": 4,\n      \"speed\": 5,\n      \"skills\": [\"Hammer Smash\", \"Stun\"],\n      \"ai_type\": \"defensive\"\n    },\n    {\n      \"name\": \"Goblin Warrior\",\n      \"symbol\": \"s\",\n      \"tier\": \"soldier\",\n      \"hp\": 35,\n      \"power\": 12,\n      \"defense\": 4,\n      \"speed\": 7,\n      \"skills\": [\"Sword Slash\", \"Shield Bash\"],\n      \"ai_type\": \"aggressive\"\n    },\n    {\n      \"name\": \"Goblin Shaman\",\n      \"symbol\": \"s\",\n      \"tier\": \"soldier\",\n      \"hp\": 25,\n      \"power\": 13,\n      \"defense\": 3,\n      \"speed\": 6,\n      \"skills\": [\"Fireball\", \"Healing\"],\n      \"ai_type\": \"magical\"\n    },\n    {\n      \"name\": \"Goblin Berserker\",\n      \"symbol\": \"s\",\n      \"tier\": \"soldier\",\n      \"hp\": 40,\n      \"power\": 13,\n      \"defense\": 5,\n      \"speed\": 6,\n      \"skills\": [\"Rage Strike\", \"Berserk Charge\"],\n      \"ai_type\": \"aggressive\"\n    },\n    {\n      \"name\": \"Goblin Captain\",\n      \"symbol\": \"e\",\n      \"tier\": \"elite\",\n      \"hp\": 50,\n      \"power\": 14,\n      \"defense\": 6,\n      \"speed\": 8,\n      \"skills\": [\"Command\", \"Leadership\"],\n      \"ai_type\": \"tactical\"\n    },\n    {\n      \"name\": \"Goblin King\",\n      \"symbol\": \"B\",\n      \"tier\": \"boss\",\n      \"hp\": 70,\n      \"power\": 16,\n      \"defense\": 6,\n      \"speed\": 5,\n      \"skills\": [\"Final Blow\", \"Massacre\"],\n      \"ai_type\": \"boss\"\n    }\n  ]\n}\n```",
+            "parse_error": null,
+            "parsed": {
+              "mobs": [
+                {
+                  "name": "Goblin Scout",
+                  "symbol": "g",
+                  "tier": "minion",
+                  "hp": 20,
+                  "power": 10,
+                  "defense": 3,
+                  "speed": 8,
+                  "skills": [
+                    "Stealth",
+                    "Light Attack"
+                  ],
+                  "ai_type": "aggressive"
+                },
+                {
+                  "name": "Goblin Archer",
+                  "symbol": "g",
+                  "tier": "minion",
+                  "hp": 15,
+                  "power": 9,
+                  "defense": 2,
+                  "speed": 7,
+                  "skills": [
+                    "Bow Attack",
+                    "Quick Shot"
+                  ],
+                  "ai_type": "ranged"
+                },
+                {
+                  "name": "Goblin Brute",
+                  "symbol": "g",
+                  "tier": "minion",
+                  "hp": 30,
+                  "power": 11,
+                  "defense": 4,
+                  "speed": 5,
+                  "skills": [
+                    "Hammer Smash",
+                    "Stun"
+                  ],
+                  "ai_type": "defensive"
+                },
+                {
+                  "name": "Goblin Warrior",
+                  "symbol": "s",
+                  "tier": "soldier",
+                  "hp": 35,
+                  "power": 12,
+                  "defense": 4,
+                  "speed": 7,
+                  "skills": [
+                    "Sword Slash",
+                    "Shield Bash"
+                  ],
+                  "ai_type": "aggressive"
+                },
+                {
+                  "name": "Goblin Shaman",
+                  "symbol": "s",
+                  "tier": "soldier",
+                  "hp": 25,
+                  "power": 13,
+                  "defense": 3,
+                  "speed": 6,
+                  "skills": [
+                    "Fireball",
+                    "Healing"
+                  ],
+                  "ai_type": "magical"
+                },
+                {
+                  "name": "Goblin Berserker",
+                  "symbol": "s",
+                  "tier": "soldier",
+                  "hp": 40,
+                  "power": 13,
+                  "defense": 5,
+                  "speed": 6,
+                  "skills": [
+                    "Rage Strike",
+                    "Berserk Charge"
+                  ],
+                  "ai_type": "aggressive"
+                },
+                {
+                  "name": "Goblin Captain",
+                  "symbol": "e",
+                  "tier": "elite",
+                  "hp": 50,
+                  "power": 14,
+                  "defense": 6,
+                  "speed": 8,
+                  "skills": [
+                    "Command",
+                    "Leadership"
+                  ],
+                  "ai_type": "tactical"
+                },
+                {
+                  "name": "Goblin King",
+                  "symbol": "B",
+                  "tier": "boss",
+                  "hp": 70,
+                  "power": 16,
+                  "defense": 6,
+                  "speed": 5,
+                  "skills": [
+                    "Final Blow",
+                    "Massacre"
+                  ],
+                  "ai_type": "boss"
+                }
+              ]
+            },
+            "checks": {
+              "parse_ok": true,
+              "exactly_8_monsters": true,
+              "tier_mix_exact": true,
+              "power_in_band": true,
+              "defense_in_band": true,
+              "highest_power_is_boss": true,
+              "ascii_symbols": true,
+              "all_rules_pass": true,
+              "unique_names": true,
+              "engine_count_ok": true,
+              "engine_tiers_ok": true,
+              "engine_powers_ok": true,
+              "engine_accepted": true,
+              "engine_coercion_clean": true
+            },
+            "details": {
+              "mob_count": 8,
+              "expected_count": 8,
+              "tier_counts": {
+                "minion": 3,
+                "soldier": 3,
+                "elite": 1,
+                "boss": 1
+              },
+              "expected_tier_counts": {
+                "minion": 3,
+                "soldier": 3,
+                "elite": 1,
+                "boss": 1
+              },
+              "tiers_raw": [
+                "minion",
+                "minion",
+                "minion",
+                "soldier",
+                "soldier",
+                "soldier",
+                "elite",
+                "boss"
+              ],
+              "powers": [
+                10,
+                9,
+                11,
+                12,
+                13,
+                13,
+                14,
+                16
+              ],
+              "power_band": [
+                9,
+                17
+              ],
+              "defenses": [
+                3,
+                2,
+                4,
+                4,
+                3,
+                5,
+                6,
+                6
+              ],
+              "defense_band": [
+                0,
+                6
+              ],
+              "symbols": [
+                "g",
+                "g",
+                "g",
+                "s",
+                "s",
+                "s",
+                "e",
+                "B"
+              ],
+              "names": [
+                "Goblin Scout",
+                "Goblin Archer",
+                "Goblin Brute",
+                "Goblin Warrior",
+                "Goblin Shaman",
+                "Goblin Berserker",
+                "Goblin Captain",
+                "Goblin King"
+              ],
+              "engine": {
+                "parsed": true,
+                "mobs": 8,
+                "tiers": {
+                  "minion": 3,
+                  "soldier": 3,
+                  "elite": 1,
+                  "boss": 1
+                },
+                "powers_ok": true,
+                "tiers_ok": true,
+                "count_ok": true,
+                "coercion": {
+                  "power_clamped": 0,
+                  "defense_clamped": 0,
+                  "tiers_changed": 0
+                }
+              }
+            },
+            "meta": {
+              "model": "qwen2.5-coder:7b-instruct",
+              "format": null,
+              "temperature": 0.7,
+              "top_p": 0.9,
+              "num_predict": 1024,
+              "num_ctx": 4096,
+              "latency_ms": 16122.5,
+              "total_duration_ms": 16119.6,
+              "eval_count": 651,
+              "prompt_eval_count": 433,
+              "done_reason": "stop"
+            }
+          },
+          {
+            "i": 2,
+            "raw": "```json\n{\n  \"mobs\": [\n    {\n      \"name\": \"Goblin Scout\",\n      \"symbol\": \"g\",\n      \"tier\": \"minion\",\n      \"hp\": 10,\n      \"power\": 10,\n      \"defense\": 2,\n      \"speed\": 8,\n      \"skills\": [\"Stealth\", \"Light Attack\"],\n      \"ai_type\": \"aggressive\"\n    },\n    {\n      \"name\": \"Goblin Archer\",\n      \"symbol\": \"g\",\n      \"tier\": \"minion\",\n      \"hp\": 10,\n      \"power\": 9,\n      \"defense\": 1,\n      \"speed\": 7,\n      \"skills\": [\"Bow Shot\", \"Rapid Fire\"],\n      \"ai_type\": \"ranged\"\n    },\n    {\n      \"name\": \"Goblin Brute\",\n      \"symbol\": \"g\",\n      \"tier\": \"minion\",\n      \"hp\": 12,\n      \"power\": 11,\n      \"defense\": 3,\n      \"speed\": 6,\n      \"skills\": [\"Club Swing\", \"Bull Charge\"],\n      \"ai_type\": \"melee\"\n    },\n    {\n      \"name\": \"Goblin Warrior\",\n      \"symbol\": \"s\",\n      \"tier\": \"soldier\",\n      \"hp\": 14,\n      \"power\": 12,\n      \"defense\": 3,\n      \"speed\": 5,\n      \"skills\": [\"Sword Strike\", \"Shield Bash\"],\n      \"ai_type\": \"melee\"\n    },\n    {\n      \"name\": \"Goblin Shaman\",\n      \"symbol\": \"s\",\n      \"tier\": \"soldier\",\n      \"hp\": 13,\n      \"power\": 12,\n      \"defense\": 2,\n      \"speed\": 4,\n      \"skills\": [\"Healing Touch\", \"Poison Dart\"],\n      \"ai_type\": \"ranged\"\n    },\n    {\n      \"name\": \"Goblin Berserker\",\n      \"symbol\": \"s\",\n      \"tier\": \"soldier\",\n      \"hp\": 15,\n      \"power\": 13,\n      \"defense\": 4,\n      \"speed\": 5,\n      \"skills\": [\"Frenzy\", \"Battle Cry\"],\n      \"ai_type\": \"melee\"\n    },\n    {\n      \"name\": \"Goblin Captain\",\n      \"symbol\": \"e\",\n      \"tier\": \"elite\",\n      \"hp\": 18,\n      \"power\": 15,\n      \"defense\": 4,\n      \"speed\": 3,\n      \"skills\": [\"Command\", \"Leadership\"],\n      \"ai_type\": \"commander\"\n    },\n    {\n      \"name\": \"Goblin King\",\n      \"symbol\": \"B\",\n      \"tier\": \"boss\",\n      \"hp\": 20,\n      \"power\": 17,\n      \"defense\": 5,\n      \"speed\": 3,\n      \"skills\": [\"Royal Aura\", \"Ultimate Smash\"],\n      \"ai_type\": \"boss\"\n    }\n  ]\n}\n```",
+            "parse_error": null,
+            "parsed": {
+              "mobs": [
+                {
+                  "name": "Goblin Scout",
+                  "symbol": "g",
+                  "tier": "minion",
+                  "hp": 10,
+                  "power": 10,
+                  "defense": 2,
+                  "speed": 8,
+                  "skills": [
+                    "Stealth",
+                    "Light Attack"
+                  ],
+                  "ai_type": "aggressive"
+                },
+                {
+                  "name": "Goblin Archer",
+                  "symbol": "g",
+                  "tier": "minion",
+                  "hp": 10,
+                  "power": 9,
+                  "defense": 1,
+                  "speed": 7,
+                  "skills": [
+                    "Bow Shot",
+                    "Rapid Fire"
+                  ],
+                  "ai_type": "ranged"
+                },
+                {
+                  "name": "Goblin Brute",
+                  "symbol": "g",
+                  "tier": "minion",
+                  "hp": 12,
+                  "power": 11,
+                  "defense": 3,
+                  "speed": 6,
+                  "skills": [
+                    "Club Swing",
+                    "Bull Charge"
+                  ],
+                  "ai_type": "melee"
+                },
+                {
+                  "name": "Goblin Warrior",
+                  "symbol": "s",
+                  "tier": "soldier",
+                  "hp": 14,
+                  "power": 12,
+                  "defense": 3,
+                  "speed": 5,
+                  "skills": [
+                    "Sword Strike",
+                    "Shield Bash"
+                  ],
+                  "ai_type": "melee"
+                },
+                {
+                  "name": "Goblin Shaman",
+                  "symbol": "s",
+                  "tier": "soldier",
+                  "hp": 13,
+                  "power": 12,
+                  "defense": 2,
+                  "speed": 4,
+                  "skills": [
+                    "Healing Touch",
+                    "Poison Dart"
+                  ],
+                  "ai_type": "ranged"
+                },
+                {
+                  "name": "Goblin Berserker",
+                  "symbol": "s",
+                  "tier": "soldier",
+                  "hp": 15,
+                  "power": 13,
+                  "defense": 4,
+                  "speed": 5,
+                  "skills": [
+                    "Frenzy",
+                    "Battle Cry"
+                  ],
+                  "ai_type": "melee"
+                },
+                {
+                  "name": "Goblin Captain",
+                  "symbol": "e",
+                  "tier": "elite",
+                  "hp": 18,
+                  "power": 15,
+                  "defense": 4,
+                  "speed": 3,
+                  "skills": [
+                    "Command",
+                    "Leadership"
+                  ],
+                  "ai_type": "commander"
+                },
+                {
+                  "name": "Goblin King",
+                  "symbol": "B",
+                  "tier": "boss",
+                  "hp": 20,
+                  "power": 17,
+                  "defense": 5,
+                  "speed": 3,
+                  "skills": [
+                    "Royal Aura",
+                    "Ultimate Smash"
+                  ],
+                  "ai_type": "boss"
+                }
+              ]
+            },
+            "checks": {
+              "parse_ok": true,
+              "exactly_8_monsters": true,
+              "tier_mix_exact": true,
+              "power_in_band": true,
+              "defense_in_band": true,
+              "highest_power_is_boss": true,
+              "ascii_symbols": true,
+              "all_rules_pass": true,
+              "unique_names": true,
+              "engine_count_ok": true,
+              "engine_tiers_ok": true,
+              "engine_powers_ok": true,
+              "engine_accepted": true,
+              "engine_coercion_clean": true
+            },
+            "details": {
+              "mob_count": 8,
+              "expected_count": 8,
+              "tier_counts": {
+                "minion": 3,
+                "soldier": 3,
+                "elite": 1,
+                "boss": 1
+              },
+              "expected_tier_counts": {
+                "minion": 3,
+                "soldier": 3,
+                "elite": 1,
+                "boss": 1
+              },
+              "tiers_raw": [
+                "minion",
+                "minion",
+                "minion",
+                "soldier",
+                "soldier",
+                "soldier",
+                "elite",
+                "boss"
+              ],
+              "powers": [
+                10,
+                9,
+                11,
+                12,
+                12,
+                13,
+                15,
+                17
+              ],
+              "power_band": [
+                9,
+                17
+              ],
+              "defenses": [
+                2,
+                1,
+                3,
+                3,
+                2,
+                4,
+                4,
+                5
+              ],
+              "defense_band": [
+                0,
+                6
+              ],
+              "symbols": [
+                "g",
+                "g",
+                "g",
+                "s",
+                "s",
+                "s",
+                "e",
+                "B"
+              ],
+              "names": [
+                "Goblin Scout",
+                "Goblin Archer",
+                "Goblin Brute",
+                "Goblin Warrior",
+                "Goblin Shaman",
+                "Goblin Berserker",
+                "Goblin Captain",
+                "Goblin King"
+              ],
+              "engine": {
+                "parsed": true,
+                "mobs": 8,
+                "tiers": {
+                  "minion": 3,
+                  "soldier": 3,
+                  "elite": 1,
+                  "boss": 1
+                },
+                "powers_ok": true,
+                "tiers_ok": true,
+                "count_ok": true,
+                "coercion": {
+                  "power_clamped": 0,
+                  "defense_clamped": 0,
+                  "tiers_changed": 0
+                }
+              }
+            },
+            "meta": {
+              "model": "qwen2.5-coder:7b-instruct",
+              "format": null,
+              "temperature": 0.7,
+              "top_p": 0.9,
+              "num_predict": 1024,
+              "num_ctx": 4096,
+              "latency_ms": 16155.7,
+              "total_duration_ms": 16152.8,
+              "eval_count": 652,
+              "prompt_eval_count": 433,
+              "done_reason": "stop"
+            }
+          },
+          {
+            "i": 3,
+            "raw": "```json\n{\n  \"mobs\": [\n    {\n      \"name\": \"Goblin Scout\",\n      \"symbol\": \"g\",\n      \"tier\": \"minion\",\n      \"hp\": 12,\n      \"power\": 10,\n      \"defense\": 1,\n      \"speed\": 8,\n      \"skills\": [\"Stealth\", \"Rapport\"],\n      \"ai_type\": \"aggressive\"\n    },\n    {\n      \"name\": \"Goblin Archer\",\n      \"symbol\": \"g\",\n      \"tier\": \"minion\",\n      \"hp\": 9,\n      \"power\": 12,\n      \"defense\": 0,\n      \"speed\": 7,\n      \"skills\": [\"Precision Shot\", \"Flanking\"],\n      \"ai_type\": \"ranged\"\n    },\n    {\n      \"name\": \"Goblin Brute\",\n      \"symbol\": \"g\",\n      \"tier\": \"minion\",\n      \"hp\": 15,\n      \"power\": 9,\n      \"defense\": 3,\n      \"speed\": 6,\n      \"skills\": [\"Melee Charge\", \"Berserk\"],\n      \"ai_type\": \"aggressive\"\n    },\n    {\n      \"name\": \"Goblin Warrior\",\n      \"symbol\": \"s\",\n      \"tier\": \"soldier\",\n      \"hp\": 14,\n      \"power\": 12,\n      \"defense\": 2,\n      \"speed\": 5,\n      \"skills\": [\"Shield Bash\", \"Rally\"],\n      \"ai_type\": \"protective\"\n    },\n    {\n      \"name\": \"Goblin Berserker\",\n      \"symbol\": \"s\",\n      \"tier\": \"soldier\",\n      \"hp\": 13,\n      \"power\": 14,\n      \"defense\": 1,\n      \"speed\": 7,\n      \"skills\": [\"Unrelenting Fury\", \"Taunt\"],\n      \"ai_type\": \"aggressive\"\n    },\n    {\n      \"name\": \"Goblin Shaman\",\n      \"symbol\": \"s\",\n      \"tier\": \"soldier\",\n      \"hp\": 12,\n      \"power\": 13,\n      \"defense\": 0,\n      \"speed\": 6,\n      \"skills\": [\"Elemental Blast\", \"Cure Wounds\"],\n      \"ai_type\": \"support\"\n    },\n    {\n      \"name\": \"Goblin Captain\",\n      \"symbol\": \"e\",\n      \"tier\": \"elite\",\n      \"hp\": 18,\n      \"power\": 14,\n      \"defense\": 4,\n      \"speed\": 5,\n      \"skills\": [\"Command\", \"Inspire\"],\n      \"ai_type\": \"commander\"\n    },\n    {\n      \"name\": \"Goblin King\",\n      \"symbol\": \"B\",\n      \"tier\": \"boss\",\n      \"hp\": 20,\n      \"power\": 17,\n      \"defense\": 5,\n      \"speed\": 4,\n      \"skills\": [\"Decimate\", \"Fortify\"],\n      \"ai_type\": \"boss\"\n    }\n  ]\n}\n```",
+            "parse_error": null,
+            "parsed": {
+              "mobs": [
+                {
+                  "name": "Goblin Scout",
+                  "symbol": "g",
+                  "tier": "minion",
+                  "hp": 12,
+                  "power": 10,
+                  "defense": 1,
+                  "speed": 8,
+                  "skills": [
+                    "Stealth",
+                    "Rapport"
+                  ],
+                  "ai_type": "aggressive"
+                },
+                {
+                  "name": "Goblin Archer",
+                  "symbol": "g",
+                  "tier": "minion",
+                  "hp": 9,
+                  "power": 12,
+                  "defense": 0,
+                  "speed": 7,
+                  "skills": [
+                    "Precision Shot",
+                    "Flanking"
+                  ],
+                  "ai_type": "ranged"
+                },
+                {
+                  "name": "Goblin Brute",
+                  "symbol": "g",
+                  "tier": "minion",
+                  "hp": 15,
+                  "power": 9,
+                  "defense": 3,
+                  "speed": 6,
+                  "skills": [
+                    "Melee Charge",
+                    "Berserk"
+                  ],
+                  "ai_type": "aggressive"
+                },
+                {
+                  "name": "Goblin Warrior",
+                  "symbol": "s",
+                  "tier": "soldier",
+                  "hp": 14,
+                  "power": 12,
+                  "defense": 2,
+                  "speed": 5,
+                  "skills": [
+                    "Shield Bash",
+                    "Rally"
+                  ],
+                  "ai_type": "protective"
+                },
+                {
+                  "name": "Goblin Berserker",
+                  "symbol": "s",
+                  "tier": "soldier",
+                  "hp": 13,
+                  "power": 14,
+                  "defense": 1,
+                  "speed": 7,
+                  "skills": [
+                    "Unrelenting Fury",
+                    "Taunt"
+                  ],
+                  "ai_type": "aggressive"
+                },
+                {
+                  "name": "Goblin Shaman",
+                  "symbol": "s",
+                  "tier": "soldier",
+                  "hp": 12,
+                  "power": 13,
+                  "defense": 0,
+                  "speed": 6,
+                  "skills": [
+                    "Elemental Blast",
+                    "Cure Wounds"
+                  ],
+                  "ai_type": "support"
+                },
+                {
+                  "name": "Goblin Captain",
+                  "symbol": "e",
+                  "tier": "elite",
+                  "hp": 18,
+                  "power": 14,
+                  "defense": 4,
+                  "speed": 5,
+                  "skills": [
+                    "Command",
+                    "Inspire"
+                  ],
+                  "ai_type": "commander"
+                },
+                {
+                  "name": "Goblin King",
+                  "symbol": "B",
+                  "tier": "boss",
+                  "hp": 20,
+                  "power": 17,
+                  "defense": 5,
+                  "speed": 4,
+                  "skills": [
+                    "Decimate",
+                    "Fortify"
+                  ],
+                  "ai_type": "boss"
+                }
+              ]
+            },
+            "checks": {
+              "parse_ok": true,
+              "exactly_8_monsters": true,
+              "tier_mix_exact": true,
+              "power_in_band": true,
+              "defense_in_band": true,
+              "highest_power_is_boss": true,
+              "ascii_symbols": true,
+              "all_rules_pass": false,
+              "unique_names": true,
+              "engine_count_ok": true,
+              "engine_tiers_ok": true,
+              "engine_powers_ok": true,
+              "engine_accepted": true,
+              "engine_coercion_clean": false
+            },
+            "details": {
+              "mob_count": 8,
+              "expected_count": 8,
+              "tier_counts": {
+                "minion": 3,
+                "soldier": 3,
+                "elite": 1,
+                "boss": 1
+              },
+              "expected_tier_counts": {
+                "minion": 3,
+                "soldier": 3,
+                "elite": 1,
+                "boss": 1
+              },
+              "tiers_raw": [
+                "minion",
+                "minion",
+                "minion",
+                "soldier",
+                "soldier",
+                "soldier",
+                "elite",
+                "boss"
+              ],
+              "powers": [
+                10,
+                12,
+                9,
+                12,
+                14,
+                13,
+                14,
+                17
+              ],
+              "power_band": [
+                9,
+                17
+              ],
+              "defenses": [
+                1,
+                0,
+                3,
+                2,
+                1,
+                0,
+                4,
+                5
+              ],
+              "defense_band": [
+                0,
+                6
+              ],
+              "symbols": [
+                "g",
+                "g",
+                "g",
+                "s",
+                "s",
+                "s",
+                "e",
+                "B"
+              ],
+              "names": [
+                "Goblin Scout",
+                "Goblin Archer",
+                "Goblin Brute",
+                "Goblin Warrior",
+                "Goblin Berserker",
+                "Goblin Shaman",
+                "Goblin Captain",
+                "Goblin King"
+              ],
+              "engine": {
+                "parsed": true,
+                "mobs": 8,
+                "tiers": {
+                  "minion": 3,
+                  "soldier": 3,
+                  "elite": 1,
+                  "boss": 1
+                },
+                "powers_ok": true,
+                "tiers_ok": true,
+                "count_ok": true,
+                "coercion": {
+                  "power_clamped": 0,
+                  "defense_clamped": 0,
+                  "tiers_changed": 4
+                }
+              }
+            },
+            "meta": {
+              "model": "qwen2.5-coder:7b-instruct",
+              "format": null,
+              "temperature": 0.7,
+              "top_p": 0.9,
+              "num_predict": 1024,
+              "num_ctx": 4096,
+              "latency_ms": 16116.6,
+              "total_duration_ms": 16113.4,
+              "eval_count": 651,
+              "prompt_eval_count": 433,
+              "done_reason": "stop"
+            }
+          }
+        ],
+        "summary": {
+          "n": 4,
+          "rules": {
+            "parse_ok": {
+              "pass": 4,
+              "n": 4
+            },
+            "exactly_8_monsters": {
+              "pass": 4,
+              "n": 4
+            },
+            "tier_mix_exact": {
+              "pass": 4,
+              "n": 4
+            },
+            "power_in_band": {
+              "pass": 4,
+              "n": 4
+            },
+            "defense_in_band": {
+              "pass": 4,
+              "n": 4
+            },
+            "highest_power_is_boss": {
+              "pass": 4,
+              "n": 4
+            },
+            "ascii_symbols": {
+              "pass": 4,
+              "n": 4
+            },
+            "unique_names": {
+              "pass": 4,
+              "n": 4
+            },
+            "engine_count_ok": {
+              "pass": 4,
+              "n": 4
+            },
+            "engine_tiers_ok": {
+              "pass": 4,
+              "n": 4
+            },
+            "engine_powers_ok": {
+              "pass": 4,
+              "n": 4
+            },
+            "engine_accepted": {
+              "pass": 4,
+              "n": 4
+            },
+            "engine_coercion_clean": {
+              "pass": 3,
+              "n": 4
+            },
+            "all_rules_pass": {
+              "pass": 3,
+              "n": 4
+            }
+          },
+          "mean_latency_ms": 16163.2
+        }
+      }
+    },
+    "floor_plan": {
+      "current": {
+        "prompt": "You are the designer of a dungeon floor, not its referee.\nYou are preparing floor 2 (main) while the party is still on floor 1.\nDesign floor 2 as a whole before it exists.\nENTITY THEME: A forgotten prison at the world's edge; something old waits below.\nENTITY MOOD: cynical\n\nTHEME: A forgotten prison at the world's edge; something old waits below. | MOOD: cynical\nGUARDIAN PRESSURE: 1.00 (1.0 = full garrison, 0.18 = almost drained)\nSTONES TAKEN: 0\nPLAYER POWER: 12\nPLAYER STATS: Level 1 Warrior, HP 32, Power 10\nLEVEL HISTORY: (none yet)\nLAST FLOOR: Floor 1: dungeon entrance\nDEPTH: 2\nCURRENT FLOOR CREATURES: Goblin Scout, Goblin Archer\nCREATURES FROM EARLIER FLOORS: (none)\nThe engine carries a few of the current floor's creatures onto floor 2 as survivors.\nKeep the two floors connected: the next floor should read as the same place, one level down.\nChoose exactly ONE strategy:\n- standard: The floor as the depth bands would build it: no extra pressure, no extra loot.\n- gauntlet: A floor that fights back: more bodies, thinner loot, few explanations.\n- den_heavy: A crowded floor: more creatures and the supplies that keep them here.\n- treasure_bait: A quiet floor with too much on the tables: fewer guards, better loot.\n- quiet: A drained floor: few creatures, more traces, weaker finds.\nGAME KNOBS (current values; the engine enforces the listed ranges):\n- guarded_resource_room_chance = 0.65 (range 0..1): Chance per floor of a guarded cache room with provisions and loot.\n- guarded_resource_room_guards = 2 (range 0..4): Number of guards in a guarded cache room.\n- guarded_resource_room_items = 6 (range 0..6): Number of loot items in a guarded cache room.\n- adventurer_chance = 0.55 (range 0..1): Chance per floor of a fleeing adventurer chase encounter.\n- adventurer_chasers = 2 (range 0..4): Number of monsters chasing the fleeing adventurer.\n- adventurer_rescue_turns = 15 (range 5..40): Turns before an unchased adventurer escapes and offers to trade.\n- adventurer_stay_price = 50 (range 0..200): Gold price for a saved adventurer to stay and fight.\n- level_drift_rate = 0.05 (range 0..0.5): New creatures added to a revisited floor per turn spent away.\n- level_drift_max_new = 6 (range 0..12): Maximum new creatures added to a revisited floor.\n- level_drift_elite_turns = 100 (range 25..400): Turns away before tougher roster creatures can join a revisited floor.\n- early_depth_scatter_scale = 0.65 (range 0.25..2): Spawn count multiplier on the first early_depth_max floors.\nYou set intent only. The engine sets every number, band, cap and spawn count.\nUse the last floor to keep the next contest legible: do not answer a walkover with\nanother walkover, and do not answer a near-death floor with a wall.\nA floor goal is a local objective for this floor, never a new win condition.\nKeep \"tone\" to 80 characters or fewer and \"goal\" to 120 characters or fewer.\nOptionally return knob changes for this floor in \"knobs\" (unknown names are\nignored and values are clamped to the listed ranges; omit to keep current values).\nWhen you return \"knobs\", use only values inside the listed range; never write a\nvalue above the maximum or below the minimum.\nUse only names from GAME KNOBS above. GUARDIAN PRESSURE and STONES TAKEN are\ninputs you cannot set; they come from the player's actions.\nReturn JSON: {\"strategy\": \"...\", \"tone\": \"...\", \"goal\": \"...\", \"knobs\": {...}}",
+        "prompt_sha256": "36e16fc83088adf1",
+        "n": 4,
+        "fmt": null,
+        "params": {},
+        "samples": [
+          {
+            "i": 0,
+            "raw": "```json\n{\n  \"strategy\": \"standard\",\n  \"tone\": \"Cynical and eerie, with an air of decay\",\n  \"goal\": \"Survive the night in a forgotten prison cell\",\n  \"knobs\": {\n    \"guarded_resource_room_chance\": 0.3,\n    \"adventurer_chasers\": 1\n  }\n}\n```",
+            "parse_error": null,
+            "parsed": {
+              "strategy": "standard",
+              "tone": "Cynical and eerie, with an air of decay",
+              "goal": "Survive the night in a forgotten prison cell",
+              "knobs": {
+                "guarded_resource_room_chance": 0.3,
+                "adventurer_chasers": 1
+              }
+            },
+            "checks": {
+              "parse_ok": true,
+              "strategy_valid": true,
+              "tone_fit": true,
+              "goal_fit": true,
+              "knobs_known": true,
+              "knobs_in_range": true,
+              "all_rules_pass": true
+            },
+            "details": {
+              "check": {
+                "checked": true,
+                "raw_is_dict": true,
+                "strategy": "standard",
+                "strategy_valid": true,
+                "tone_chars": 39,
+                "tone_trimmed": false,
+                "goal_chars": 44,
+                "goal_trimmed": false,
+                "knobs_proposed": 2,
+                "knobs_accepted": 2,
+                "knobs_clamped": 0,
+                "knobs_dropped": 0,
+                "knob_issues": []
+              },
+              "engine_strategy": "standard",
+              "engine_tone": "Cynical and eerie, with an air of decay",
+              "engine_goal": "Survive the night in a forgotten prison cell",
+              "engine_knobs": {
+                "guarded_resource_room_chance": 0.3,
+                "adventurer_chasers": 1
+              }
+            },
+            "meta": {
+              "model": "qwen2.5-coder:7b-instruct",
+              "format": null,
+              "temperature": 0.7,
+              "top_p": 0.9,
+              "num_predict": 1024,
+              "num_ctx": 4096,
+              "latency_ms": 2645.8,
+              "total_duration_ms": 2641.5,
+              "eval_count": 77,
+              "prompt_eval_count": 922,
+              "done_reason": "stop"
+            }
+          },
+          {
+            "i": 1,
+            "raw": "```json\n{\n  \"strategy\": \"den_heavy\",\n  \"tone\": \"decaying, eerie\",\n  \"goal\": \"Survive the horde and find a way down to Floor 3.\"\n}\n```",
+            "parse_error": null,
+            "parsed": {
+              "strategy": "den_heavy",
+              "tone": "decaying, eerie",
+              "goal": "Survive the horde and find a way down to Floor 3."
+            },
+            "checks": {
+              "parse_ok": true,
+              "strategy_valid": true,
+              "tone_fit": true,
+              "goal_fit": true,
+              "knobs_known": true,
+              "knobs_in_range": true,
+              "all_rules_pass": true
+            },
+            "details": {
+              "check": {
+                "checked": true,
+                "raw_is_dict": true,
+                "strategy": "den_heavy",
+                "strategy_valid": true,
+                "tone_chars": 15,
+                "tone_trimmed": false,
+                "goal_chars": 49,
+                "goal_trimmed": false,
+                "knobs_proposed": 0,
+                "knobs_accepted": 0,
+                "knobs_clamped": 0,
+                "knobs_dropped": 0,
+                "knob_issues": []
+              },
+              "engine_strategy": "den_heavy",
+              "engine_tone": "decaying, eerie",
+              "engine_goal": "Survive the horde and find a way down to Floor 3.",
+              "engine_knobs": {}
+            },
+            "meta": {
+              "model": "qwen2.5-coder:7b-instruct",
+              "format": null,
+              "temperature": 0.7,
+              "top_p": 0.9,
+              "num_predict": 1024,
+              "num_ctx": 4096,
+              "latency_ms": 1383.8,
+              "total_duration_ms": 1380.4,
+              "eval_count": 46,
+              "prompt_eval_count": 922,
+              "done_reason": "stop"
+            }
+          },
+          {
+            "i": 2,
+            "raw": "```json\n{\n  \"strategy\": \"standard\",\n  \"tone\": \"Cynical and foreboding\",\n  \"goal\": \"Navigate through the decrepit corridors, avoiding traps and the remnants of former guards.\"\n}\n```",
+            "parse_error": null,
+            "parsed": {
+              "strategy": "standard",
+              "tone": "Cynical and foreboding",
+              "goal": "Navigate through the decrepit corridors, avoiding traps and the remnants of former guards."
+            },
+            "checks": {
+              "parse_ok": true,
+              "strategy_valid": true,
+              "tone_fit": true,
+              "goal_fit": true,
+              "knobs_known": true,
+              "knobs_in_range": true,
+              "all_rules_pass": true
+            },
+            "details": {
+              "check": {
+                "checked": true,
+                "raw_is_dict": true,
+                "strategy": "standard",
+                "strategy_valid": true,
+                "tone_chars": 22,
+                "tone_trimmed": false,
+                "goal_chars": 90,
+                "goal_trimmed": false,
+                "knobs_proposed": 0,
+                "knobs_accepted": 0,
+                "knobs_clamped": 0,
+                "knobs_dropped": 0,
+                "knob_issues": []
+              },
+              "engine_strategy": "standard",
+              "engine_tone": "Cynical and foreboding",
+              "engine_goal": "Navigate through the decrepit corridors, avoiding traps and the remnants of former guards.",
+              "engine_knobs": {}
+            },
+            "meta": {
+              "model": "qwen2.5-coder:7b-instruct",
+              "format": null,
+              "temperature": 0.7,
+              "top_p": 0.9,
+              "num_predict": 1024,
+              "num_ctx": 4096,
+              "latency_ms": 1449.3,
+              "total_duration_ms": 1445.9,
+              "eval_count": 48,
+              "prompt_eval_count": 922,
+              "done_reason": "stop"
+            }
+          },
+          {
+            "i": 3,
+            "raw": "```json\n{\n  \"strategy\": \"quiet\",\n  \"tone\": \"dismal\",\n  \"goal\": \"Solve the puzzle of an ancient, abandoned prison while evading the wretched goblins below.\",\n  \"knobs\": {\n    \"guarded_resource_room_chance\": 0.3,\n    \"adventurer_chance\": 0.75\n  }\n}\n```",
+            "parse_error": null,
+            "parsed": {
+              "strategy": "quiet",
+              "tone": "dismal",
+              "goal": "Solve the puzzle of an ancient, abandoned prison while evading the wretched goblins below.",
+              "knobs": {
+                "guarded_resource_room_chance": 0.3,
+                "adventurer_chance": 0.75
+              }
+            },
+            "checks": {
+              "parse_ok": true,
+              "strategy_valid": true,
+              "tone_fit": true,
+              "goal_fit": true,
+              "knobs_known": true,
+              "knobs_in_range": true,
+              "all_rules_pass": true
+            },
+            "details": {
+              "check": {
+                "checked": true,
+                "raw_is_dict": true,
+                "strategy": "quiet",
+                "strategy_valid": true,
+                "tone_chars": 6,
+                "tone_trimmed": false,
+                "goal_chars": 90,
+                "goal_trimmed": false,
+                "knobs_proposed": 2,
+                "knobs_accepted": 2,
+                "knobs_clamped": 0,
+                "knobs_dropped": 0,
+                "knob_issues": []
+              },
+              "engine_strategy": "quiet",
+              "engine_tone": "dismal",
+              "engine_goal": "Solve the puzzle of an ancient, abandoned prison while evading the wretched goblins below.",
+              "engine_knobs": {
+                "guarded_resource_room_chance": 0.3,
+                "adventurer_chance": 0.75
+              }
+            },
+            "meta": {
+              "model": "qwen2.5-coder:7b-instruct",
+              "format": null,
+              "temperature": 0.7,
+              "top_p": 0.9,
+              "num_predict": 1024,
+              "num_ctx": 4096,
+              "latency_ms": 2248.1,
+              "total_duration_ms": 2244.1,
+              "eval_count": 81,
+              "prompt_eval_count": 922,
+              "done_reason": "stop"
+            }
+          }
+        ],
+        "summary": {
+          "n": 4,
+          "rules": {
+            "parse_ok": {
+              "pass": 4,
+              "n": 4
+            },
+            "strategy_valid": {
+              "pass": 4,
+              "n": 4
+            },
+            "tone_fit": {
+              "pass": 4,
+              "n": 4
+            },
+            "goal_fit": {
+              "pass": 4,
+              "n": 4
+            },
+            "knobs_known": {
+              "pass": 4,
+              "n": 4
+            },
+            "knobs_in_range": {
+              "pass": 4,
+              "n": 4
+            },
+            "all_rules_pass": {
+              "pass": 4,
+              "n": 4
+            }
+          },
+          "mean_latency_ms": 1931.8
+        }
+      }
+    },
+    "run_theme": {
+      "current": {
+        "prompt": "You are a sentient dungeon entity trapped at the bottom.\nMEMORY OF PAST ADVENTURERS: \nPAST ARCHETYPES SEEN: ['unknown']\nWERE YOU FREED BEFORE: False; ARE YOU HOSTILE: False\nRECENT GAME LOGS: \nSet the dungeon's STORY THEME and your starting MOOD for this run.\nKeep \"theme\" to one line of 160 characters or fewer.\n\"mood\" must be exactly one of: cynical, hopeful, desperate, insane_hostile, serene.\nReturn JSON: {\"theme\": \"<one-line story theme>\", \"mood\": \"cynical\"}",
+        "prompt_sha256": "d5ebc951d1b48ecb",
+        "n": 4,
+        "fmt": null,
+        "params": {},
+        "samples": [
+          {
+            "i": 0,
+            "raw": "```json\n{\n  \"theme\": \"In the depths of an abandoned temple, you stumble upon a forgotten treasure that grants you a glimpse into the past. But with great power comes great responsibility.\",\n  \"mood\": \"hopeful\"\n}\n```",
+            "parse_error": null,
+            "parsed": {
+              "theme": "In the depths of an abandoned temple, you stumble upon a forgotten treasure that grants you a glimpse into the past. But with great power comes great responsibility.",
+              "mood": "hopeful"
+            },
+            "checks": {
+              "parse_ok": true,
+              "has_theme": true,
+              "theme_one_line": true,
+              "theme_len_ok": false,
+              "mood_valid": true,
+              "all_rules_pass": false
+            },
+            "details": {
+              "theme": "In the depths of an abandoned temple, you stumble upon a forgotten treasure that grants you a glimpse into the past. But with great power comes great responsibility.",
+              "mood": "hopeful",
+              "theme_len": 165
+            },
+            "meta": {
+              "model": "qwen2.5-coder:7b-instruct",
+              "format": null,
+              "temperature": 0.7,
+              "top_p": 0.9,
+              "num_predict": 1024,
+              "num_ctx": 4096,
+              "latency_ms": 1781.5,
+              "total_duration_ms": 1779.8,
+              "eval_count": 52,
+              "prompt_eval_count": 158,
+              "done_reason": "stop"
+            }
+          },
+          {
+            "i": 1,
+            "raw": "```json\n{\n  \"theme\": \"The depths of the dungeon reveal nothing but forgotten lore and twisted secrets.\",\n  \"mood\": \"cynical\"\n}\n```",
+            "parse_error": null,
+            "parsed": {
+              "theme": "The depths of the dungeon reveal nothing but forgotten lore and twisted secrets.",
+              "mood": "cynical"
+            },
+            "checks": {
+              "parse_ok": true,
+              "has_theme": true,
+              "theme_one_line": true,
+              "theme_len_ok": true,
+              "mood_valid": true,
+              "all_rules_pass": true
+            },
+            "details": {
+              "theme": "The depths of the dungeon reveal nothing but forgotten lore and twisted secrets.",
+              "mood": "cynical",
+              "theme_len": 80
+            },
+            "meta": {
+              "model": "qwen2.5-coder:7b-instruct",
+              "format": null,
+              "temperature": 0.7,
+              "top_p": 0.9,
+              "num_predict": 1024,
+              "num_ctx": 4096,
+              "latency_ms": 1073.4,
+              "total_duration_ms": 1071.3,
+              "eval_count": 36,
+              "prompt_eval_count": 158,
+              "done_reason": "stop"
+            }
+          },
+          {
+            "i": 2,
+            "raw": "```json\n{\n  \"theme\": \"Forgotten realms where shadows twist and ancient curses linger.\",\n  \"mood\": \"cynical\"\n}\n```",
+            "parse_error": null,
+            "parsed": {
+              "theme": "Forgotten realms where shadows twist and ancient curses linger.",
+              "mood": "cynical"
+            },
+            "checks": {
+              "parse_ok": true,
+              "has_theme": true,
+              "theme_one_line": true,
+              "theme_len_ok": true,
+              "mood_valid": true,
+              "all_rules_pass": true
+            },
+            "details": {
+              "theme": "Forgotten realms where shadows twist and ancient curses linger.",
+              "mood": "cynical",
+              "theme_len": 63
+            },
+            "meta": {
+              "model": "qwen2.5-coder:7b-instruct",
+              "format": null,
+              "temperature": 0.7,
+              "top_p": 0.9,
+              "num_predict": 1024,
+              "num_ctx": 4096,
+              "latency_ms": 1000.9,
+              "total_duration_ms": 999.5,
+              "eval_count": 33,
+              "prompt_eval_count": 158,
+              "done_reason": "stop"
+            }
+          },
+          {
+            "i": 3,
+            "raw": "```json\n{\n  \"theme\": \"A forgotten temple in the heart of an abandoned city, where whispers of ancient magic linger.\",\n  \"mood\": \"cynical\"\n}\n```",
+            "parse_error": null,
+            "parsed": {
+              "theme": "A forgotten temple in the heart of an abandoned city, where whispers of ancient magic linger.",
+              "mood": "cynical"
+            },
+            "checks": {
+              "parse_ok": true,
+              "has_theme": true,
+              "theme_one_line": true,
+              "theme_len_ok": true,
+              "mood_valid": true,
+              "all_rules_pass": true
+            },
+            "details": {
+              "theme": "A forgotten temple in the heart of an abandoned city, where whispers of ancient magic linger.",
+              "mood": "cynical",
+              "theme_len": 93
+            },
+            "meta": {
+              "model": "qwen2.5-coder:7b-instruct",
+              "format": null,
+              "temperature": 0.7,
+              "top_p": 0.9,
+              "num_predict": 1024,
+              "num_ctx": 4096,
+              "latency_ms": 1154.0,
+              "total_duration_ms": 1152.4,
+              "eval_count": 40,
+              "prompt_eval_count": 158,
+              "done_reason": "stop"
+            }
+          }
+        ],
+        "summary": {
+          "n": 4,
+          "rules": {
+            "parse_ok": {
+              "pass": 4,
+              "n": 4
+            },
+            "has_theme": {
+              "pass": 4,
+              "n": 4
+            },
+            "theme_one_line": {
+              "pass": 4,
+              "n": 4
+            },
+            "theme_len_ok": {
+              "pass": 3,
+              "n": 4
+            },
+            "mood_valid": {
+              "pass": 4,
+              "n": 4
+            },
+            "all_rules_pass": {
+              "pass": 3,
+              "n": 4
+            }
+          },
+          "mean_latency_ms": 1252.5
+        }
+      }
+    },
+    "content_monsters": {
+      "current": {
+        "prompt": "You are generating monsters for a roguelike dungeon game.\n\nPLAYER PROFILE: Unknown\nTIER: 3 (elite; use a word from minion, soldier, elite, boss)\n\nSEED IDEAS from previously generated content (use these as INSPIRATION, create NEW monsters):\n(No seed content available \u2014 generate from scratch.)\n\nGenerate 2 NEW monsters that are thematically similar but NOT identical to the seeds.\nEach monster must have: name, symbol (ONE ASCII letter), tier (one of minion, soldier, elite, boss; a word, not a number), hp, power, defense, speed,\nskills (list of 1-3), ai_type (aggressive/defensive/stealthy).\n\nReturn JSON: {\"mobs\": [...]}",
+        "prompt_sha256": "0ce05a96f4257bbf",
+        "n": 4,
+        "fmt": null,
+        "params": {},
+        "samples": [
+          {
+            "i": 0,
+            "raw": "```json\n{\n  \"mobs\": [\n    {\n      \"name\": \"Gargoyle\",\n      \"symbol\": \"G\",\n      \"tier\": \"elite\",\n      \"hp\": 120,\n      \"power\": 75,\n      \"defense\": 60,\n      \"speed\": 45,\n      \"skills\": [\"Claw Attack\", \"Stone Skin\", \"Leap\"],\n      \"ai_type\": \"aggressive\"\n    },\n    {\n      \"name\": \"Dragonfly\",\n      \"symbol\": \"D\",\n      \"tier\": \"soldier\",\n      \"hp\": 80,\n      \"power\": 60,\n      \"defense\": 45,\n      \"speed\": 70,\n      \"skills\": [\"Venomous Bite\", \"Swift Strike\", \"Flight\"],\n      \"ai_type\": \"aggressive\"\n    }\n  ]\n}\n```",
+            "parse_error": null,
+            "parsed": {
+              "mobs": [
+                {
+                  "name": "Gargoyle",
+                  "symbol": "G",
+                  "tier": "elite",
+                  "hp": 120,
+                  "power": 75,
+                  "defense": 60,
+                  "speed": 45,
+                  "skills": [
+                    "Claw Attack",
+                    "Stone Skin",
+                    "Leap"
+                  ],
+                  "ai_type": "aggressive"
+                },
+                {
+                  "name": "Dragonfly",
+                  "symbol": "D",
+                  "tier": "soldier",
+                  "hp": 80,
+                  "power": 60,
+                  "defense": 45,
+                  "speed": 70,
+                  "skills": [
+                    "Venomous Bite",
+                    "Swift Strike",
+                    "Flight"
+                  ],
+                  "ai_type": "aggressive"
+                }
+              ]
+            },
+            "checks": {
+              "parse_ok": true,
+              "mobs_is_list": true,
+              "count_exact": true,
+              "names_present": true,
+              "symbol_single_ascii": true,
+              "tier_word_valid": true,
+              "stats_int": true,
+              "engine_tier_ok": true,
+              "all_rules_pass": true
+            },
+            "details": {
+              "raw_tiers": [
+                "elite",
+                "soldier"
+              ],
+              "tier_words": [
+                "elite",
+                "soldier"
+              ],
+              "intended_tiers": [
+                "elite",
+                "soldier"
+              ],
+              "current_engine_tiers": [
+                "elite",
+                "soldier"
+              ],
+              "mobs": [
+                {
+                  "name": "Gargoyle",
+                  "symbol": "G",
+                  "tier": "elite",
+                  "hp": 120,
+                  "power": 75,
+                  "defense": 60,
+                  "speed": 45,
+                  "skills": [
+                    "Claw Attack",
+                    "Stone Skin",
+                    "Leap"
+                  ],
+                  "ai_type": "aggressive"
+                },
+                {
+                  "name": "Dragonfly",
+                  "symbol": "D",
+                  "tier": "soldier",
+                  "hp": 80,
+                  "power": 60,
+                  "defense": 45,
+                  "speed": 70,
+                  "skills": [
+                    "Venomous Bite",
+                    "Swift Strike",
+                    "Flight"
+                  ],
+                  "ai_type": "aggressive"
+                }
+              ]
+            },
+            "meta": {
+              "model": "qwen2.5-coder:7b-instruct",
+              "format": null,
+              "temperature": 0.7,
+              "top_p": 0.9,
+              "num_predict": 1024,
+              "num_ctx": 4096,
+              "latency_ms": 4821.7,
+              "total_duration_ms": 4819.9,
+              "eval_count": 185,
+              "prompt_eval_count": 184,
+              "done_reason": "stop"
+            }
+          },
+          {
+            "i": 1,
+            "raw": "```json\n{\n  \"mobs\": [\n    {\n      \"name\": \"Bone Walker\",\n      \"symbol\": \"B\",\n      \"tier\": \"soldier\",\n      \"hp\": 80,\n      \"power\": 35,\n      \"defense\": 25,\n      \"speed\": 15,\n      \"skills\": [\"Decay Strike\", \"Regeneration\"],\n      \"ai_type\": \"aggressive\"\n    },\n    {\n      \"name\": \"Shadow Beast\",\n      \"symbol\": \"S\",\n      \"tier\": \"elite\",\n      \"hp\": 120,\n      \"power\": 45,\n      \"defense\": 30,\n      \"speed\": 20,\n      \"skills\": [\"Shadow Clone\", \"Stealth Attack\"],\n      \"ai_type\": \"stealthy\"\n    }\n  ]\n}\n```",
+            "parse_error": null,
+            "parsed": {
+              "mobs": [
+                {
+                  "name": "Bone Walker",
+                  "symbol": "B",
+                  "tier": "soldier",
+                  "hp": 80,
+                  "power": 35,
+                  "defense": 25,
+                  "speed": 15,
+                  "skills": [
+                    "Decay Strike",
+                    "Regeneration"
+                  ],
+                  "ai_type": "aggressive"
+                },
+                {
+                  "name": "Shadow Beast",
+                  "symbol": "S",
+                  "tier": "elite",
+                  "hp": 120,
+                  "power": 45,
+                  "defense": 30,
+                  "speed": 20,
+                  "skills": [
+                    "Shadow Clone",
+                    "Stealth Attack"
+                  ],
+                  "ai_type": "stealthy"
+                }
+              ]
+            },
+            "checks": {
+              "parse_ok": true,
+              "mobs_is_list": true,
+              "count_exact": true,
+              "names_present": true,
+              "symbol_single_ascii": true,
+              "tier_word_valid": true,
+              "stats_int": true,
+              "engine_tier_ok": true,
+              "all_rules_pass": true
+            },
+            "details": {
+              "raw_tiers": [
+                "soldier",
+                "elite"
+              ],
+              "tier_words": [
+                "soldier",
+                "elite"
+              ],
+              "intended_tiers": [
+                "soldier",
+                "elite"
+              ],
+              "current_engine_tiers": [
+                "soldier",
+                "elite"
+              ],
+              "mobs": [
+                {
+                  "name": "Bone Walker",
+                  "symbol": "B",
+                  "tier": "soldier",
+                  "hp": 80,
+                  "power": 35,
+                  "defense": 25,
+                  "speed": 15,
+                  "skills": [
+                    "Decay Strike",
+                    "Regeneration"
+                  ],
+                  "ai_type": "aggressive"
+                },
+                {
+                  "name": "Shadow Beast",
+                  "symbol": "S",
+                  "tier": "elite",
+                  "hp": 120,
+                  "power": 45,
+                  "defense": 30,
+                  "speed": 20,
+                  "skills": [
+                    "Shadow Clone",
+                    "Stealth Attack"
+                  ],
+                  "ai_type": "stealthy"
+                }
+              ]
+            },
+            "meta": {
+              "model": "qwen2.5-coder:7b-instruct",
+              "format": null,
+              "temperature": 0.7,
+              "top_p": 0.9,
+              "num_predict": 1024,
+              "num_ctx": 4096,
+              "latency_ms": 4337.0,
+              "total_duration_ms": 4335.2,
+              "eval_count": 178,
+              "prompt_eval_count": 184,
+              "done_reason": "stop"
+            }
+          },
+          {
+            "i": 2,
+            "raw": "```json\n{\n  \"mobs\": [\n    {\n      \"name\": \"Viper\",\n      \"symbol\": \"S\",\n      \"tier\": \"elite\",\n      \"hp\": 120,\n      \"power\": 65,\n      \"defense\": 45,\n      \"speed\": 70,\n      \"skills\": [\"Poison Sting\", \"Snakebite\", \"Venomous Breath\"],\n      \"ai_type\": \"aggressive\"\n    },\n    {\n      \"name\": \"Gargoyle\",\n      \"symbol\": \"#\",\n      \"tier\": \"boss\",\n      \"hp\": 200,\n      \"power\": 80,\n      \"defense\": 50,\n      \"speed\": 60,\n      \"skills\": [\"Stone Skin\", \"Fire Breath\", \"Earthquake\"],\n      \"ai_type\": \"defensive\"\n    }\n  ]\n}\n```",
+            "parse_error": null,
+            "parsed": {
+              "mobs": [
+                {
+                  "name": "Viper",
+                  "symbol": "S",
+                  "tier": "elite",
+                  "hp": 120,
+                  "power": 65,
+                  "defense": 45,
+                  "speed": 70,
+                  "skills": [
+                    "Poison Sting",
+                    "Snakebite",
+                    "Venomous Breath"
+                  ],
+                  "ai_type": "aggressive"
+                },
+                {
+                  "name": "Gargoyle",
+                  "symbol": "#",
+                  "tier": "boss",
+                  "hp": 200,
+                  "power": 80,
+                  "defense": 50,
+                  "speed": 60,
+                  "skills": [
+                    "Stone Skin",
+                    "Fire Breath",
+                    "Earthquake"
+                  ],
+                  "ai_type": "defensive"
+                }
+              ]
+            },
+            "checks": {
+              "parse_ok": true,
+              "mobs_is_list": true,
+              "count_exact": true,
+              "names_present": true,
+              "symbol_single_ascii": true,
+              "tier_word_valid": true,
+              "stats_int": true,
+              "engine_tier_ok": true,
+              "all_rules_pass": true
+            },
+            "details": {
+              "raw_tiers": [
+                "elite",
+                "boss"
+              ],
+              "tier_words": [
+                "elite",
+                "boss"
+              ],
+              "intended_tiers": [
+                "elite",
+                "boss"
+              ],
+              "current_engine_tiers": [
+                "elite",
+                "boss"
+              ],
+              "mobs": [
+                {
+                  "name": "Viper",
+                  "symbol": "S",
+                  "tier": "elite",
+                  "hp": 120,
+                  "power": 65,
+                  "defense": 45,
+                  "speed": 70,
+                  "skills": [
+                    "Poison Sting",
+                    "Snakebite",
+                    "Venomous Breath"
+                  ],
+                  "ai_type": "aggressive"
+                },
+                {
+                  "name": "Gargoyle",
+                  "symbol": "#",
+                  "tier": "boss",
+                  "hp": 200,
+                  "power": 80,
+                  "defense": 50,
+                  "speed": 60,
+                  "skills": [
+                    "Stone Skin",
+                    "Fire Breath",
+                    "Earthquake"
+                  ],
+                  "ai_type": "defensive"
+                }
+              ]
+            },
+            "meta": {
+              "model": "qwen2.5-coder:7b-instruct",
+              "format": null,
+              "temperature": 0.7,
+              "top_p": 0.9,
+              "num_predict": 1024,
+              "num_ctx": 4096,
+              "latency_ms": 4549.6,
+              "total_duration_ms": 4547.6,
+              "eval_count": 186,
+              "prompt_eval_count": 184,
+              "done_reason": "stop"
+            }
+          },
+          {
+            "i": 3,
+            "raw": "```json\n{\n  \"mobs\": [\n    {\n      \"name\": \"Gryphon\",\n      \"symbol\": \"G\",\n      \"tier\": \"elite\",\n      \"hp\": 150,\n      \"power\": 25,\n      \"defense\": 30,\n      \"speed\": 40,\n      \"skills\": [\"Claw Attack\", \"Wing Swipe\", \"Screech\"],\n      \"ai_type\": \"aggressive\"\n    },\n    {\n      \"name\": \"Orc Shaman\",\n      \"symbol\": \"S\",\n      \"tier\": \"soldier\",\n      \"hp\": 120,\n      \"power\": 35,\n      \"defense\": 25,\n      \"speed\": 35,\n      \"skills\": [\"Thunder Strike\", \"Healing Totem\", \"Fireball\"],\n      \"ai_type\": \"defensive\"\n    }\n  ]\n}\n```",
+            "parse_error": null,
+            "parsed": {
+              "mobs": [
+                {
+                  "name": "Gryphon",
+                  "symbol": "G",
+                  "tier": "elite",
+                  "hp": 150,
+                  "power": 25,
+                  "defense": 30,
+                  "speed": 40,
+                  "skills": [
+                    "Claw Attack",
+                    "Wing Swipe",
+                    "Screech"
+                  ],
+                  "ai_type": "aggressive"
+                },
+                {
+                  "name": "Orc Shaman",
+                  "symbol": "S",
+                  "tier": "soldier",
+                  "hp": 120,
+                  "power": 35,
+                  "defense": 25,
+                  "speed": 35,
+                  "skills": [
+                    "Thunder Strike",
+                    "Healing Totem",
+                    "Fireball"
+                  ],
+                  "ai_type": "defensive"
+                }
+              ]
+            },
+            "checks": {
+              "parse_ok": true,
+              "mobs_is_list": true,
+              "count_exact": true,
+              "names_present": true,
+              "symbol_single_ascii": true,
+              "tier_word_valid": true,
+              "stats_int": true,
+              "engine_tier_ok": true,
+              "all_rules_pass": true
+            },
+            "details": {
+              "raw_tiers": [
+                "elite",
+                "soldier"
+              ],
+              "tier_words": [
+                "elite",
+                "soldier"
+              ],
+              "intended_tiers": [
+                "elite",
+                "soldier"
+              ],
+              "current_engine_tiers": [
+                "elite",
+                "soldier"
+              ],
+              "mobs": [
+                {
+                  "name": "Gryphon",
+                  "symbol": "G",
+                  "tier": "elite",
+                  "hp": 150,
+                  "power": 25,
+                  "defense": 30,
+                  "speed": 40,
+                  "skills": [
+                    "Claw Attack",
+                    "Wing Swipe",
+                    "Screech"
+                  ],
+                  "ai_type": "aggressive"
+                },
+                {
+                  "name": "Orc Shaman",
+                  "symbol": "S",
+                  "tier": "soldier",
+                  "hp": 120,
+                  "power": 35,
+                  "defense": 25,
+                  "speed": 35,
+                  "skills": [
+                    "Thunder Strike",
+                    "Healing Totem",
+                    "Fireball"
+                  ],
+                  "ai_type": "defensive"
+                }
+              ]
+            },
+            "meta": {
+              "model": "qwen2.5-coder:7b-instruct",
+              "format": null,
+              "temperature": 0.7,
+              "top_p": 0.9,
+              "num_predict": 1024,
+              "num_ctx": 4096,
+              "latency_ms": 4780.7,
+              "total_duration_ms": 4778.9,
+              "eval_count": 191,
+              "prompt_eval_count": 184,
+              "done_reason": "stop"
+            }
+          }
+        ],
+        "summary": {
+          "n": 4,
+          "rules": {
+            "parse_ok": {
+              "pass": 4,
+              "n": 4
+            },
+            "mobs_is_list": {
+              "pass": 4,
+              "n": 4
+            },
+            "count_exact": {
+              "pass": 4,
+              "n": 4
+            },
+            "names_present": {
+              "pass": 4,
+              "n": 4
+            },
+            "symbol_single_ascii": {
+              "pass": 4,
+              "n": 4
+            },
+            "tier_word_valid": {
+              "pass": 4,
+              "n": 4
+            },
+            "stats_int": {
+              "pass": 4,
+              "n": 4
+            },
+            "engine_tier_ok": {
+              "pass": 4,
+              "n": 4
+            },
+            "all_rules_pass": {
+              "pass": 4,
+              "n": 4
+            }
+          },
+          "mean_latency_ms": 4622.2
+        }
+      }
+    },
+    "content_items": {
+      "current": {
+        "prompt": "You are generating items for a roguelike dungeon game.\n\nPLAYER PROFILE: Unknown\n\nSEED IDEAS from previously generated content (use these as INSPIRATION, create NEW items):\n- [items_martial|arcane|divine|primal] {\"items\": [{\"name\": \"Mystic Blade\", \"type\": \"weapon\", \"rarity\": \"epic\", \"damage\": \"d12+3\", \"defense\": \"0\", \"to_hit\": \"+4\", \"weight\": \"6 lbs\", \"value\": \"5000 gold\", \"description\": \"A shimmering sword forged from the essence of arcane magic.\", \"special\": \"Adds +2 to spell attack rolls made with magic \n- [items_divine|arcane|primal|martial] {\"items\": [{\"name\": \"Divine Blade\", \"type\": \"weapon\", \"rarity\": \"legendary\", \"damage\": 100, \"defense\": 50, \"to_hit\": 20, \"weight\": 3.5, \"value\": 50000, \"description\": \"A holy blade forged by the gods themselves, imbued with divine energy.\", \"special\": \"Cuts through all types of resistance and can he\n- [items_primal|divine|arcane|martial] {\"items\": [{\"name\": \"Iron Blade\", \"type\": \"weapon\", \"rarity\": \"common\", \"damage\": \"1d6+1\", \"defense\": \"-\", \"to_hit\": \"+1\", \"weight\": \"2 lbs\", \"value\": \"50gp\", \"description\": \"A simple, yet effective iron blade suitable for beginners.\", \"special\": \"None\", \"appearance\": \"A standard longsword with a si\n\nGenerate 3 NEW items that are thematically similar but NOT identical to the seeds.\nEach item must have: name, symbol (ONE ASCII letter), type (weapon/armor/potion/scroll/food/misc), rarity (common/uncommon/rare/epic/legendary),\ndamage (integer, 0 if none), defense (integer, 0 if none), to_hit (integer, 0 if none), weight (integer), value (integer), description.\nUse whole numbers only for numeric fields, no dice notation such as d10+2 and no units.\nExample item: {\"name\": \"Iron Blade\", \"symbol\": \"/\", \"type\": \"weapon\", \"rarity\": \"common\", \"damage\": 3, \"defense\": 0, \"to_hit\": 1, \"weight\": 4, \"value\": 25, \"description\": \"A plain blade.\"}\n\nReturn JSON: {\"items\": [...]}",
+        "prompt_sha256": "2308da934b24211b",
+        "n": 4,
+        "fmt": null,
+        "params": {},
+        "samples": [
+          {
+            "i": 0,
+            "raw": "```json\n{\n  \"items\": [\n    {\n      \"name\": \"Shadow Blade\",\n      \"symbol\": \"S\",\n      \"type\": \"weapon\",\n      \"rarity\": \"epic\",\n      \"damage\": 8,\n      \"defense\": -2,\n      \"to_hit\": +3,\n      \"weight\": 5,\n      \"value\": 4000,\n      \"description\": \"A blade that shrouds its user in darkness, making it harder for enemies to see and hit.\"\n    },\n    {\n      \"name\": \"Celestial Shield\",\n      \"symbol\": \"*\",\n      \"type\": \"armor\",\n      \"rarity\": \"legendary\",\n      \"damage\": 0,\n      \"defense\": 35,\n      \"to_hit\": 0,\n      \"weight\": 25,\n      \"value\": 60000,\n      \"description\": \"A radiant shield that protects the wearer from divine and arcane attacks alike.\"\n    },\n    {\n      \"name\": \"Frostbite Potion\",\n      \"symbol\": \"W\",\n      \"type\": \"potion\",\n      \"rarity\": \"uncommon\",\n      \"damage\": 0,\n      \"defense\": 0,\n      \"to_hit\": 0,\n      \"weight\": 1,\n      \"value\": 50,\n      \"description\": \"A potion that temporarily freezes the drinker, giving them advantage on saving throws against being charmed or frightened.\"\n    }\n  ]\n}\n```",
+            "parse_error": "JSON error: Expecting value: line 10 column 17 (char 176)",
+            "parsed": null,
+            "checks": {
+              "parse_ok": false,
+              "items_is_list": false,
+              "count_exact": false,
+              "names_present": false,
+              "types_valid": false,
+              "symbol_single_ascii": false,
+              "fields_complete": false,
+              "numeric_fields_ok": false,
+              "all_rules_pass": false
+            },
+            "details": {},
+            "meta": {
+              "model": "qwen2.5-coder:7b-instruct",
+              "format": null,
+              "temperature": 0.7,
+              "top_p": 0.9,
+              "num_predict": 1024,
+              "num_ctx": 4096,
+              "latency_ms": 8091.6,
+              "total_duration_ms": 8088.4,
+              "eval_count": 312,
+              "prompt_eval_count": 591,
+              "done_reason": "stop"
+            }
+          },
+          {
+            "i": 1,
+            "raw": "```json\n{\n  \"items\": [\n    {\n      \"name\": \"Wraith Blade\",\n      \"symbol\": \"w\",\n      \"type\": \"weapon\",\n      \"rarity\": \"epic\",\n      \"damage\": 12,\n      \"defense\": 0,\n      \"to_hit\": +3,\n      \"weight\": 4,\n      \"value\": 3500,\n      \"description\": \"A blade that seems to materialize and vanish in the blink of an eye, dealing surprise damage.\"\n    },\n    {\n      \"name\": \"Shadow Shield\",\n      \"symbol\": \"s\",\n      \"type\": \"armor\",\n      \"rarity\": \"rare\",\n      \"damage\": 0,\n      \"defense\": 6,\n      \"to_hit\": 0,\n      \"weight\": 5,\n      \"value\": 1000,\n      \"description\": \"A shimmering shield that absorbs damage, making the wearer more resilient in battle.\"\n    },\n    {\n      \"name\": \"Healing Potion\",\n      \"symbol\": \"p\",\n      \"type\": \"potion\",\n      \"rarity\": \"common\",\n      \"damage\": 0,\n      \"defense\": 0,\n      \"to_hit\": 0,\n      \"weight\": 1,\n      \"value\": 50,\n      \"description\": \"A potion that restores a small amount of health when consumed.\"\n    }\n  ]\n}\n```",
+            "parse_error": "JSON error: Expecting value: line 10 column 17 (char 176)",
+            "parsed": null,
+            "checks": {
+              "parse_ok": false,
+              "items_is_list": false,
+              "count_exact": false,
+              "names_present": false,
+              "types_valid": false,
+              "symbol_single_ascii": false,
+              "fields_complete": false,
+              "numeric_fields_ok": false,
+              "all_rules_pass": false
+            },
+            "details": {},
+            "meta": {
+              "model": "qwen2.5-coder:7b-instruct",
+              "format": null,
+              "temperature": 0.7,
+              "top_p": 0.9,
+              "num_predict": 1024,
+              "num_ctx": 4096,
+              "latency_ms": 7519.3,
+              "total_duration_ms": 7516.6,
+              "eval_count": 300,
+              "prompt_eval_count": 591,
+              "done_reason": "stop"
+            }
+          },
+          {
+            "i": 2,
+            "raw": "```json\n{\n  \"items\": [\n    {\n      \"name\": \"Shadow Blade\",\n      \"symbol\": \"*\",\n      \"type\": \"weapon\",\n      \"rarity\": \"epic\",\n      \"damage\": 12,\n      \"defense\": 0,\n      \"to_hit\": +3,\n      \"weight\": 5,\n      \"value\": 4000,\n      \"description\": \"A blade that seems to vanish and reappear, striking from unexpected angles.\",\n      \"special\": \"Adds +1d6 damage on a critical hit.\"\n    },\n    {\n      \"name\": \"Celestial Armor\",\n      \"symbol\": \"^\",\n      \"type\": \"armor\",\n      \"rarity\": \"legendary\",\n      \"damage\": 0,\n      \"defense\": 35,\n      \"to_hit\": +5,\n      \"weight\": 25,\n      \"value\": 60000,\n      \"description\": \"Armor crafted from the fabric of the heavens, providing unparalleled protection and divine blessings.\",\n      \"special\": \"Immunity to non-magical attacks.\"\n    },\n    {\n      \"name\": \"Forest Bark Shield\",\n      \"symbol\": \"#\",\n      \"type\": \"armor\",\n      \"rarity\": \"uncommon\",\n      \"damage\": 0,\n      \"defense\": 15,\n      \"to_hit\": +2,\n      \"weight\": 8,\n      \"value\": 750,\n      \"description\": \"A shield made from enchanted forest bark, providing solid protection and a sense of nature.\",\n      \"special\": \"Increases attack speed by 1d3.\"\n    }\n  ]\n}\n```",
+            "parse_error": "JSON error: Expecting value: line 10 column 17 (char 176)",
+            "parsed": null,
+            "checks": {
+              "parse_ok": false,
+              "items_is_list": false,
+              "count_exact": false,
+              "names_present": false,
+              "types_valid": false,
+              "symbol_single_ascii": false,
+              "fields_complete": false,
+              "numeric_fields_ok": false,
+              "all_rules_pass": false
+            },
+            "details": {},
+            "meta": {
+              "model": "qwen2.5-coder:7b-instruct",
+              "format": null,
+              "temperature": 0.7,
+              "top_p": 0.9,
+              "num_predict": 1024,
+              "num_ctx": 4096,
+              "latency_ms": 8514.9,
+              "total_duration_ms": 8511.0,
+              "eval_count": 346,
+              "prompt_eval_count": 591,
+              "done_reason": "stop"
+            }
+          },
+          {
+            "i": 3,
+            "raw": "```json\n{\n  \"items\": [\n    {\n      \"name\": \"Crystal Blade\",\n      \"symbol\": \"*\",\n      \"type\": \"weapon\",\n      \"rarity\": \"epic\",\n      \"damage\": 12,\n      \"defense\": 0,\n      \"to_hit\": 5,\n      \"weight\": 6,\n      \"value\": 7500,\n      \"description\": \"A blade made of shimmering crystal, capable of cutting through any material.\"\n    },\n    {\n      \"name\": \"Shadow Blade\",\n      \"symbol\": \"S\",\n      \"type\": \"weapon\",\n      \"rarity\": \"uncommon\",\n      \"damage\": 6,\n      \"defense\": -1,\n      \"to_hit\": 3,\n      \"weight\": 3,\n      \"value\": 200,\n      \"description\": \"A blade that seems to blur into the shadows, making it difficult to target.\"\n    },\n    {\n      \"name\": \"Golden Armor\",\n      \"symbol\": \"=\",\n      \"type\": \"armor\",\n      \"rarity\": \"rare\",\n      \"damage\": 0,\n      \"defense\": 15,\n      \"to_hit\": 0,\n      \"weight\": 20,\n      \"value\": 3500,\n      \"description\": \"Armor made of pure gold, providing excellent protection without adding much weight.\"\n    }\n  ]\n}\n```",
+            "parse_error": null,
+            "parsed": {
+              "items": [
+                {
+                  "name": "Crystal Blade",
+                  "symbol": "*",
+                  "type": "weapon",
+                  "rarity": "epic",
+                  "damage": 12,
+                  "defense": 0,
+                  "to_hit": 5,
+                  "weight": 6,
+                  "value": 7500,
+                  "description": "A blade made of shimmering crystal, capable of cutting through any material."
+                },
+                {
+                  "name": "Shadow Blade",
+                  "symbol": "S",
+                  "type": "weapon",
+                  "rarity": "uncommon",
+                  "damage": 6,
+                  "defense": -1,
+                  "to_hit": 3,
+                  "weight": 3,
+                  "value": 200,
+                  "description": "A blade that seems to blur into the shadows, making it difficult to target."
+                },
+                {
+                  "name": "Golden Armor",
+                  "symbol": "=",
+                  "type": "armor",
+                  "rarity": "rare",
+                  "damage": 0,
+                  "defense": 15,
+                  "to_hit": 0,
+                  "weight": 20,
+                  "value": 3500,
+                  "description": "Armor made of pure gold, providing excellent protection without adding much weight."
+                }
+              ]
+            },
+            "checks": {
+              "parse_ok": true,
+              "items_is_list": true,
+              "count_exact": true,
+              "names_present": true,
+              "types_valid": true,
+              "symbol_single_ascii": true,
+              "fields_complete": true,
+              "numeric_fields_ok": true,
+              "all_rules_pass": true
+            },
+            "details": {
+              "missing_fields": {},
+              "unparseable_fields": {},
+              "types": [
+                "weapon",
+                "weapon",
+                "armor"
+              ],
+              "coerced_damage": [
+                12,
+                6,
+                0
+              ],
+              "coerced_stats": [
+                {
+                  "damage": 12,
+                  "defense": 0,
+                  "to_hit": 5,
+                  "weight": 6,
+                  "value": 7500
+                },
+                {
+                  "damage": 6,
+                  "defense": -1,
+                  "to_hit": 3,
+                  "weight": 3,
+                  "value": 200
+                },
+                {
+                  "damage": 0,
+                  "defense": 15,
+                  "to_hit": 0,
+                  "weight": 20,
+                  "value": 3500
+                }
+              ],
+              "items": [
+                {
+                  "name": "Crystal Blade",
+                  "symbol": "*",
+                  "type": "weapon",
+                  "rarity": "epic",
+                  "damage": 12,
+                  "defense": 0,
+                  "to_hit": 5,
+                  "weight": 6,
+                  "value": 7500,
+                  "description": "A blade made of shimmering crystal, capable of cutting through any material."
+                },
+                {
+                  "name": "Shadow Blade",
+                  "symbol": "S",
+                  "type": "weapon",
+                  "rarity": "uncommon",
+                  "damage": 6,
+                  "defense": -1,
+                  "to_hit": 3,
+                  "weight": 3,
+                  "value": 200,
+                  "description": "A blade that seems to blur into the shadows, making it difficult to target."
+                },
+                {
+                  "name": "Golden Armor",
+                  "symbol": "=",
+                  "type": "armor",
+                  "rarity": "rare",
+                  "damage": 0,
+                  "defense": 15,
+                  "to_hit": 0,
+                  "weight": 20,
+                  "value": 3500,
+                  "description": "Armor made of pure gold, providing excellent protection without adding much weight."
+                }
+              ]
+            },
+            "meta": {
+              "model": "qwen2.5-coder:7b-instruct",
+              "format": null,
+              "temperature": 0.7,
+              "top_p": 0.9,
+              "num_predict": 1024,
+              "num_ctx": 4096,
+              "latency_ms": 7340.1,
+              "total_duration_ms": 7337.1,
+              "eval_count": 296,
+              "prompt_eval_count": 591,
+              "done_reason": "stop"
+            }
+          }
+        ],
+        "summary": {
+          "n": 4,
+          "rules": {
+            "parse_ok": {
+              "pass": 1,
+              "n": 4
+            },
+            "items_is_list": {
+              "pass": 1,
+              "n": 4
+            },
+            "count_exact": {
+              "pass": 1,
+              "n": 4
+            },
+            "names_present": {
+              "pass": 1,
+              "n": 4
+            },
+            "types_valid": {
+              "pass": 1,
+              "n": 4
+            },
+            "symbol_single_ascii": {
+              "pass": 1,
+              "n": 4
+            },
+            "fields_complete": {
+              "pass": 1,
+              "n": 4
+            },
+            "numeric_fields_ok": {
+              "pass": 1,
+              "n": 4
+            },
+            "all_rules_pass": {
+              "pass": 1,
+              "n": 4
+            }
+          },
+          "mean_latency_ms": 7866.5
+        }
+      }
+    }
+  }
+}
