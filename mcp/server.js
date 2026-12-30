@@ -10,6 +10,7 @@
 
 const fs = require("fs");
 const path = require("path");
+const crypto = require("crypto");
 const readline = require("readline");
 const os = require("os");
 const store = require("./mosan/store");
@@ -19,6 +20,16 @@ const contentNodes = require("./content-nodes");
 const PROTOCOL_VERSION = "2024-11-05";
 const SERVER_INFO = { name: "darkdelve", version: "0.25.0-darkdelve.1" };
 const DARKDELVE = "darkdelve";
+const SESSION_ID = "s_" + Date.now().toString(36) + "_" + process.pid.toString(36) + "_" + crypto.randomBytes(2).toString("hex");
+let sessionWrites = 0;
+function benefitContext(extra) {
+  return {
+    session_id: SESSION_ID,
+    setup: SERVER_INFO.name + " " + SERVER_INFO.version,
+    setup_version: SERVER_INFO.version,
+    actual_writes: sessionWrites + (extra || 0),
+  };
+}
 const ROUTE = "1. Call darkdelve_status (or mosan_status) first and after compaction. " +
   "2. Search the graph before reading docs: darkdelve_query (kind, tag, concept, contains, file, related_to, depth, limit) or darkdelve_topic topic=<system>. " +
   "3. Read the dev process: darkdelve_query tag=darkdelve-process, then darkdelve_step_check step=<slug> (intake, design, sign-off, implement, tests, playtest, record). " +
@@ -113,6 +124,16 @@ const TOOLS = [
             invariants: { type: "array", items: { type: "string" } },
             open_questions: { type: "array", items: { type: "string" } },
             goal: { type: "string" },
+            tool_benefit: {
+              type: "object",
+              description: "Tool benefit for this configuration: {configuration, useful_nodes, not_useful_nodes, node_writes}; shown in status.",
+              properties: {
+                configuration: { type: "string" },
+                useful_nodes: { type: "number" },
+                not_useful_nodes: { type: "number" },
+                node_writes: { type: "number" },
+              },
+            },
             plan: { type: "string", description: "Plan mode: short plan for the project or idea." },
             milestones: {
               type: "array",
@@ -226,7 +247,7 @@ const TOOLS = [
   {
     name: "mosan_closeout",
     description:
-      "You are about to give your final answer. Call this after the work, before that answer, even when no file changed; then text says what you checked and that nothing changed. End order: closeout, then mosan_review, then mosan_propose if the review found a change, then a final mosan_state as the last call. One call writes the final state plus one closeout note. Example: text='bench done; the output file has header + 6 rows', with data_ref to that file. this is also your review stage. read back your mosan writes and compare to the steps. is there a problem? note it here. if you have a goal, did you reach it? if not, note why. if you did, note what you learned. if you are blocked, note what is missing. if you are done, note what is next. pay attention. Test lead call: if this turn changed code, a rule or balance, run the smallest re-test (command, check or seed) now; a needed re-test means continue the loop, not end the turn. If it fails, fix and loop back through closeout and review. Do not end with the re-test only written in next. Set next to the next action, or to no re-test needed only when nothing changed or the re-test already passed this turn. Role calls: pass playtest={goals, achieved, evidence} and director={decision: continue|blocked, reason} to record the playtester call on whether this run achieved its playtest goals and the director call on whether the plan is blocked or should continue; continue needs playtest.achieved true and marks the current milestone done with the next open active; blocked keeps the current milestone; the final mosan_state still needs both calls in that call when a milestone is current. Plan mode: pass plan and milestones to update them; mark the current milestone done only when its done_when proof passes, then make the next open milestone active; do not call the goal done while milestones are open.",
+      "You are about to give your final answer. Call this after the work, before that answer, even when no file changed; then text says what you checked and that nothing changed. End order: closeout, then mosan_review, then mosan_propose if the review found a change, then a final mosan_state as the last call. One call writes the final state plus one closeout note. Example: text='bench done; the output file has header + 6 rows', with data_ref to that file. this is also your review stage. read back your mosan writes and compare to the steps. is there a problem? note it here. if you have a goal, did you reach it? if not, note why. if you did, note what you learned. if you are blocked, note what is missing. if you are done, note what is next. pay attention. Test lead call: if this turn changed code, a rule or balance, run the smallest re-test (command, check or seed) now; a needed re-test means continue the loop, not end the turn. If it fails, fix and loop back through closeout and review. Do not end with the re-test only written in next. Set next to the next action, or to no re-test needed only when nothing changed or the re-test already passed this turn. Role calls: pass playtest={goals, achieved, evidence} and director={decision: continue|blocked, reason} to record the playtester call on whether this run achieved its playtest goals and the director call on whether the plan is blocked or should continue; continue needs playtest.achieved true and marks the current milestone done with the next open active; blocked keeps the current milestone; the final mosan_state still needs both calls in that call when a milestone is current. Plan mode: pass plan and milestones to update them; mark the current milestone done only when its done_when proof passes, then make the next open milestone active; do not call the goal done while milestones are open. Tool benefit: pass useful_nodes, not_useful_nodes, node_writes and configuration; it is saved in state.tool_benefit and shown by status.",
     inputSchema: {
       type: "object",
       properties: {
@@ -274,6 +295,10 @@ const TOOLS = [
           required: ["decision", "reason"],
         },
         blocked: {},
+        configuration: { type: "string", description: "Label for the tested tool setup, e.g. 'concept-auto-expand-v1'; saved in state.tool_benefit." },
+        useful_nodes: { type: "number", description: "Tool benefit: useful nodes read this session." },
+        not_useful_nodes: { type: "number", description: "Tool benefit: nodes read that did not help." },
+        node_writes: { type: "number", description: "Tool benefit: nodes written this session." },
         files: { type: "array", items: { type: "string" }, description: "Files touched. files this note is about." },
         data_ref: { type: "object", description: "Optional pointer to backing data: {path, kind, lines, command, note}." },
         tags: { type: "array", items: { type: "string" } },
@@ -287,7 +312,7 @@ const TOOLS = [
   {
     name: "mosan_review",
     description:
-      "Review your work through the mosan process. call this after closeout to review what you did and verify your results. look for problems and possible enhancements. incorrect results. if working with a skill or a plan use this review process to decide and record if changes should be made to them. then use the propose tool to make those changes. Helpfulness review: count the Mosan nodes you read this session and pass useful_nodes (how many were useful: they changed or confirmed your next action), not_useful_nodes (how many were not useful: they did not apply to this task, or were stale) and node_writes (how many nodes you wrote to Mosan this session: mosan_note, mosan_log, mosan_node, mosan_closeout, mosan_review, mosan_propose). The three counts are saved in the review meta and added to the review text as 'Helpfulness: useful nodes=N, not useful nodes=M, node writes=K.' Notes sweep is a back-check only: list facts and kept choices from the work and confirm each already has a mosan_note saved during the work; save a note only for a missing one (including a kept default such as CRLF line ends). Review must not be the first place a fact is recorded. Do not end the turn on this result: after the sweep, do the integrator pass (one mosan_propose per cause, checked for fit against the target and its past proposals, with the smallest safe change and status applied = do now, deferred = queue, or rejected = no), then the test lead call (if this turn changed code, a rule or balance, run the smallest re-test now and continue the loop until it passes; do not end with it only in next), then a final mosan_state as the last call. If state has milestones, verify the current milestone's done_when proof and name the pass or fail in the review. Example: after a closeout, review the notes and logs to see if you are blocked or if you learned something that should be added to the skill/rules. like what blocked you or a gotcha you ran into that you dont have a solution to yet, or a lesson learned. ",
+      "Review your work through the mosan process. call this after closeout to review what you did and verify your results. look for problems and possible enhancements. incorrect results. if working with a skill or a plan use this review process to decide and record if changes should be made to them. then use the propose tool to make those changes. Helpfulness review: count the Mosan nodes you read this session and pass useful_nodes (how many were useful: they changed or confirmed your next action), not_useful_nodes (how many were not useful: they did not apply to this task, or were stale) and node_writes (how many nodes you wrote to Mosan this session: mosan_note, mosan_log, mosan_node, mosan_closeout, mosan_review, mosan_propose). The three counts are saved in the review meta and added to the review text as 'Helpfulness: useful nodes=N, not useful nodes=M, node writes=K.' Pass configuration (a label for the tested tool setup) to record tool benefit in state.tool_benefit for status. Notes sweep is a back-check only: list facts and kept choices from the work and confirm each already has a mosan_note saved during the work; save a note only for a missing one (including a kept default such as CRLF line ends). Review must not be the first place a fact is recorded. Do not end the turn on this result: after the sweep, do the integrator pass (one mosan_propose per cause, checked for fit against the target and its past proposals, with the smallest safe change and status applied = do now, deferred = queue, or rejected = no), then the test lead call (if this turn changed code, a rule or balance, run the smallest re-test now and continue the loop until it passes; do not end with it only in next), then a final mosan_state as the last call. If state has milestones, verify the current milestone's done_when proof and name the pass or fail in the review. Example: after a closeout, review the notes and logs to see if you are blocked or if you learned something that should be added to the skill/rules. like what blocked you or a gotcha you ran into that you dont have a solution to yet, or a lesson learned. ",
     inputSchema: {
       type: "object",
       properties: {
@@ -298,6 +323,7 @@ const TOOLS = [
         useful_nodes: { type: "number", description: "Helpfulness review: how many Mosan nodes you read this session were useful (they changed or confirmed your next action)." },
         not_useful_nodes: { type: "number", description: "Helpfulness review: how many Mosan nodes you read this session were not useful (they did not apply to this task, or were stale)." },
         node_writes: { type: "number", description: "Helpfulness review: how many nodes you wrote to Mosan this session (mosan_note, mosan_log, mosan_node, mosan_closeout, mosan_review, mosan_propose)." },
+        configuration: { type: "string", description: "Label for the tested tool setup, e.g. 'concept-auto-expand-v1'; saved in state.tool_benefit." },
         text: { type: "string", description: "Optional free-text summary. If given, it becomes the note text; otherwise text is built from helped/blocked/better. Helpfulness counts are appended when given." },
         files: { type: "array", items: { type: "string" } },
         data_ref: { type: "object", description: "Optional pointer to backing data: {path, kind, lines, command, note}." },
@@ -400,24 +426,25 @@ const TOOLS = [
   {
     name: "darkdelve_status",
     description:
-      "Call first at session start and after compaction. Returns " + SENTINEL + ", the DarkDelve route, project state, graph counts by kind, recent notes, open warnings and the live schema (kinds, systems, concepts, files). Read-only. Use darkdelve_query or darkdelve_topic to read nodes.",
+      "Call first at session start and after compaction. Returns " + SENTINEL + ", the DarkDelve route, project state, tool benefit, graph counts by kind, recent notes, open warnings and the live schema (kinds, systems, concepts, files). Read-only. Use darkdelve_query or darkdelve_topic to read nodes.",
     inputSchema: { type: "object", properties: {} },
   },
   {
     name: "darkdelve_query",
     description:
-      "Search the DarkDelve graph before reading a doc or making a design decision. The read/search tool for ingested architecture docs, plans, gotchas, Roo rules and process nodes; graph nodes hold one idea, one command, one concept or one query each and are linked by edges. Filters: id, kind, tag, concept, contains (node text), file, related_to, depth, limit. Returns full node text, id, kind, title, tags, meta and a links line (edges out and in). On no match it returns unknown filter values and the live schema. Read-only. No score promise.",
+      "Search the DarkDelve graph before reading a doc or making a design decision. The read/search tool for ingested architecture docs, plans, gotchas, Roo rules and process nodes; graph nodes hold one idea, one command, one concept or one query each and are linked by edges. Filters: id, kind, tag, concept, contains (node text), file, related_to, depth, limit, expand. concept accepts a full concept:* id or an exact concept leaf name (case/space/underscore normalized), including plan ids; tag accepts a bare step name. Results are ranked (tag/plan/title match, then kind, then newest) and graph expansion is on by default: it walks direct meaningful edges from the top 3 hits, then small concept hops only, and adds a separate RELATED block plus next_searches. Pass expand=false to turn expansion off. Returns full node text, id, kind, title, tags, meta and a links line (edges out and in). On no match it returns unknown filter values and the live schema. Read-only. No score promise.",
     inputSchema: {
       type: "object",
       properties: {
         id: { type: "string", description: "One node id" },
         kind: { type: "string", description: "Node kind, e.g. gotcha, rule, procedure, command, query, table-row, note, doc-map, roo-mode, resource-file-graph" },
-        tag: { type: "string", description: "Tag, e.g. plan:FZ-001, system:combat, path:architecture/gotchas.md, step:intake" },
-        concept: { type: "string", description: "Edge target, e.g. concept:system:combat, concept:plan:FZ-001, concept:doctype:plan" },
+        tag: { type: "string", description: "Tag, e.g. plan:FZ-001, system:combat, path:architecture/gotchas.md, step:intake; a bare step name resolves to step:<slug>" },
+        concept: { type: "string", description: "Edge target or exact concept leaf, e.g. 'combat', 'system:combat', 'FUZION-AC-001' or 'concept:system:combat'. Ambiguous leaves list candidates." },
         contains: { type: "string", description: "Text search in node text" },
         file: { type: "string", description: "Source file path, e.g. architecture/gotchas.md or plans/FZ-001_design.md" },
         related_to: { type: "string", description: "Node id or concept:* target, e.g. concept:system:combat" },
         depth: { type: "number", description: "Hop count for related_to: 1 (default) or 2" },
+        expand: { type: "boolean", description: "Auto graph expansion from the top 3 hits (default true). Pass false to turn it off." },
         limit: { type: "number", description: "Max nodes (default 10, max 50)" },
       },
     },
@@ -425,12 +452,13 @@ const TOOLS = [
   {
     name: "darkdelve_topic",
     description:
-      "Everything the graph knows about one DarkDelve system or topic (for example combat, fov-perception, dm, story-endgame, fuzion-stats, playtest, inventory-items). Returns nodes tagged or linked to concept:system:<slug>, ordered gotcha, rule, procedure, roo-mode, command, query, decision, result, question, table-row, note, doc-map, table-intro, code, resource-file-graph. Read-only. Use before changing that system's code or docs; call with no topic to list known systems.",
+      "Everything the graph knows about one DarkDelve system or topic (for example combat, fov-perception, dm, story-endgame, fuzion-stats, playtest, inventory-items). Returns nodes tagged or linked to concept:system:<slug>, ordered gotcha, rule, procedure, roo-mode, command, query, decision, result, question, table-row, note, doc-map, table-intro, code, resource-file-graph, plus a RELATED auto-expansion block from the top hits (pass expand=false to turn it off). Read-only. Use before changing that system's code or docs; call with no topic to list known systems.",
     inputSchema: {
       type: "object",
       properties: {
         topic: { type: "string", description: "System slug or name, e.g. combat, map-dungeon, dm, playtest" },
         kind: { type: "string", description: "Optional node kind filter" },
+        expand: { type: "boolean", description: "Auto graph expansion from the top 3 hits (default true). Pass false to turn it off." },
         limit: { type: "number", description: "Max nodes (default 15, max 50)" },
       },
       required: ["topic"],
@@ -948,6 +976,12 @@ function handleState(args) {
     }
     const roleError = normalizeRolePatch(slug, args.patch);
     if (roleError) return err(roleError);
+    if (Object.prototype.hasOwnProperty.call(args.patch, "tool_benefit")) {
+      const prev = store.getState(slug) || {};
+      const tb = parseToolBenefit({ tool_benefit: args.patch.tool_benefit }, prev.tool_benefit, "state", benefitContext(1));
+      if (tb.error) return err(tb.error);
+      if (tb.benefit) Object.assign(args.patch, toolBenefitStatePatch(prev, tb.benefit));
+    }
     if (isFinalStatePatch(args.patch)) {
       const open = allWarnings(slug);
       if (open.length) return err("Final state refused: " + open.length + " warning(s) are open. " + open.join(" ") + " Fix each warning or close it (rejected proposal with a reason is fine), then call mosan_state again.");
@@ -959,6 +993,7 @@ function handleState(args) {
       }
     }
     const state = store.patchState(slug, args.patch);
+    sessionWrites++;
     const warnings = [...reviewProposalWarnings(slug), ...planEditWarnings(slug), ...lessonWarnings(slug), ...pointerWarnings(slug), ...deferredWarnings(slug)];
     const out = { sentinel: SENTINEL, ok: true, action: "write", state, current_milestone: currentMilestone(state) };
     const hints = [];
@@ -981,6 +1016,7 @@ function handleNote(args) {
   const meta = nodesDb.attachGraphEdges(args.meta, args);
   const tags = [...new Set([...(Array.isArray(args.tags) ? args.tags.map(String) : []), ...sysTags])];
   const rec = store.appendNote(args.project, { ...args, tags, meta });
+  sessionWrites++;
   return textResult(withWarnings({ sentinel: SENTINEL, ok: true, note: rec }, pathWarnings(args.project, args.files, args.data_ref)));
 }
 
@@ -998,6 +1034,7 @@ function handleLog(args) {
     meta: args.meta,
     model: args.model,
   });
+  sessionWrites++;
   return textResult(withWarnings({ sentinel: SENTINEL, ok: true, log: rec }, pathWarnings(args.project, args.files, args.data_ref)));
 }
 
@@ -1253,6 +1290,7 @@ function handleNode(args) {
   const meta = nodesDb.attachGraphEdges(args.meta, args);
   const tags = [...new Set([...(Array.isArray(args.tags) ? args.tags.map(String) : []), ...sysTags])];
   const rec = store.appendGenericNode(args.project, { ...args, tags, meta });
+  sessionWrites++;
   return textResult(withWarnings({ sentinel: SENTINEL, ok: true, node: rec }, pathWarnings(args.project, args.files, args.data_ref)));
 }
 
@@ -1262,6 +1300,7 @@ function handleLink(args) {
   const guard = rootGuardError(args.project, args.confirm_root);
   if (guard) return err(guard);
   const rec = store.addEdge(args.project, args.src, args.rel, args.dst);
+  sessionWrites++;
   return textResult({ sentinel: SENTINEL, ok: true, link: rec });
 }
 
@@ -1433,15 +1472,22 @@ function handleCloseout(args) {
   }
   const roleError = normalizeRolePatch(slug, patch);
   if (roleError) return err(roleError);
+  const prevState = store.getState(slug) || {};
+  const tb = parseToolBenefit(args, prevState.tool_benefit, "closeout", benefitContext(1));
+  if (tb.error) return err(tb.error);
+  if (tb.benefit) Object.assign(patch, toolBenefitStatePatch(prevState, tb.benefit));
   const state = store.patchState(slug, patch);
+  sessionWrites++;
   const tags = Array.isArray(args.tags) ? [...new Set(["closeout", ...args.tags])] : ["closeout"];
+  const closeoutMeta = args.meta && typeof args.meta === "object" ? { ...args.meta } : {};
+  if (tb.benefit) closeoutMeta.tool_benefit = tb.benefit;
   const note = store.appendNote(slug, {
     kind: "closeout",
     text,
     files: args.files,
     data_ref: args.data_ref,
     tags,
-    meta: args.meta,
+    meta: Object.keys(closeoutMeta).length ? closeoutMeta : args.meta,
     model: args.model,
   });
   const hints = [];
@@ -1493,6 +1539,9 @@ function handleReview(args) {
   const text = args.text ? (helpLine ? String(args.text) + " | " + helpLine : String(args.text)) : parts.join(" | ");
   const tags = Array.isArray(args.tags) ? [...new Set(["review", ...args.tags.map((t) => (String(t) === "survey" ? "review" : t))])] : ["review"];
   const meta = { ...(args.meta && typeof args.meta === "object" ? args.meta : {}), helped, blocked, better, useful_nodes: usefulNodes, not_useful_nodes: notUsefulNodes, node_writes: nodeWrites };
+  const prevState = store.getState(args.project) || {};
+  const tb = parseToolBenefit(args, prevState.tool_benefit, "review", benefitContext(1));
+  if (tb.error) return err(tb.error);
   const rec = store.appendNote(args.project, {
     kind: "review",
     text,
@@ -1502,6 +1551,9 @@ function handleReview(args) {
     meta,
     model: args.model,
   });
+  sessionWrites++;
+  let toolBenefit = null;
+  if (tb.benefit) toolBenefit = store.patchState(args.project, toolBenefitStatePatch(prevState, tb.benefit)).tool_benefit;
   const hints = [];
   if (isRealCauseText(blocked) || isRealCauseText(better)) hints.push("Next: do the notes sweep if needed, then the integrator pass: file one mosan_propose per cause named in blocked/better (checked for fit against the target and its past proposals, smallest safe change; applied = do now, deferred = queue, a rejected proposal with a reason is fine), then the test lead call: if this turn changed code, a rule or balance, run the smallest re-test (command, check or seed) now and continue the loop until it passes (do not end with it only in next), then a final mosan_state as the last call. Do not end the turn on this review.");
   const missingCounts = [];
@@ -1510,7 +1562,7 @@ function handleReview(args) {
   if (nodeWrites === null) missingCounts.push("node_writes");
   if (missingCounts.length) hints.push("Helpfulness review: pass " + missingCounts.join(", ") + " in the review call (useful nodes, not-useful nodes, node writes).");
   const warnings = [...pathWarnings(args.project, args.files, args.data_ref), ...reviewProposalWarnings(store.slugOf(args.project)), ...planEditWarnings(store.slugOf(args.project)), ...lessonWarnings(store.slugOf(args.project)), ...pointerWarnings(store.slugOf(args.project)), ...deferredWarnings(store.slugOf(args.project))];
-  return textResult(withWarnings({ sentinel: SENTINEL, ok: true, review: rec, hints }, warnings));
+  return textResult(withWarnings({ sentinel: SENTINEL, ok: true, review: rec, ...(toolBenefit ? { tool_benefit: toolBenefit } : {}), hints }, warnings));
 }
 
 function handlePropose(args) {
@@ -1528,6 +1580,7 @@ function handlePropose(args) {
     return err("Proposal final status needs integrator call: pass integrator {decision: 'take'|'queue'|'reject', reason}. take = applied (do now), queue = deferred (queue), reject = rejected (no).");
   }
   const rec = store.upsertProposal(args.project, args);
+  sessionWrites++;
   const warnings = [];
   if (rec.status === "deferred" && !rec.defer_reason) warnings.push("Deferred proposal " + rec.id + " has no defer_reason. Set defer_reason to why it stays open, and defer_until to when or what closes it.");
   if (rec.status === "applied" && !rec.result && !rec.check) warnings.push("Applied proposal " + rec.id + " has no check/result. Record how it was checked.");
@@ -1550,6 +1603,76 @@ function formatNodeBlocks(nodes) {
   });
 }
 
+function helpfulnessCount(v) {
+  if (v === undefined || v === null || v === "") return null;
+  const x = Number(v);
+  if (!Number.isFinite(x) || x < 0) return NaN;
+  return Math.round(x);
+}
+
+function parseToolBenefit(a, prev, source, ctx) {
+  a = a || {};
+  const meta = a.meta && typeof a.meta === "object" ? a.meta : {};
+  const tb = a.tool_benefit && typeof a.tool_benefit === "object" && !Array.isArray(a.tool_benefit) ? a.tool_benefit : null;
+  const fields = ["useful_nodes", "not_useful_nodes", "node_writes"];
+  const read = (k) => {
+    if (tb && Object.prototype.hasOwnProperty.call(tb, k)) return tb[k];
+    if (Object.prototype.hasOwnProperty.call(a, k)) return a[k];
+    if (Object.prototype.hasOwnProperty.call(meta, k)) return meta[k];
+    return undefined;
+  };
+  const hasAny = !!tb || fields.some((k) => read(k) !== undefined) || read("configuration") !== undefined;
+  if (!hasAny) return { benefit: null };
+  const p = prev && typeof prev === "object" && !Array.isArray(prev) ? prev : {};
+  const rawCfg = read("configuration");
+  const cfg = rawCfg != null && String(rawCfg).trim() ? String(rawCfg).trim().slice(0, 120) : (p.configuration || "default");
+  const c = ctx && typeof ctx === "object" ? ctx : {};
+  const benefit = { session_id: c.session_id || null, configuration: cfg };
+  for (const k of fields) {
+    const raw = read(k);
+    if (raw === undefined || raw === null || raw === "") {
+      benefit[k] = null;
+    } else {
+      const n = helpfulnessCount(raw);
+      if (n === null || Number.isNaN(n)) return { error: k + " must be a number >= 0" };
+      benefit[k] = n;
+    }
+  }
+  benefit.node_writes_actual = c.actual_writes == null ? null : helpfulnessCount(c.actual_writes);
+  benefit.setup = c.setup || null;
+  benefit.setup_version = c.setup_version || null;
+  benefit.source = source;
+  benefit.updated = new Date().toISOString();
+  return { benefit };
+}
+
+function toolBenefitStatePatch(prevState, benefit) {
+  const hist = Array.isArray(prevState && prevState.tool_benefit_history)
+    ? prevState.tool_benefit_history.filter((r) => r && typeof r === "object" && !Array.isArray(r)).map((r) => ({ ...r }))
+    : [];
+  const key = benefit.session_id;
+  const idx = key ? hist.findIndex((r) => r.session_id === key) : -1;
+  if (idx >= 0) hist[idx] = benefit;
+  else hist.push(benefit);
+  while (hist.length > 100) hist.shift();
+  return { tool_benefit: benefit, tool_benefit_history: hist };
+}
+
+function formatToolBenefit(tb) {
+  if (!tb || typeof tb !== "object") return "none";
+  const parts = [];
+  if (tb.configuration) parts.push("configuration=" + tb.configuration);
+  if (tb.setup) parts.push("setup=" + tb.setup);
+  if (tb.useful_nodes != null) parts.push("useful=" + tb.useful_nodes);
+  if (tb.not_useful_nodes != null) parts.push("not_useful=" + tb.not_useful_nodes);
+  if (tb.node_writes != null) parts.push("writes=" + tb.node_writes);
+  if (tb.node_writes_actual != null) parts.push("writes_actual=" + tb.node_writes_actual);
+  if (tb.session_id) parts.push("session=" + tb.session_id);
+  if (tb.source) parts.push("source=" + tb.source);
+  if (tb.updated) parts.push("updated=" + tb.updated);
+  return parts.length ? parts.join("; ") : "none";
+}
+
 function handleDarkdelveStatus() {
   const st = nodesDb.stats();
   const state = store.getState(DARKDELVE) || {};
@@ -1568,12 +1691,33 @@ function handleDarkdelveStatus() {
     ...(currentMilestone(state) ? ["current milestone: " + currentMilestone(state).id + " — " + currentMilestone(state).title + " (done_when: " + currentMilestone(state).done_when + ")"] : []),
     ...(state.playtest ? ["playtest: achieved=" + state.playtest.achieved + "; goals=" + (Array.isArray(state.playtest.goals) ? state.playtest.goals.join("; ") : state.playtest.goals) + (state.playtest.evidence ? "; evidence=" + state.playtest.evidence : "")] : []),
     ...(state.director ? ["director: " + state.director.decision + " — " + state.director.reason] : []),
+    "tool benefit: " + formatToolBenefit(state.tool_benefit),
     "recent notes: " + notes,
     "open warnings: " + (warnings.length ? warnings.join("; ") : "none"),
     "route: " + ROUTE,
     nodesDb.schemaText(),
   ];
   return textResult(lines.join("\n"));
+}
+
+function relatedBlock(exp, toolName) {
+  let extra = "";
+  if (exp && exp.nodes && exp.nodes.length) {
+    const lines = exp.nodes.map((n) => {
+      const head = `[${n.id} | ${n.kind} | rel=${n.rel}${n.dir === "in" ? " (in)" : ""} | hop=${n.hop} | via=${n.via}${n.through ? " through " + n.through : ""}]` + (n.title ? " " + n.title : "");
+      return head + "\n" + n.text;
+    });
+    extra += `\n\nRELATED (graph expansion, ${exp.nodes.length} new node(s)):\n` + lines.join("\n");
+  }
+  if (exp && exp.next_searches && exp.next_searches.length) {
+    extra += "\nnext_searches: " + exp.next_searches.map((s) => toolName + " " + s).join("; ");
+  }
+  return extra;
+}
+
+function expandOnFor(a) {
+  const expandArg = a.expand;
+  return !(expandArg === false || expandArg === "false" || expandArg === 0 || expandArg === "0" || a.id);
 }
 
 function handleDarkdelveQuery(args) {
@@ -1583,13 +1727,21 @@ function handleDarkdelveQuery(args) {
     return textResult("no filter given. Use kind, tag, concept, contains, file, id, or related_to.\n" + nodesDb.schemaText());
   }
   const res = nodesDb.queryNodes(a);
+  if (res.ambiguous_concepts && res.ambiguous_concepts.length) {
+    return textResult("ambiguous concept '" + a.concept + "'. Candidates:\n" + res.ambiguous_concepts.map((c) => "  " + c).join("\n"));
+  }
   if (!res.nodes.length) {
     const miss = nodesDb.missingFilters(a);
     const missLine = miss.length ? "\nUnknown filter value(s): " + miss.join(", ") : "";
     return textResult("no matching nodes (db=" + res.db + ")" + missLine + "\n" + nodesDb.schemaText());
   }
   const blocks = formatNodeBlocks(res.nodes);
-  return textResult(blocks.join("\n\n") + "\n[" + SENTINEL + " " + res.nodes.length + " node(s); db=" + res.db + "]");
+  let extra = "";
+  if (expandOnFor(a)) {
+    const exp = nodesDb.expandRelated({ seeds: res.nodes.slice(0, 3).map((n) => n.id), exclude: res.nodes.map((n) => n.id), limit: 8 });
+    extra = relatedBlock(exp, "darkdelve_query");
+  }
+  return textResult(blocks.join("\n\n") + extra + "\n[" + SENTINEL + " " + res.nodes.length + " node(s); db=" + res.db + "]");
 }
 
 function handleDarkdelveTopic(args) {
@@ -1606,8 +1758,13 @@ function handleDarkdelveTopic(args) {
     return textResult("matched system(s): " + res.matched.map((m) => "concept:system:" + m).join(", ") + "\nno nodes linked or tagged yet.\n" + nodesDb.schemaText());
   }
   const blocks = formatNodeBlocks(res.nodes);
+  let extra = "";
+  if (expandOnFor(a)) {
+    const exp = nodesDb.expandRelated({ seeds: res.nodes.slice(0, 3).map((n) => n.id), exclude: res.nodes.map((n) => n.id), limit: 8 });
+    extra = relatedBlock(exp, "darkdelve_topic");
+  }
   return textResult("topic: " + topic + " -> " + res.matched.map((m) => "concept:system:" + m).join(", ") +
-    " (" + res.total + " node(s), showing " + res.nodes.length + ")\n\n" + blocks.join("\n\n") +
+    " (" + res.total + " node(s), showing " + res.nodes.length + ")\n\n" + blocks.join("\n\n") + extra +
     "\n[" + SENTINEL + " " + res.nodes.length + " of " + res.total + " node(s); db=" + res.db + "]");
 }
 
@@ -1658,6 +1815,7 @@ function handleDarkdelveItem(args) {
   try {
     const spec = contentNodes.itemSpec(a);
     const res = contentNodes.upsertContent(spec);
+    sessionWrites++;
     return textResult(withWarnings({ sentinel: SENTINEL, ok: true, action: res.created ? "created" : "updated", key: spec.key, item: res.rec }, res.warnings));
   } catch (e) { return err(String(e && e.message || e)); }
 }
@@ -1668,6 +1826,7 @@ function handleDarkdelveMonster(args) {
   try {
     const spec = contentNodes.monsterSpec(a);
     const res = contentNodes.upsertContent(spec);
+    sessionWrites++;
     return textResult(withWarnings({ sentinel: SENTINEL, ok: true, action: res.created ? "created" : "updated", key: spec.key, monster: res.rec }, res.warnings));
   } catch (e) { return err(String(e && e.message || e)); }
 }
@@ -1678,6 +1837,7 @@ function handleDarkdelveLevel(args) {
   try {
     const spec = contentNodes.levelSpec(a);
     const res = contentNodes.upsertContent(spec);
+    sessionWrites++;
     return textResult(withWarnings({ sentinel: SENTINEL, ok: true, action: res.created ? "created" : "updated", key: spec.key, level: res.rec }, res.warnings));
   } catch (e) { return err(String(e && e.message || e)); }
 }
@@ -1688,6 +1848,7 @@ function handleDarkdelveArea(args) {
   try {
     const spec = contentNodes.areaSpec(a);
     const res = contentNodes.upsertContent(spec);
+    sessionWrites++;
     return textResult(withWarnings({ sentinel: SENTINEL, ok: true, action: res.created ? "created" : "updated", key: spec.key, area: res.rec }, res.warnings));
   } catch (e) { return err(String(e && e.message || e)); }
 }
@@ -1697,6 +1858,7 @@ function handleDarkdelvePlaytest(args) {
   const guard = contentGuard(a); if (guard) return err(guard);
   try {
     const res = contentNodes.recordPlaytest(a);
+    sessionWrites++;
     const warnings = [...pathWarnings(DARKDELVE, a.files, a.data_ref), ...(res.warnings || [])];
     return textResult(withWarnings({ sentinel: SENTINEL, ok: true, action: res.created ? "created" : "updated", key: res.rec.meta ? res.rec.meta.key : undefined, run: res.rec }, warnings));
   } catch (e) { return err(String(e && e.message || e)); }
@@ -1707,6 +1869,7 @@ function handleDarkdelveObserve(args) {
   const guard = contentGuard(a); if (guard) return err(guard);
   try {
     const res = contentNodes.recordObservation(a);
+    sessionWrites++;
     const warnings = [...pathWarnings(DARKDELVE, a.files, a.data_ref)];
     if (res.unresolved && res.unresolved.length) warnings.push("unresolved about refs: " + res.unresolved.join(", "));
     return textResult(withWarnings({ sentinel: SENTINEL, ok: true, note: res.rec, unresolved: res.unresolved || [] }, warnings));

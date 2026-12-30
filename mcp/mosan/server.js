@@ -10,10 +10,21 @@ const fs = require("fs");
 const path = require("path");
 const readline = require("readline");
 const os = require("os");
+const crypto = require("crypto");
 const store = require("./store");
 
 const PROTOCOL_VERSION = "2024-11-05";
 const SERVER_INFO = { name: "mosan", version: "0.25.0" };
+const SESSION_ID = "s_" + Date.now().toString(36) + "_" + process.pid.toString(36) + "_" + crypto.randomBytes(2).toString("hex");
+let sessionWrites = 0;
+function benefitContext(extra) {
+  return {
+    session_id: SESSION_ID,
+    setup: SERVER_INFO.name + " " + SERVER_INFO.version,
+    setup_version: SERVER_INFO.version,
+    actual_writes: sessionWrites + (extra || 0),
+  };
+}
 
 let sessionModel = null;
 function envModel() {
@@ -102,6 +113,16 @@ const TOOLS = [
             invariants: { type: "array", items: { type: "string" } },
             open_questions: { type: "array", items: { type: "string" } },
             goal: { type: "string" },
+            tool_benefit: {
+              type: "object",
+              description: "Tool benefit for this configuration: {configuration, useful_nodes, not_useful_nodes, node_writes}; shown in status.",
+              properties: {
+                configuration: { type: "string" },
+                useful_nodes: { type: "number" },
+                not_useful_nodes: { type: "number" },
+                node_writes: { type: "number" },
+              },
+            },
             plan: { type: "string", description: "Plan mode: short plan for the project or idea." },
             milestones: {
               type: "array",
@@ -215,7 +236,7 @@ const TOOLS = [
   {
     name: "mosan_closeout",
     description:
-      "You are about to give your final answer. Call this after the work, before that answer, even when no file changed; then text says what you checked and that nothing changed. End order: closeout, then mosan_review, then mosan_propose if the review found a change, then a final mosan_state as the last call. One call writes the final state plus one closeout note. Example: text='bench done; the output file has header + 6 rows', with data_ref to that file. this is also your review stage. read back your mosan writes and compare to the steps. is there a problem? note it here. if you have a goal, did you reach it? if not, note why. if you did, note what you learned. if you are blocked, note what is missing. if you are done, note what is next. pay attention. Test lead call: if this turn changed code, a rule or balance, run the smallest re-test (command, check or seed) now; a needed re-test means continue the loop, not end the turn. If it fails, fix and loop back through closeout and review. Do not end with the re-test only written in next. Set next to the next action, or to no re-test needed only when nothing changed or the re-test already passed this turn. Role calls: pass playtest={goals, achieved, evidence} and director={decision: continue|blocked, reason} to record the playtester call on whether this run achieved its playtest goals and the director call on whether the plan is blocked or should continue; continue needs playtest.achieved true and marks the current milestone done with the next open active; blocked keeps the current milestone; the final mosan_state still needs both calls in that call when a milestone is current. Plan mode: pass plan and milestones to update them; mark the current milestone done only when its done_when proof passes, then make the next open milestone active; do not call the goal done while milestones are open.",
+      "You are about to give your final answer. Call this after the work, before that answer, even when no file changed; then text says what you checked and that nothing changed. End order: closeout, then mosan_review, then mosan_propose if the review found a change, then a final mosan_state as the last call. One call writes the final state plus one closeout note. Example: text='bench done; the output file has header + 6 rows', with data_ref to that file. this is also your review stage. read back your mosan writes and compare to the steps. is there a problem? note it here. if you have a goal, did you reach it? if not, note why. if you did, note what you learned. if you are blocked, note what is missing. if you are done, note what is next. pay attention. Test lead call: if this turn changed code, a rule or balance, run the smallest re-test (command, check or seed) now; a needed re-test means continue the loop, not end the turn. If it fails, fix and loop back through closeout and review. Do not end with the re-test only written in next. Set next to the next action, or to no re-test needed only when nothing changed or the re-test already passed this turn. Role calls: pass playtest={goals, achieved, evidence} and director={decision: continue|blocked, reason} to record the playtester call on whether this run achieved its playtest goals and the director call on whether the plan is blocked or should continue; continue needs playtest.achieved true and marks the current milestone done with the next open active; blocked keeps the current milestone; the final mosan_state still needs both calls in that call when a milestone is current. Plan mode: pass plan and milestones to update them; mark the current milestone done only when its done_when proof passes, then make the next open milestone active; do not call the goal done while milestones are open. Tool benefit: pass useful_nodes, not_useful_nodes, node_writes and configuration; it is saved in state.tool_benefit and shown by status.",
     inputSchema: {
       type: "object",
       properties: {
@@ -263,6 +284,10 @@ const TOOLS = [
           required: ["decision", "reason"],
         },
         blocked: {},
+        configuration: { type: "string", description: "Label for the tested tool setup, e.g. 'concept-auto-expand-v1'; saved in state.tool_benefit." },
+        useful_nodes: { type: "number", description: "Tool benefit: useful nodes read this session." },
+        not_useful_nodes: { type: "number", description: "Tool benefit: nodes read that did not help." },
+        node_writes: { type: "number", description: "Tool benefit: nodes written this session." },
         files: { type: "array", items: { type: "string" }, description: "Files touched. files this note is about." },
         data_ref: { type: "object", description: "Optional pointer to backing data: {path, kind, lines, command, note}." },
         tags: { type: "array", items: { type: "string" } },
@@ -276,7 +301,7 @@ const TOOLS = [
   {
     name: "mosan_review",
     description:
-      "Review your work through the mosan process. call this after closeout to review what you did and verify your results. look for problems and possible enhancements. incorrect results. if working with a skill or a plan use this review process to decide and record if changes should be made to them. then use the propose tool to make those changes. Helpfulness review: count the Mosan nodes you read this session and pass useful_nodes (how many were useful: they changed or confirmed your next action), not_useful_nodes (how many were not useful: they did not apply to this task, or were stale) and node_writes (how many nodes you wrote to Mosan this session: mosan_note, mosan_log, mosan_node, mosan_closeout, mosan_review, mosan_propose). The three counts are saved in the review meta and added to the review text as 'Helpfulness: useful nodes=N, not useful nodes=M, node writes=K.' Notes sweep is a back-check only: list facts and kept choices from the work and confirm each already has a mosan_note saved during the work; save a note only for a missing one (including a kept default such as CRLF line ends). Review must not be the first place a fact is recorded. Do not end the turn on this result: after the sweep, do the integrator pass (one mosan_propose per cause, checked for fit against the target and its past proposals, with the smallest safe change and status applied = do now, deferred = queue, or rejected = no), then the test lead call (if this turn changed code, a rule or balance, run the smallest re-test now and continue the loop until it passes; do not end with it only in next), then a final mosan_state as the last call. If state has milestones, verify the current milestone's done_when proof and name the pass or fail in the review. Example: after a closeout, review the notes and logs to see if you are blocked or if you learned something that should be added to the skill/rules. like what blocked you or a gotcha you ran into that you dont have a solution to yet, or a lesson learned. ",
+      "Review your work through the mosan process. call this after closeout to review what you did and verify your results. look for problems and possible enhancements. incorrect results. if working with a skill or a plan use this review process to decide and record if changes should be made to them. then use the propose tool to make those changes. Helpfulness review: count the Mosan nodes you read this session and pass useful_nodes (how many were useful: they changed or confirmed your next action), not_useful_nodes (how many were not useful: they did not apply to this task, or were stale) and node_writes (how many nodes you wrote to Mosan this session: mosan_note, mosan_log, mosan_node, mosan_closeout, mosan_review, mosan_propose). The three counts are saved in the review meta and added to the review text as 'Helpfulness: useful nodes=N, not useful nodes=M, node writes=K.' Pass configuration (a label for the tested tool setup) to record tool benefit in state.tool_benefit for status. Notes sweep is a back-check only: list facts and kept choices from the work and confirm each already has a mosan_note saved during the work; save a note only for a missing one (including a kept default such as CRLF line ends). Review must not be the first place a fact is recorded. Do not end the turn on this result: after the sweep, do the integrator pass (one mosan_propose per cause, checked for fit against the target and its past proposals, with the smallest safe change and status applied = do now, deferred = queue, or rejected = no), then the test lead call (if this turn changed code, a rule or balance, run the smallest re-test now and continue the loop until it passes; do not end with it only in next), then a final mosan_state as the last call. If state has milestones, verify the current milestone's done_when proof and name the pass or fail in the review. Example: after a closeout, review the notes and logs to see if you are blocked or if you learned something that should be added to the skill/rules. like what blocked you or a gotcha you ran into that you dont have a solution to yet, or a lesson learned. ",
     inputSchema: {
       type: "object",
       properties: {
@@ -287,6 +312,7 @@ const TOOLS = [
         useful_nodes: { type: "number", description: "Helpfulness review: how many Mosan nodes you read this session were useful (they changed or confirmed your next action)." },
         not_useful_nodes: { type: "number", description: "Helpfulness review: how many Mosan nodes you read this session were not useful (they did not apply to this task, or were stale)." },
         node_writes: { type: "number", description: "Helpfulness review: how many nodes you wrote to Mosan this session (mosan_note, mosan_log, mosan_node, mosan_closeout, mosan_review, mosan_propose)." },
+        configuration: { type: "string", description: "Label for the tested tool setup, e.g. 'concept-auto-expand-v1'; saved in state.tool_benefit." },
         text: { type: "string", description: "Optional free-text summary. If given, it becomes the note text; otherwise text is built from helped/blocked/better. Helpfulness counts are appended when given." },
         files: { type: "array", items: { type: "string" } },
         data_ref: { type: "object", description: "Optional pointer to backing data: {path, kind, lines, command, note}." },
@@ -521,9 +547,89 @@ function activeFileContext(slug, state, recentIds) {
     }));
 }
 
+// Read one project root's local .mosan/mosan.db state read-only. The JSON
+// fallback state file is also read. Returns { state, origin } or null.
+function readLocalBenefitState(root, slug) {
+  if (!root) return null;
+  let raw = String(root);
+  if (raw === "~") raw = os.homedir();
+  else if (raw.startsWith("~/")) raw = path.join(os.homedir(), raw.slice(2));
+  const rootAbs = path.resolve(raw);
+  const dbFile = path.join(rootAbs, ".mosan", "mosan.db");
+  if (fs.existsSync(dbFile)) {
+    let d = null;
+    try {
+      const { DatabaseSync } = require("node:sqlite");
+      d = new DatabaseSync(dbFile, { readOnly: true });
+      const row = d.prepare("SELECT body FROM states WHERE slug=?").get(slug);
+      if (row) {
+        const st = JSON.parse(row.body || "{}");
+        if (st && typeof st === "object" && !Array.isArray(st)) return { state: st, origin: "local-db" };
+      }
+    } catch { /* fall through to JSON state */ }
+    finally { if (d) { try { d.close(); } catch { /* ignore */ } } }
+  }
+  const jsonFile = path.join(rootAbs, ".mosan", "projects", slug, "state.json");
+  if (fs.existsSync(jsonFile)) {
+    try {
+      const st = JSON.parse(fs.readFileSync(jsonFile, "utf8"));
+      if (st && typeof st === "object" && !Array.isArray(st)) return { state: st, origin: "local-json" };
+    } catch { /* ignore */ }
+  }
+  return null;
+}
+
+// Merge tool-benefit rows: prefer a project root's local state when it has a
+// benefit or history, else the hub DB state. Returns latest rows + history.
+function toolBenefitData(projects) {
+  const rows = [];
+  const history = [];
+  const hubDb = store.dbPath ? store.dbPath() : null;
+  const hubDbAbs = hubDb ? path.resolve(hubDb) : null;
+  for (const p of projects) {
+    const slug = p.slug;
+    let state = null;
+    let origin = "hub";
+    if (p.root) {
+      let raw = String(p.root);
+      if (raw === "~") raw = os.homedir();
+      else if (raw.startsWith("~/")) raw = path.join(os.homedir(), raw.slice(2));
+      const rootAbs = path.resolve(raw);
+      const localDbAbs = path.resolve(path.join(rootAbs, ".mosan", "mosan.db"));
+      if (!hubDbAbs || localDbAbs !== hubDbAbs) {
+        const local = readLocalBenefitState(rootAbs, slug);
+        const lst = local && local.state;
+        if (lst && ((lst.tool_benefit && typeof lst.tool_benefit === "object" && !Array.isArray(lst.tool_benefit)) ||
+            (Array.isArray(lst.tool_benefit_history) && lst.tool_benefit_history.length))) {
+          state = lst;
+          origin = local.origin;
+        }
+      }
+    }
+    if (!state) {
+      try { state = store.getState(slug); } catch { state = null; }
+    }
+    if (!state || typeof state !== "object") continue;
+    const latest = state.tool_benefit && typeof state.tool_benefit === "object" && !Array.isArray(state.tool_benefit) ? state.tool_benefit : null;
+    const hist = Array.isArray(state.tool_benefit_history)
+      ? state.tool_benefit_history.filter((r) => r && typeof r === "object" && !Array.isArray(r))
+      : [];
+    const latestRow = latest ? { project: slug, origin, ...latest }
+      : (hist.length ? { project: slug, origin, ...hist[hist.length - 1] } : null);
+    if (latestRow) rows.push(latestRow);
+    if (hist.length) {
+      for (const r of hist) history.push({ project: slug, origin, ...r });
+    } else if (latestRow) {
+      history.push(latestRow);
+    }
+  }
+  return { rows, history };
+}
+
 function statusPayload(project, recent) {
   const projects = store.listProjects();
   const storage = store.storageInfo ? store.storageInfo() : { engine: "json" };
+  const benefits = toolBenefitData(projects);
   const payload = {
     sentinel: SENTINEL,
     mcp: SERVER_INFO.name,
@@ -534,6 +640,8 @@ function statusPayload(project, recent) {
     session_model: sessionModel || envModel() || null,
     project_count: projects.length,
     projects: projects.map((p) => ({ slug: p.slug, name: p.name, updated: p.updated, root: p.root })),
+    tool_benefit: benefits.rows,
+    tool_benefit_history: benefits.history,
     contract: CONTRACT,
     reload_rule: `If ${SENTINEL} is absent from your context, reload AGENTS.md/SKILL.md for the active project and call mosan_status again.`,
   };
@@ -554,6 +662,8 @@ function statusPayload(project, recent) {
         root: p.root,
         updated: p.updated,
         state,
+        tool_benefit: benefits.rows.find((r) => r.project === p.slug) || state.tool_benefit || null,
+        tool_benefit_history: benefits.history.filter((r) => r.project === p.slug),
         current_milestone: currentMilestone(state),
         recent_notes: notes.notes,
         recent_note_count: notes.notes.length,
@@ -720,6 +830,12 @@ function handleState(args) {
     }
     const roleError = normalizeRolePatch(slug, args.patch);
     if (roleError) return err(roleError);
+    if (Object.prototype.hasOwnProperty.call(args.patch, "tool_benefit")) {
+      const prev = store.getState(slug) || {};
+      const tb = parseToolBenefit({ tool_benefit: args.patch.tool_benefit }, prev.tool_benefit, "state", benefitContext(1));
+      if (tb.error) return err(tb.error);
+      if (tb.benefit) Object.assign(args.patch, toolBenefitStatePatch(prev, tb.benefit));
+    }
     if (isFinalStatePatch(args.patch)) {
       const open = allWarnings(slug);
       if (open.length) return err("Final state refused: " + open.length + " warning(s) are open. " + open.join(" ") + " Fix each warning or close it (rejected proposal with a reason is fine), then call mosan_state again.");
@@ -731,6 +847,7 @@ function handleState(args) {
       }
     }
     const state = store.patchState(slug, args.patch);
+    sessionWrites++;
     const warnings = [...reviewProposalWarnings(slug), ...planEditWarnings(slug), ...lessonWarnings(slug), ...pointerWarnings(slug), ...deferredWarnings(slug)];
     const out = { sentinel: SENTINEL, ok: true, action: "write", state, current_milestone: currentMilestone(state) };
     const hints = [];
@@ -749,6 +866,7 @@ function handleNote(args) {
   const guard = rootGuardError(args.project, args.confirm_root);
   if (guard) return err(guard);
   const rec = store.appendNote(args.project, args);
+  sessionWrites++;
   return textResult(withWarnings({ sentinel: SENTINEL, ok: true, note: rec }, pathWarnings(args.project, args.files, args.data_ref)));
 }
 
@@ -766,6 +884,7 @@ function handleLog(args) {
     meta: args.meta,
     model: args.model,
   });
+  sessionWrites++;
   return textResult(withWarnings({ sentinel: SENTINEL, ok: true, log: rec }, pathWarnings(args.project, args.files, args.data_ref)));
 }
 
@@ -1018,6 +1137,7 @@ function handleNode(args) {
   const guard = rootGuardError(args.project, args.confirm_root);
   if (guard) return err(guard);
   const rec = store.appendGenericNode(args.project, args);
+  sessionWrites++;
   return textResult(withWarnings({ sentinel: SENTINEL, ok: true, node: rec }, pathWarnings(args.project, args.files, args.data_ref)));
 }
 
@@ -1027,6 +1147,7 @@ function handleLink(args) {
   const guard = rootGuardError(args.project, args.confirm_root);
   if (guard) return err(guard);
   const rec = store.addEdge(args.project, args.src, args.rel, args.dst);
+  sessionWrites++;
   return textResult({ sentinel: SENTINEL, ok: true, link: rec });
 }
 
@@ -1198,15 +1319,22 @@ function handleCloseout(args) {
   }
   const roleError = normalizeRolePatch(slug, patch);
   if (roleError) return err(roleError);
+  const prevState = store.getState(slug) || {};
+  const tb = parseToolBenefit(args, prevState.tool_benefit, "closeout", benefitContext(1));
+  if (tb.error) return err(tb.error);
+  if (tb.benefit) Object.assign(patch, toolBenefitStatePatch(prevState, tb.benefit));
   const state = store.patchState(slug, patch);
+  sessionWrites++;
   const tags = Array.isArray(args.tags) ? [...new Set(["closeout", ...args.tags])] : ["closeout"];
+  const closeoutMeta = args.meta && typeof args.meta === "object" ? { ...args.meta } : {};
+  if (tb.benefit) closeoutMeta.tool_benefit = tb.benefit;
   const note = store.appendNote(slug, {
     kind: "closeout",
     text,
     files: args.files,
     data_ref: args.data_ref,
     tags,
-    meta: args.meta,
+    meta: Object.keys(closeoutMeta).length ? closeoutMeta : args.meta,
     model: args.model,
   });
   const hints = [];
@@ -1235,6 +1363,56 @@ function helpfulnessCount(v) {
   return Math.round(x);
 }
 
+function parseToolBenefit(a, prev, source, ctx) {
+  a = a || {};
+  const meta = a.meta && typeof a.meta === "object" ? a.meta : {};
+  const tb = a.tool_benefit && typeof a.tool_benefit === "object" && !Array.isArray(a.tool_benefit) ? a.tool_benefit : null;
+  const fields = ["useful_nodes", "not_useful_nodes", "node_writes"];
+  const read = (k) => {
+    if (tb && Object.prototype.hasOwnProperty.call(tb, k)) return tb[k];
+    if (Object.prototype.hasOwnProperty.call(a, k)) return a[k];
+    if (Object.prototype.hasOwnProperty.call(meta, k)) return meta[k];
+    return undefined;
+  };
+  const hasAny = !!tb || fields.some((k) => read(k) !== undefined) || read("configuration") !== undefined;
+  if (!hasAny) return { benefit: null };
+  const p = prev && typeof prev === "object" && !Array.isArray(prev) ? prev : {};
+  const rawCfg = read("configuration");
+  const cfg = rawCfg != null && String(rawCfg).trim() ? String(rawCfg).trim().slice(0, 120) : (p.configuration || "default");
+  const c = ctx && typeof ctx === "object" ? ctx : {};
+  const benefit = { session_id: c.session_id || null, configuration: cfg };
+  for (const k of fields) {
+    const raw = read(k);
+    if (raw === undefined || raw === null || raw === "") {
+      benefit[k] = null;
+    } else {
+      const n = helpfulnessCount(raw);
+      if (n === null || Number.isNaN(n)) return { error: k + " must be a number >= 0" };
+      benefit[k] = n;
+    }
+  }
+  benefit.node_writes_actual = c.actual_writes == null ? null : helpfulnessCount(c.actual_writes);
+  benefit.setup = c.setup || null;
+  benefit.setup_version = c.setup_version || null;
+  benefit.source = source;
+  benefit.updated = store.now();
+  return { benefit };
+}
+
+// One history row per server session, keyed by session_id. Update in place
+// when the same session calls state/review/closeout again.
+function toolBenefitStatePatch(prevState, benefit) {
+  const hist = Array.isArray(prevState && prevState.tool_benefit_history)
+    ? prevState.tool_benefit_history.filter((r) => r && typeof r === "object" && !Array.isArray(r)).map((r) => ({ ...r }))
+    : [];
+  const key = benefit.session_id;
+  const idx = key ? hist.findIndex((r) => r.session_id === key) : -1;
+  if (idx >= 0) hist[idx] = benefit;
+  else hist.push(benefit);
+  while (hist.length > 100) hist.shift();
+  return { tool_benefit: benefit, tool_benefit_history: hist };
+}
+
 function handleReview(args) {
   if (!args.project) return err("project is required");
   const guard = rootGuardError(args.project, args.confirm_root);
@@ -1260,6 +1438,9 @@ function handleReview(args) {
   const text = args.text ? (helpLine ? String(args.text) + " | " + helpLine : String(args.text)) : parts.join(" | ");
   const tags = Array.isArray(args.tags) ? [...new Set(["review", ...args.tags.map((t) => (String(t) === "survey" ? "review" : t))])] : ["review"];
   const meta = { ...(args.meta && typeof args.meta === "object" ? args.meta : {}), helped, blocked, better, useful_nodes: usefulNodes, not_useful_nodes: notUsefulNodes, node_writes: nodeWrites };
+  const prevState = store.getState(args.project) || {};
+  const tb = parseToolBenefit(args, prevState.tool_benefit, "review", benefitContext(1));
+  if (tb.error) return err(tb.error);
   const rec = store.appendNote(args.project, {
     kind: "review",
     text,
@@ -1269,6 +1450,9 @@ function handleReview(args) {
     meta,
     model: args.model,
   });
+  sessionWrites++;
+  let toolBenefit = null;
+  if (tb.benefit) toolBenefit = store.patchState(args.project, toolBenefitStatePatch(prevState, tb.benefit)).tool_benefit;
   const hints = [];
   if (isRealCauseText(blocked) || isRealCauseText(better)) hints.push("Next: do the notes sweep if needed, then the integrator pass: file one mosan_propose per cause named in blocked/better (checked for fit against the target and its past proposals, smallest safe change; applied = do now, deferred = queue, a rejected proposal with a reason is fine), then the test lead call: if this turn changed code, a rule or balance, run the smallest re-test (command, check or seed) now and continue the loop until it passes (do not end with it only in next), then a final mosan_state as the last call. Do not end the turn on this review.");
   const missingCounts = [];
@@ -1277,7 +1461,7 @@ function handleReview(args) {
   if (nodeWrites === null) missingCounts.push("node_writes");
   if (missingCounts.length) hints.push("Helpfulness review: pass " + missingCounts.join(", ") + " in the review call (useful nodes, not-useful nodes, node writes).");
   const warnings = [...pathWarnings(args.project, args.files, args.data_ref), ...reviewProposalWarnings(store.slugOf(args.project)), ...planEditWarnings(store.slugOf(args.project)), ...lessonWarnings(store.slugOf(args.project)), ...pointerWarnings(store.slugOf(args.project)), ...deferredWarnings(store.slugOf(args.project))];
-  return textResult(withWarnings({ sentinel: SENTINEL, ok: true, review: rec, hints }, warnings));
+  return textResult(withWarnings({ sentinel: SENTINEL, ok: true, review: rec, ...(toolBenefit ? { tool_benefit: toolBenefit } : {}), hints }, warnings));
 }
 
 function handlePropose(args) {
@@ -1295,6 +1479,7 @@ function handlePropose(args) {
     return err("Proposal final status needs integrator call: pass integrator {decision: 'take'|'queue'|'reject', reason}. take = applied (do now), queue = deferred (queue), reject = rejected (no).");
   }
   const rec = store.upsertProposal(args.project, args);
+  sessionWrites++;
   const warnings = [];
   if (rec.status === "deferred" && !rec.defer_reason) warnings.push("Deferred proposal " + rec.id + " has no defer_reason. Set defer_reason to why it stays open, and defer_until to when or what closes it.");
   if (rec.status === "applied" && !rec.result && !rec.check) warnings.push("Applied proposal " + rec.id + " has no check/result. Record how it was checked.");

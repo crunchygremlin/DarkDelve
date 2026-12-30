@@ -273,7 +273,7 @@ function patchState(name, patch) {
     const r = d.prepare("SELECT body FROM states WHERE slug=?").get(slug);
     const cur = r ? JSON.parse(r.body) : { project: slug, active_files: [], invariants: [], open_questions: [] };
     // Plan mode state fields (mosan: p_mxzyjnso_7deb15); role calls (mosan: p_my005jtj_8358f0).
-    const allowed = ["step", "next", "last_result", "active_files", "invariants", "open_questions", "goal", "blocked", "plan", "milestones", "playtest", "director"];
+    const allowed = ["step", "next", "last_result", "active_files", "invariants", "open_questions", "goal", "blocked", "plan", "milestones", "playtest", "director", "tool_benefit", "tool_benefit_history"];
     for (const k of allowed) {
       if (Object.prototype.hasOwnProperty.call(patch, k)) cur[k] = patch[k];
     }

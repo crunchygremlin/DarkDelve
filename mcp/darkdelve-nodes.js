@@ -151,8 +151,90 @@ function like(s) {
   return "%" + String(s).toLowerCase().replace(/[%_\\]/g, "\\$&") + "%";
 }
 
-// filters: kind, tag, concept (edges dst), contains (text), file (meta.path or
-// file: edge), id, related_to, depth. All reads are SELECT only.
+const KIND_RANK = { gotcha: 0, rule: 1, procedure: 2, "roo-mode": 3, command: 4, query: 5, decision: 6, result: 7, question: 8, "playtest-run": 9, item: 10, monster: 10, level: 10, "level-theme": 11, area: 10, "table-row": 12, note: 13, "doc-map": 14, "table-intro": 15, code: 16, "resource-file-graph": 17 };
+
+function normConceptKey(v) {
+  return String(v == null ? "" : v).trim().toLowerCase().replace(/_/g, "").replace(/\s+/g, " ");
+}
+
+// Resolve a concept filter value. Full concept:* ids pass through. A bare
+// name matches existing concept leaves exactly; several matches are ambiguous.
+function resolveConcept(input) {
+  const raw = String(input == null ? "" : input).trim();
+  if (!raw) return { concept: null, candidates: [] };
+  if (/^concept:/i.test(raw)) return { concept: raw, candidates: [], exact: true };
+  const d = openDb();
+  if (!d) return { concept: null, candidates: [] };
+  try {
+    const s = slug();
+    const vocab = new Set();
+    for (const r of d.prepare("SELECT DISTINCT dst FROM edges WHERE project=? AND dst LIKE 'concept:%'").all(s)) vocab.add(r.dst);
+    for (const r of d.prepare("SELECT DISTINCT json_extract(body,'$.meta.concept') AS c FROM nodes WHERE project=?").all(s)) {
+      if (r.c && String(r.c).indexOf("concept:") === 0) vocab.add(String(r.c));
+    }
+    const norm = normConceptKey(raw);
+    const wantsFamily = /^[a-z][a-z0-9_-]*:/i.test(raw);
+    const candidates = [];
+    for (const dst of vocab) {
+      const body = dst.slice("concept:".length);
+      const idx = body.indexOf(":");
+      const leaf = normConceptKey(idx >= 0 ? body.slice(idx + 1) : body);
+      const full = normConceptKey(body);
+      if (wantsFamily ? full === norm : leaf === norm) candidates.push(dst);
+    }
+    const uniq = [...new Set(candidates)];
+    if (uniq.length === 1) return { concept: uniq[0], candidates: uniq, exact: true };
+    return { concept: null, candidates: uniq };
+  } finally { d.close(); }
+}
+
+// Resolve a tag filter. Exact tag wins; a bare step name falls back to
+// step:<slug> when that tag exists.
+function resolveTagFilter(d, s, rawTag) {
+  const raw = String(rawTag == null ? "" : rawTag);
+  if (!raw) return null;
+  const exact = d.prepare("SELECT 1 AS c FROM tags WHERE project=? AND tag=? LIMIT 1").get(s, raw);
+  if (exact) return raw;
+  if (!raw.includes(":")) {
+    const stepTag = "step:" + stepSlug(raw);
+    const step = d.prepare("SELECT 1 AS c FROM tags WHERE project=? AND tag=? LIMIT 1").get(s, stepTag);
+    if (step) return stepTag;
+  }
+  return raw;
+}
+
+// Rank any filter result: title/tag match first, then useful kind, then newest.
+function normTermKey(v) {
+  return String(v == null ? "" : v).trim().toLowerCase().replace(/\s+/g, " ");
+}
+function queryMatchScore(n, term, seq) {
+  let boost = 0;
+  const key = normTermKey(term);
+  if (key) {
+    const keyNoSpace = key.replace(/\s+/g, "");
+    const keyConcept = normConceptKey(key);
+    for (const t of (n.tags || []).map((x) => String(x).toLowerCase())) {
+      const tagLeaf = t.includes(":") ? t.slice(t.indexOf(":") + 1) : t;
+      if (t === key || tagLeaf === key || tagLeaf.replace(/_/g, "") === keyNoSpace ||
+          (t.startsWith("plan:") && normConceptKey(t.slice(5)) === keyConcept) ||
+          (t.startsWith("subject:") && normConceptKey(t.slice(8)) === keyConcept)) { boost += 4; break; }
+      if (key.length >= 3 && (t.includes(key) || tagLeaf.includes(key))) { boost += 2; break; }
+    }
+    const title = normTermKey(n.title || "");
+    if (title) {
+      if (title === key || title.replace(/^the /, "") === key || normConceptKey(title) === keyConcept) boost += 3;
+      else if (key.length >= 3 && title.includes(key)) boost += 2;
+      else if (key.length >= 3) {
+        const tokens = key.split(/[^a-z0-9]+/).filter((w) => w.length >= 3);
+        if (tokens.length > 1 && tokens.every((w) => title.includes(w))) boost += 1;
+      }
+    }
+  }
+  return { boost, kindRank: KIND_RANK[n.kind] == null ? 50 : KIND_RANK[n.kind], seq };
+}
+
+// filters: kind, tag, concept (edges dst or exact leaf), contains (text), file
+// (meta.path or file: edge), id, related_to, depth. All reads are SELECT only.
 function queryNodes(f) {
   f = f || {};
   const limit = Math.min(Math.max(parseInt(f.limit || 10, 10) || 10, 1), 50);
@@ -161,42 +243,79 @@ function queryNodes(f) {
   try {
     const s = slug();
     const sc = schema();
+    let conceptTarget = null;
+    if (f.concept) {
+      const rc = resolveConcept(f.concept);
+      if (rc.candidates.length > 1) {
+        return { db: store.dbPath(), total: 0, nodes: [], ambiguous_concepts: rc.candidates.slice(0, 12) };
+      }
+      conceptTarget = rc.concept || String(f.concept);
+    }
+    const tagTarget = f.tag ? resolveTagFilter(d, s, f.tag) : null;
+    let fileRel = null;
     const where = ["n.project=?"];
     const params = [s];
     if (f.id) { where.push("n.id=?"); params.push(String(f.id)); }
     if (f.kind) { where.push("n.kind=?"); params.push(String(f.kind)); }
     if (f.contains) {
-      where.push("lower(n.text) LIKE ? ESCAPE '\\'");
-      params.push(like(f.contains));
+      const pat = like(f.contains);
+      where.push("(lower(n.text) LIKE ? ESCAPE '\\' OR (json_valid(n.body) AND lower(COALESCE(json_extract(n.body,'$.meta.title'),'')) LIKE ? ESCAPE '\\') OR EXISTS (SELECT 1 FROM tags t WHERE t.project=n.project AND t.node_id=n.id AND lower(t.tag) LIKE ? ESCAPE '\\'))");
+      params.push(pat, pat, pat);
     }
-    if (f.tag) {
+    if (tagTarget) {
       where.push("EXISTS (SELECT 1 FROM tags t WHERE t.project=n.project AND t.node_id=n.id AND t.tag=?)");
-      params.push(String(f.tag));
+      params.push(tagTarget);
     }
-    if (f.concept) {
+    if (conceptTarget) {
       where.push("EXISTS (SELECT 1 FROM edges e WHERE e.project=n.project AND e.src=n.id AND e.dst=?)");
-      params.push(String(f.concept));
+      params.push(conceptTarget);
     }
     if (f.file) {
-      const rel = resolveFile(sc, f.file);
+      fileRel = resolveFile(sc, f.file);
       where.push("(EXISTS (SELECT 1 FROM edges e2 WHERE e2.project=n.project AND e2.src=n.id AND e2.rel IN ('file','in_file') AND e2.dst=?) OR json_extract(n.body,'$.meta.path')=?)");
-      params.push("file:" + rel, rel);
+      params.push("file:" + fileRel, fileRel);
     }
     if (f.related_to) {
       const rel = relatedNodes({ to: f.related_to, depth: f.depth, limit: 50 });
-      if (!rel.nodes.length) return { db: store.dbPath(), total: 0, nodes: [] };
+      if (!rel.nodes.length) return { db: store.dbPath(), total: 0, nodes: [], resolved_concept: conceptTarget, resolved_tag: tagTarget };
       where.push("n.id IN (" + rel.nodes.map(() => "?").join(",") + ")");
       params.push(...rel.nodes.map((n) => n.id));
     }
-    const sql = "SELECT n.* FROM nodes n WHERE " + where.join(" AND ") + " ORDER BY n.seq DESC LIMIT ?";
-    params.push(limit);
-    const rows = d.prepare(sql).all(...params);
-    const nodes = rows.map((row) => {
+    let rankTerm = "";
+    if (f.contains) rankTerm = String(f.contains);
+    else if (conceptTarget) rankTerm = conceptTarget.slice(conceptTarget.indexOf(":") + 1).split(":").pop() || conceptTarget;
+    else if (tagTarget) rankTerm = tagTarget.includes(":") ? tagTarget.slice(tagTarget.indexOf(":") + 1) : tagTarget;
+    else if (f.file) {
+      const rel = resolveFile(sc, f.file);
+      const base = String(rel || f.file).replace(/\\/g, "/").split("/").pop() || "";
+      rankTerm = base.replace(/\.[^.]+$/, "");
+    }
+    const sql = "SELECT n.* FROM nodes n WHERE " + where.join(" AND ") + " ORDER BY n.seq DESC";
+    const allRows = d.prepare(sql).all(...params);
+    let rows = allRows;
+    if (allRows.length) {
+      rows = allRows.map((row, i) => {
+        const n = shape(row);
+        const score = queryMatchScore(n, rankTerm, i);
+        if (fileRel) {
+          const norm = (v) => String(v == null ? "" : v).replace(/\\/g, "/");
+          const exactFile = (n.files || []).some((x) => norm(x) === fileRel) || (n.meta && norm(n.meta.path) === fileRel);
+          if (exactFile) score.boost = Math.max(score.boost, 2) + 8;
+        }
+        return { row, n, ...score };
+      }).sort((a, b) => b.boost - a.boost || a.kindRank - b.kindRank || a.seq - b.seq).map((x) => x.row);
+    }
+    const limited = rows.slice(0, limit);
+    const nodes = limited.map((row) => {
       const n = shape(row);
       n.links = linksFor(d, s, n.id, 12);
       return n;
     });
-    return { db: store.dbPath(), total: nodes.length, nodes };
+    return {
+      db: store.dbPath(), total: rows.length, nodes,
+      ...(conceptTarget ? { resolved_concept: conceptTarget } : {}),
+      ...(tagTarget && tagTarget !== String(f.tag) ? { resolved_tag: tagTarget } : {}),
+    };
   } finally { d.close(); }
 }
 
@@ -248,6 +367,80 @@ function relatedNodes(f) {
     }
     out.sort((a, b) => a.dist - b.dist);
     return { db: store.dbPath(), target, nodes: out.slice(0, limit), total: out.length };
+  } finally { d.close(); }
+}
+
+const EXPAND_RELS = new Set(["part_of", "see_also", "evidence", "evidence_of", "mentions", "supersedes", "verifies", "requires", "blocks", "applies_to", "caused_by", "in_depth", "killed_by", "from_review", "references", "variant_of", "next", "has_problem", "uses_tactic", "uses_method", "countered_by"]);
+const SMALL_CONCEPT_LIMIT = 25;
+
+// Auto graph expansion from the top hits. Direct meaningful edges first; then
+// a concept hop only for small concepts. Skips file, in_file, contains, about,
+// is_a and data_ref auto links.
+function expandRelated(f) {
+  f = f || {};
+  const seeds = (Array.isArray(f.seeds) ? f.seeds : []).map(String).filter(Boolean).slice(0, 3);
+  const exclude = new Set((Array.isArray(f.exclude) ? f.exclude : []).map(String));
+  const limit = Math.min(Math.max(parseInt(f.limit || 8, 10) || 8, 1), 10);
+  const out = { seed_ids: seeds, nodes: [], next_searches: [] };
+  const d = openDb();
+  if (!d || !seeds.length) { if (d) d.close(); return out; }
+  try {
+    const s = slug();
+    const seedSet = new Set(seeds);
+    const cand = new Map();
+    for (const seedId of seeds) {
+      const rows = d.prepare("SELECT src, rel, dst FROM edges WHERE project=? AND (src=? OR dst=?)").all(s, seedId, seedId);
+      for (const r of rows) {
+        const isOut = r.src === seedId;
+        const other = isOut ? r.dst : r.src;
+        if (!other || other === seedId) continue;
+        if (String(other).startsWith("file:") || String(other).startsWith("concept:")) continue;
+        if (!EXPAND_RELS.has(r.rel)) continue;
+        if (exclude.has(other) || seedSet.has(other) || cand.has(other)) continue;
+        cand.set(other, { id: other, rel: r.rel, dir: isOut ? "out" : "in", hop: 1, via: seedId, through: null });
+      }
+    }
+    if (cand.size < limit) {
+      const concepts = new Map();
+      for (const seedId of seeds) {
+        for (const r of d.prepare("SELECT dst FROM edges WHERE project=? AND src=? AND rel IN ('about','is_a') AND dst LIKE 'concept:%'").all(s, seedId)) {
+          if (!concepts.has(r.dst)) concepts.set(r.dst, seedId);
+        }
+      }
+      for (const [dst, seedId] of concepts) {
+        const linked = d.prepare("SELECT n.id FROM nodes n WHERE n.project=? AND n.id IN (SELECT e.src FROM edges e WHERE e.project=? AND e.rel IN ('about','is_a') AND e.dst=?)").all(s, s, dst);
+        if (!linked.length || linked.length > SMALL_CONCEPT_LIMIT) continue;
+        for (const r of linked) {
+          if (exclude.has(r.id) || seedSet.has(r.id) || cand.has(r.id)) continue;
+          cand.set(r.id, { id: r.id, rel: "about", dir: "out", hop: 2, via: seedId, through: dst });
+        }
+        if (cand.size >= limit * 2) break;
+      }
+    }
+    if (!cand.size) return out;
+    const ids = [...cand.keys()];
+    const rows = d.prepare("SELECT * FROM nodes WHERE project=? AND id IN (" + ids.map(() => "?").join(",") + ")").all(s, ...ids);
+    const byId = new Map(rows.map((r) => [r.id, r]));
+    const items = [];
+    for (const [id, c] of cand) {
+      const row = byId.get(id);
+      if (!row) continue;
+      const n = shape(row);
+      items.push({ ...c, kind: n.kind, title: n.title, text: n.text, seq: row.seq || 0 });
+    }
+    items.sort((a, b) => a.hop - b.hop || (KIND_RANK[a.kind] == null ? 50 : KIND_RANK[a.kind]) - (KIND_RANK[b.kind] == null ? 50 : KIND_RANK[b.kind]) || b.seq - a.seq);
+    const picked = items.slice(0, limit);
+    out.nodes = picked.map((it) => ({
+      id: it.id, kind: it.kind, title: it.title,
+      text: String(it.text || "").replace(/\s+/g, " ").slice(0, 200),
+      rel: it.rel, dir: it.dir, hop: it.hop, via: it.via, through: it.through,
+    }));
+    const suggestions = [];
+    const add = (sug) => { if (sug && !suggestions.includes(sug) && suggestions.length < 4) suggestions.push(sug); };
+    for (const seedId of seeds.slice(0, 2)) add("related_to=" + seedId + " depth=2 limit=20");
+    for (const it of picked.slice(0, 2)) add("id=" + it.id);
+    out.next_searches = suggestions;
+    return out;
   } finally { d.close(); }
 }
 
@@ -364,7 +557,7 @@ module.exports = {
   schemaText,
   resolveFile,
   queryNodes,
-  relatedNodes,
+  relatedNodes, resolveConcept, expandRelated,
   resolveTopics,
   topicNodes,
   missingFilters,
