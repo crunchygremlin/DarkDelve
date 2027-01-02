@@ -47,6 +47,7 @@ def test_console_key_mapping_creates_wait_event_for_e():
         (",", tcod.event.KeySym.COMMA),
         (".", tcod.event.KeySym.PERIOD),
         ("e", tcod.event.KeySym.E),
+        ("b", tcod.event.KeySym.B),
     ],
 )
 def test_console_key_mapping_creates_action_events(key, expected_sym):

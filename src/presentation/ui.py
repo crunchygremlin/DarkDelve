@@ -251,6 +251,29 @@ class UI:
         )
         self._render_text(0, self.ui_y, status[:self.console_width], COLORS['text'])
         self._render_text(0, self.ui_y + 1, "WASD=Move  E=Wait  I=Inv  C=Char  ,=Pickup  >=Down  <=Up  ESC=Menu", COLORS['text_dim'])
+        # Stair indicator: show when player is standing on a stair tile
+        if game is not None:
+            stair_down = getattr(game, 'stair_down_pos', None)
+            stair_up = getattr(game, 'stair_up_pos', None)
+            px, py = getattr(player, 'x', None), getattr(player, 'y', None)
+            on_down = stair_down and px == stair_down[0] and py == stair_down[1]
+            on_up = stair_up and px == stair_up[0] and py == stair_up[1]
+            if on_down:
+                self._render_text(0, self.ui_y + 5, "YOU ARE ON STAIRS DOWN - press > to descend", COLORS['gold'])
+            elif on_up:
+                self._render_text(0, self.ui_y + 5, "YOU ARE ON STAIRS UP - press < to ascend", COLORS['gold'])
+
+        # MAPINFO: expose player/stairs world coordinates to LLM playtesters
+        # (console frames only show the viewport, so off-screen stairs are invisible).
+        if game is not None:
+            px, py = getattr(player, "x", None), getattr(player, "y", None)
+            stair_down = getattr(game, "stair_down_pos", None)
+            stair_up = getattr(game, "stair_up_pos", None)
+            if px is not None and py is not None:
+                down = f"({stair_down[0]},{stair_down[1]})" if stair_down else "?"
+                up = f"({stair_up[0]},{stair_up[1]})" if stair_up else "?"
+                info = f"MAPINFO player=({px},{py}) stairs_down={down} stairs_up={up}"
+                self._render_text(0, self.ui_y + 1, info[:self.console_width], COLORS["text_dim"])
 
         if game is not None:
             self.render_combat_messages(game)

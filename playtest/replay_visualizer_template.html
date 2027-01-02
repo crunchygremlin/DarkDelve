@@ -1,0 +1,907 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DarkDelve — Run Replay Visualizer</title>
+<style>
+  :root {
+    --bg: #0a0c12; --panel: #12151f; --line: #242a3c; --text: #e6e9f2; --muted: #8a92a8;
+    --accent: #ffd43b; --good: #69db7c; --bad: #ff6b6b;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 14px; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: #0d1018; position: sticky; top: 0; z-index: 20; }
+  h1 { font-size: 18px; margin: 0; letter-spacing: .5px; white-space: nowrap; }
+  h1 span { color: var(--accent); font-weight: 500; font-size: 13px; margin-left: 4px; }
+  .run-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .run-tab { background: var(--panel); border: 1px solid var(--line); color: var(--text); border-radius: 8px; padding: 5px 10px; cursor: pointer; text-align: left; display: flex; flex-direction: column; gap: 2px; min-width: 200px; font-family: inherit; }
+  .run-tab:hover { border-color: #3b4561; background: #171c2b; }
+  .run-tab.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; background: #1a1d2a; }
+  .run-sub { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+  .status.ok { color: var(--good); } .status.bad { color: var(--bad); } .status.mid { color: var(--accent); }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: 12px; padding: 12px; align-items: start; }
+  .left, .right { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+  .panel h2 { font-size: 12.5px; margin: 0 0 8px; text-transform: uppercase; letter-spacing: .8px; color: #c6cde0; }
+  .panel h3 { font-size: 11.5px; margin: 10px 0 4px; color: #b7bfd6; text-transform: uppercase; letter-spacing: .5px; }
+  .muted { color: var(--muted); } .small { font-size: 12px; } .mono { font-family: var(--mono); }
+  .map-head { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; margin-bottom: 6px; flex-wrap: wrap; }
+  #levelName { font-weight: 600; color: var(--accent); }
+  #levelMeta { font-size: 12px; }
+  #framePos { font-family: var(--mono); font-size: 12px; color: #cdd5ea; }
+  .map-wrap { position: relative; background: #06070c; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  #mapCanvas { display: block; width: 100%; height: auto; }
+  .tooltip { position: absolute; background: rgba(8, 10, 18, .96); border: 1px solid #3b4561; border-radius: 6px; padding: 6px 8px; font-size: 12px; line-height: 1.35; max-width: 340px; pointer-events: none; z-index: 5; box-shadow: 0 6px 18px rgba(0, 0, 0, .5); }
+  .controls { display: flex; align-items: center; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  button { background: #1b2131; color: var(--text); border: 1px solid #303a55; border-radius: 6px; padding: 5px 9px; cursor: pointer; font-size: 13px; font-family: inherit; }
+  button:hover { background: #232b41; }
+  button.play { background: #1f3b2a; border-color: #2f6b44; min-width: 88px; }
+  button.play.playing { background: #432424; border-color: #7a3b3b; }
+  .controls select { background: #1b2131; color: var(--text); border: 1px solid #303a55; border-radius: 6px; padding: 4px 6px; }
+  #frameSlider { flex: 1 1 160px; accent-color: var(--accent); }
+  #frameLabel { font-family: var(--mono); font-size: 12px; color: #cdd5ea; white-space: nowrap; }
+  .depth-jumps { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 8px; }
+  .depth-btn { padding: 2px 7px; font-size: 11px; font-family: var(--mono); }
+  .depth-btn.active { background: #3a3112; border-color: var(--accent); color: var(--accent); }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 6px; font-size: 11px; color: var(--muted); }
+  .legend span.dot { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .scroll { overflow-y: auto; }
+  .event-log { max-height: 200px; font-size: 12.5px; line-height: 1.45; }
+  .event { padding: 2px 0; border-bottom: 1px dashed #1d2334; }
+  .event:last-child { border-bottom: none; }
+  .ev-meta { font-family: var(--mono); color: var(--muted); font-size: 11px; margin-right: 4px; }
+  .stats { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .stats th { text-align: left; color: var(--muted); font-weight: 500; padding: 2px 8px 2px 0; white-space: nowrap; vertical-align: top; width: 128px; }
+  .stats td { padding: 2px 0; font-family: var(--mono); font-size: 12px; word-break: break-word; }
+  .floor-brief { font-size: 12.5px; line-height: 1.45; }
+  .brief-title { font-weight: 600; color: var(--accent); }
+  .tagline { color: #ffd8a8; }
+  .brief-specials { margin: 2px 0 0; padding-left: 16px; }
+  .brief-specials li { margin: 1px 0; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .chip { background: #1a2032; border: 1px solid #2b3550; border-radius: 999px; padding: 1px 8px; font-size: 11.5px; font-family: var(--mono); }
+  .chip.equipped { border-color: var(--accent); color: #ffe08a; background: #2a2512; }
+  .vis-item { display: inline-block; margin: 2px 8px 2px 0; white-space: nowrap; }
+  .glyph { font-family: var(--mono); font-weight: 700; }
+  .scroll-short { max-height: 110px; overflow-y: auto; }
+  .special-list { max-height: 340px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+  .special-card { background: #161b29; border: 1px solid var(--line); border-left: 4px solid #dee2e6; border-radius: 6px; padding: 6px 8px; }
+  .special-head { display: flex; justify-content: space-between; gap: 6px; align-items: baseline; flex-wrap: wrap; }
+  .special-label { font-weight: 600; font-size: 12.5px; }
+  .mini { font-size: 11px; padding: 1px 6px; font-family: var(--mono); }
+  #itemsTableWrap { max-height: 260px; overflow-y: auto; }
+  .items-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .items-table th { position: sticky; top: 0; background: #12151f; text-align: left; color: var(--muted); font-weight: 500; padding: 3px 4px; border-bottom: 1px solid var(--line); }
+  .items-table td { padding: 3px 4px; border-bottom: 1px dashed #1d2334; vertical-align: top; }
+  .items-table tbody tr { cursor: pointer; }
+  .items-table tbody tr:hover { background: #1a2032; }
+  .num { font-family: var(--mono); white-space: nowrap; }
+  .raw-controls { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+  .raw-json { max-height: 220px; background: #0b0e16; border: 1px solid var(--line); border-radius: 6px; padding: 8px; font-family: var(--mono); font-size: 11.5px; white-space: pre-wrap; word-break: break-word; margin: 0; }
+  a.jump { color: var(--accent); text-decoration: none; font-family: var(--mono); font-size: 11px; }
+  a.jump:hover { text-decoration: underline; }
+  @media (max-width: 1150px) { main { grid-template-columns: 1fr; } .two-col { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>DarkDelve <span>replay visualizer</span></h1>
+  <div id="runTabs" class="run-tabs"></div>
+</header>
+<main>
+  <section class="left">
+    <div class="panel map-panel">
+      <div class="map-head">
+        <div><span id="levelName">—</span> <span id="levelMeta" class="muted"></span></div>
+        <div id="framePos" class="muted"></div>
+      </div>
+      <div class="map-wrap" id="mapWrap">
+        <canvas id="mapCanvas" width="1120" height="602"></canvas>
+        <div id="tooltip" class="tooltip" hidden></div>
+      </div>
+      <div id="mapLegend" class="legend">
+        <span><span class="dot" style="background:#ffffff"></span>@ you</span>
+        <span><span class="dot" style="background:#ff6b6b"></span>monster</span>
+        <span><span class="dot" style="background:#ffa94d"></span>guard</span>
+        <span><span class="dot" style="background:#ff3b3b"></span>boss</span>
+        <span><span class="dot" style="background:#f06595"></span>warden</span>
+        <span><span class="dot" style="background:#ffe066"></span>adventurer</span>
+        <span><span class="dot" style="background:#7ee787"></span>item</span>
+        <span><span class="dot" style="background:#ffd43b"></span>gold / stairs down</span>
+        <span><span class="dot" style="background:#63e6be"></span>stairs up</span>
+        <span><span class="dot" style="background:#b197fc"></span>siphon den</span>
+        <span><span class="dot" style="background:#4dabf7"></span>monster den</span>
+        <span>room outlines = special rooms (dashed = seen, bright = entered)</span>
+      </div>
+      <div class="controls">
+        <button id="btnFirst" type="button" title="First frame (Home)">⏮</button>
+        <button id="btnPrev" type="button" title="Previous frame (←)">◀</button>
+        <button id="btnPlay" type="button" class="play" title="Play / pause (Space)">▶ Play</button>
+        <button id="btnNext" type="button" title="Next frame (→)">▶</button>
+        <button id="btnLast" type="button" title="Last frame (End)">⏭</button>
+        <select id="speedSelect" title="Playback speed">
+          <option value="700">0.5×</option>
+          <option value="350" selected>1×</option>
+          <option value="150">2×</option>
+          <option value="70">4×</option>
+          <option value="25">8×</option>
+          <option value="5">32×</option>
+        </select>
+        <input type="range" id="frameSlider" min="0" max="0" value="0">
+        <span id="frameLabel" class="mono"></span>
+      </div>
+      <div id="depthJumps" class="depth-jumps"></div>
+    </div>
+    <div class="two-col">
+      <div class="panel">
+        <h2>Event log <span class="muted small">(up to this frame)</span></h2>
+        <div id="eventLog" class="scroll event-log"></div>
+      </div>
+      <div class="panel">
+        <h2>This turn's messages</h2>
+        <div id="turnMessages" class="scroll event-log"></div>
+      </div>
+    </div>
+  </section>
+  <aside class="right">
+    <div class="panel">
+      <h2>Data printout <span class="muted small" id="dataTurnLabel"></span></h2>
+      <table id="statsTable" class="stats"></table>
+      <h3>Floor brief</h3>
+      <div id="floorBrief" class="floor-brief"></div>
+      <h3>Inventory <span class="muted small" id="invCount"></span></h3>
+      <div id="inventoryList" class="chips"></div>
+      <h3>Visible entities</h3>
+      <div id="visibleList" class="small scroll-short"></div>
+    </div>
+    <div class="panel">
+      <h2>Special rooms encountered <span class="muted small" id="specialCount"></span></h2>
+      <div id="specialList" class="special-list"></div>
+    </div>
+    <div class="panel">
+      <h2>Items picked up <span class="muted small" id="itemsCount"></span></h2>
+      <div id="itemsTableWrap" class="scroll"></div>
+      <h3>Other pickups</h3>
+      <div id="otherPickups" class="small"></div>
+    </div>
+    <div class="panel">
+      <h2>Raw data</h2>
+      <div class="raw-controls">
+        <button id="btnShowFrame" type="button">Current frame JSON</button>
+        <button id="btnShowRun" type="button">Run summary JSON</button>
+        <button id="btnDownload" type="button">Download replay JSON</button>
+      </div>
+      <pre id="rawJson" class="scroll raw-json"></pre>
+    </div>
+  </aside>
+</main>
+<script>
+const REPLAY_DATA = __REPLAY_DATA__;
+(function () {
+  'use strict';
+
+  const RUNS = (REPLAY_DATA && REPLAY_DATA.runs) || [];
+  const $ = (id) => document.getElementById(id);
+  const canvas = $('mapCanvas');
+  const ctx = canvas.getContext('2d');
+  const CELL = 14;
+
+  const KIND_COLORS = {
+    monster: '#ff6b6b', guard: '#ffa94d', chaser: '#ff4d8d', boss: '#ff3b3b', final: '#ff2e88',
+    adventurer: '#ffe066', item: '#7ee787', gold: '#ffd43b', stone: '#b197fc', milestone: '#ffa94d',
+    clue: '#74c0fc', corpse: '#adb5bd', other: '#ced4da'
+  };
+  const SPECIAL_COLORS = {
+    monster_den: '#4dabf7', guarded_cache: '#ffd43b', siphon_den: '#b197fc', milestone: '#ffa94d',
+    adventurer: '#69db7c', boss: '#ff6b6b', final_challenge: '#f06595'
+  };
+  const SPECIAL_SHORT = {
+    monster_den: 'Monster Den', guarded_cache: 'Guarded Cache', siphon_den: 'Siphon Den',
+    milestone: 'Milestone', adventurer: 'Adventurer', boss: 'Boss Lair', final_challenge: 'Warden'
+  };
+  const SPECIAL_NAMES = {
+    monster_den: 'Monster Den', guarded_cache: 'Guarded Cache Room', siphon_den: 'Siphon Node Den',
+    milestone: 'Milestone Marker', adventurer: 'Fleeing Adventurer', boss: 'Boss Lair',
+    final_challenge: 'Warden Chamber'
+  };
+  const ACTION_LABELS = {
+    w: 'w — move up / attack up', a: 'a — move left / attack left', s: 's — move down / attack down',
+    d: 'd — move right / attack right', ',': ', — pick up / read', '.': '. — pick up',
+    '>': '> — descend stairs', '<': '< — climb stairs', wait: 'wait — no-op turn (item used or idle)'
+  };
+
+  const state = {
+    runIndex: 0,
+    frameIndex: 0,
+    playing: false,
+    timer: null,
+    speed: 350,
+    rawMode: 'frame',
+    exploredCache: null,
+    fovCache: null
+  };
+
+  if (!RUNS.length) {
+    document.body.innerHTML = '<pre style="padding:24px;color:#ddd">No replay data embedded.</pre>';
+    return;
+  }
+
+  // ------------------------------------------------------------------ helpers
+  function getRun() { return RUNS[state.runIndex]; }
+  function getFrames() { return getRun().turns || []; }
+  function getLevel(run, depth) { return (run.levels || {})[String(depth)] || null; }
+  function escapeHtml(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, (ch) => (
+      { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]
+    ));
+  }
+  function itemStats(item) {
+    const parts = [];
+    if (item.damage_bonus) parts.push('+' + item.damage_bonus + ' dmg');
+    if (item.to_hit_bonus) parts.push('+' + item.to_hit_bonus + ' hit');
+    if (item.defense_bonus) parts.push('+' + item.defense_bonus + ' def');
+    const effect = (item.special_effect || '').toLowerCase();
+    if (effect) parts.push(item.effect_strength ? effect + ' ' + item.effect_strength : effect);
+    return parts.join(', ');
+  }
+
+  // ------------------------------------------------------------------ explored / FOV
+  function exploredSetFor(run, depth, idx) {
+    const cache = state.exploredCache;
+    if (cache && cache.runIndex === state.runIndex && cache.depth === depth) {
+      if (idx === cache.index) return cache.set;
+      if (idx === cache.index + 1) {
+        const next = run.turns[idx];
+        if (next && next.depth === depth) {
+          for (const t of next.new_tiles) cache.set.add(t[0] + ',' + t[1]);
+          cache.index = idx;
+          return cache.set;
+        }
+      }
+    }
+    const set = new Set();
+    const frames = run.turns;
+    for (let i = 0; i <= idx; i++) {
+      const f = frames[i];
+      if (f.depth !== depth) continue;
+      for (const t of f.new_tiles) set.add(t[0] + ',' + t[1]);
+    }
+    state.exploredCache = { runIndex: state.runIndex, depth: depth, index: idx, set: set };
+    return set;
+  }
+
+  function fovFor(level, px, py) {
+    const key = state.runIndex + ':' + level.depth + ':' + px + ',' + py;
+    if (state.fovCache && state.fovCache.key === key) return state.fovCache.set;
+    const radius = 8;
+    const set = new Set();
+    const isWall = (x, y) => {
+      const row = level.rows[y];
+      return !row || row[x] === '#' || row[x] === undefined;
+    };
+    const lineClear = (x1, y1) => {
+      let x = px, y = py;
+      const dx = Math.abs(x1 - px), dy = Math.abs(y1 - py);
+      const sx = px < x1 ? 1 : -1, sy = py < y1 ? 1 : -1;
+      let err = dx - dy, guard = 0;
+      while (guard++ < 200) {
+        if (x === x1 && y === y1) return true;
+        const e2 = 2 * err;
+        if (e2 > -dy) { err -= dy; x += sx; }
+        if (e2 < dx) { err += dx; y += sy; }
+        if (x === x1 && y === y1) return true;
+        if (isWall(x, y)) return false;
+      }
+      return false;
+    };
+    const yMin = Math.max(0, py - radius), yMax = Math.min(level.height - 1, py + radius);
+    const xMin = Math.max(0, px - radius), xMax = Math.min(level.width - 1, px + radius);
+    for (let y = yMin; y <= yMax; y++) {
+      for (let x = xMin; x <= xMax; x++) {
+        const ddx = x - px, ddy = y - py;
+        if (ddx * ddx + ddy * ddy > radius * radius + radius) continue;
+        if (x === px && y === py) { set.add(x + ',' + y); continue; }
+        if (lineClear(x, y)) set.add(x + ',' + y);
+      }
+    }
+    state.fovCache = { key: key, set: set };
+    return set;
+  }
+
+  // ------------------------------------------------------------------ map drawing
+  function drawGlyph(x, y, glyph, color, size) {
+    ctx.font = 'bold ' + (size || 13) + 'px ui-monospace, Menlo, Consolas, monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = color;
+    ctx.fillText(glyph, x * CELL + CELL / 2, y * CELL + CELL / 2 + 1);
+  }
+
+  function drawMap(frame) {
+    const run = getRun();
+    const level = getLevel(run, frame.depth);
+    if (!level) return;
+    const w = level.width, h = level.height;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = w * CELL * dpr;
+    canvas.height = h * CELL * dpr;
+    canvas.style.aspectRatio = w + ' / ' + h;
+    canvas.style.maxWidth = (w * CELL) + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = '#06070c';
+    ctx.fillRect(0, 0, w * CELL, h * CELL);
+
+    const explored = exploredSetFor(run, frame.depth, state.frameIndex);
+    const fov = fovFor(level, frame.x, frame.y);
+
+    // tiles
+    for (let y = 0; y < h; y++) {
+      const row = level.rows[y] || '';
+      for (let x = 0; x < w; x++) {
+        const k = x + ',' + y;
+        if (!explored.has(k)) continue;
+        const vis = fov.has(k);
+        if (row[x] === '#') ctx.fillStyle = vis ? '#59648c' : '#2a3045';
+        else ctx.fillStyle = vis ? '#202b47' : '#131924';
+        ctx.fillRect(x * CELL, y * CELL, CELL, CELL);
+      }
+    }
+
+    // special-room outlines (only once seen; brighter when entered)
+    const specials = level.special_rooms || [];
+    for (const sp of specials) {
+      if (sp.discovered_turn == null || sp.discovered_turn > frame.turn) continue;
+      const color = SPECIAL_COLORS[sp.kind] || '#dee2e6';
+      const entered = sp.entered_turn != null && sp.entered_turn <= frame.turn;
+      const rx = sp.x1 * CELL, ry = sp.y1 * CELL;
+      const rw = (sp.x2 - sp.x1 + 1) * CELL, rh = (sp.y2 - sp.y1 + 1) * CELL;
+      ctx.save();
+      ctx.globalAlpha = entered ? 0.16 : 0.06;
+      ctx.fillStyle = color;
+      ctx.fillRect(rx, ry, rw, rh);
+      ctx.globalAlpha = entered ? 0.95 : 0.55;
+      ctx.lineWidth = entered ? 2 : 1.5;
+      ctx.setLineDash(sp.kind === 'monster_den' ? [4, 3] : []);
+      ctx.strokeStyle = color;
+      ctx.strokeRect(rx + 1, ry + 1, rw - 2, rh - 2);
+      ctx.restore();
+      const kinds = (sp.kinds && sp.kinds.length) ? sp.kinds : [sp.kind];
+      const badge = kinds.map((k) => SPECIAL_SHORT[k] || k).join(' + ');
+      ctx.font = '600 10px ui-monospace, Menlo, Consolas, monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+      const textWidth = ctx.measureText(badge).width;
+      const bx = Math.max(0, Math.min(rx + 1, w * CELL - textWidth - 8));
+      const by = Math.max(0, ry - 13);
+      ctx.fillStyle = 'rgba(4, 6, 12, 0.84)';
+      ctx.fillRect(bx, by, textWidth + 6, 12);
+      ctx.fillStyle = color;
+      ctx.fillText(badge, bx + 3, by + 9.5);
+    }
+
+    // stairs
+    if (level.stairs_up) {
+      const k = level.stairs_up[0] + ',' + level.stairs_up[1];
+      if (explored.has(k)) drawGlyph(level.stairs_up[0], level.stairs_up[1], '<', '#63e6be', 13);
+    }
+    if (level.stairs_down) {
+      const k = level.stairs_down[0] + ',' + level.stairs_down[1];
+      if (explored.has(k)) drawGlyph(level.stairs_down[0], level.stairs_down[1], '>', '#ffd43b', 14);
+    }
+
+    // visible entities
+    for (const e of (frame.visible || [])) {
+      const x = e[0], y = e[1], glyph = e[2], kind = e[4], hp = e[5], maxHp = e[6];
+      const color = KIND_COLORS[kind] || '#dee2e6';
+      drawGlyph(x, y, glyph, color, 13);
+      if (maxHp > 0 && ['monster', 'guard', 'chaser', 'boss', 'final', 'adventurer'].includes(kind)) {
+        const ratio = Math.max(0, Math.min(1, hp / maxHp));
+        const bw = CELL - 4;
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+        ctx.fillRect(x * CELL + 2, y * CELL + CELL - 4, bw, 2.5);
+        ctx.fillStyle = kind === 'adventurer' ? '#ffe066' : '#ff6b6b';
+        ctx.fillRect(x * CELL + 2, y * CELL + CELL - 4, bw * ratio, 2.5);
+      }
+    }
+
+    // player
+    ctx.beginPath();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.10)';
+    ctx.arc(frame.x * CELL + CELL / 2, frame.y * CELL + CELL / 2, CELL * 0.8, 0, Math.PI * 2);
+    ctx.fill();
+    drawGlyph(frame.x, frame.y, '@', frame.hp > 0 ? '#ffffff' : '#ff4d4d', 15);
+  }
+
+  // ------------------------------------------------------------------ side panels
+  function renderStats(frame) {
+    const frames = getFrames();
+    const prev = state.frameIndex > 0 ? frames[state.frameIndex - 1] : null;
+    const r = getRun().run || {};
+    const level = getLevel(getRun(), frame.depth);
+    const rows = [];
+    let runLine = (r.name || 'Run') + ' · seed ' + r.seed + ' · ' + r.status;
+    if (r.death_cause) runLine += ' (' + r.death_cause + ')';
+    runLine += r.dm_llm ? ' · DM LLM on' : ' · DM LLM off';
+    rows.push(['Run', runLine]);
+    rows.push(['Turn', frame.turn + (r.max_turns ? ' / ' + r.max_turns : '')]);
+    rows.push(['Depth', frame.depth + (level && level.name ? ' — ' + level.name : '')]);
+    rows.push(['Position', '(' + frame.x + ', ' + frame.y + ')']);
+    let hpText = frame.hp + ' / ' + frame.max_hp;
+    if (prev && prev.depth === frame.depth) {
+      const diff = frame.hp - prev.hp;
+      if (diff !== 0) hpText += ' (' + (diff > 0 ? '+' : '') + diff + ')';
+    }
+    rows.push(['HP', hpText]);
+    rows.push(['Level / XP', frame.level + ' / ' + frame.xp + ' (next ' + frame.xp_next + ')']);
+    rows.push(['Power / AC / Armor', frame.power + ' / ' + frame.ac + ' / +' + frame.armor_bonus]);
+    rows.push(['Gold / Kills', frame.gold + ' / ' + frame.kills]);
+    rows.push(['Nutrition', frame.nutrition + ' / 2000']);
+    rows.push(['Action', frame.action == null ? 'start' : (ACTION_LABELS[frame.action] || String(frame.action))]);
+    if (frame.macro_goal) rows.push(['Agent goal', frame.macro_goal]);
+    if (frame.reasoning) rows.push(['Agent reason', frame.reasoning]);
+    $('statsTable').innerHTML = rows.map(([k, v]) =>
+      '<tr><th>' + escapeHtml(k) + '</th><td>' + escapeHtml(v) + '</td></tr>').join('');
+    $('dataTurnLabel').textContent = '· turn ' + frame.turn + ' · depth ' + frame.depth;
+  }
+
+  function renderFloorBrief(frame) {
+    const run = getRun();
+    const level = getLevel(run, frame.depth);
+    const el = $('floorBrief');
+    if (!level) { el.innerHTML = '<span class="muted">No level data.</span>'; return; }
+    const parts = [];
+    parts.push('<div class="brief-title">D' + level.depth + ' · ' + escapeHtml(level.name) + '</div>');
+    if (level.description) parts.push('<div class="muted small">' + escapeHtml(level.description) + '</div>');
+    const meta = [];
+    if (level.monster_theme) meta.push('monsters: ' + level.monster_theme);
+    if (level.loot_theme) meta.push('loot: ' + level.loot_theme);
+    if (level.tile_set) meta.push('tiles: ' + level.tile_set);
+    if (level.hazards && level.hazards.length) meta.push('hazards: ' + level.hazards.join(', '));
+    if (level.dm_theme) meta.push('DM theme: ' + level.dm_theme);
+    if (meta.length) parts.push('<div class="small">' + escapeHtml(meta.join(' · ')) + '</div>');
+    if (level.floor_goal) parts.push('<div class="small"><b>Floor goal:</b> ' + escapeHtml(level.floor_goal) + '</div>');
+    if (level.strategy && level.strategy !== 'standard') {
+      parts.push('<div class="small"><b>DM strategy:</b> ' + escapeHtml(level.strategy)
+        + (level.strategy_description ? ' — ' + escapeHtml(level.strategy_description) : '')
+        + (level.tone ? ' (tone: ' + escapeHtml(level.tone) + ')' : '') + '</div>');
+    }
+    if (level.plan_knobs && Object.keys(level.plan_knobs).length) {
+      parts.push('<div class="small muted">knobs: ' + escapeHtml(JSON.stringify(level.plan_knobs)) + '</div>');
+    }
+    for (const tag of (level.level_tags || [])) {
+      parts.push('<div class="small tagline">' + escapeHtml(tag) + '</div>');
+    }
+    const specials = level.special_rooms || [];
+    if (specials.length) {
+      parts.push('<div class="small" style="margin-top:4px"><b>Special rooms on this floor:</b></div><ul class="brief-specials">');
+      for (const sp of specials) {
+        const color = SPECIAL_COLORS[sp.kind] || '#dee2e6';
+        let status = 'not yet seen';
+        if (sp.entered_turn != null && sp.entered_turn <= frame.turn) status = 'entered turn ' + sp.entered_turn;
+        else if (sp.discovered_turn != null && sp.discovered_turn <= frame.turn) status = 'seen turn ' + sp.discovered_turn;
+        parts.push('<li><span class="dot" style="background:' + color + '"></span>'
+          + escapeHtml(sp.label) + ' <span class="muted">(' + escapeHtml(status) + ')</span></li>');
+      }
+      parts.push('</ul>');
+    }
+    el.innerHTML = parts.join('');
+  }
+
+  function renderInventory(frame) {
+    const items = frame.inventory || [];
+    $('invCount').textContent = '(' + items.length + ')';
+    $('inventoryList').innerHTML = items.length ? items.map((name) => {
+      const equipped = name.endsWith('*');
+      return '<span class="chip' + (equipped ? ' equipped' : '') + '">'
+        + escapeHtml(equipped ? name.slice(0, -1) : name) + '</span>';
+    }).join('') : '<span class="muted small">empty</span>';
+  }
+
+  function renderVisible(frame) {
+    const vis = frame.visible || [];
+    if (!vis.length) { $('visibleList').innerHTML = '<span class="muted">nothing in view</span>'; return; }
+    $('visibleList').innerHTML = vis.map((e) => {
+      const glyphColor = KIND_COLORS[e[4]] || '#ddd';
+      const combat = ['monster', 'guard', 'chaser', 'boss', 'final', 'adventurer'].includes(e[4]);
+      return '<span class="vis-item"><span class="glyph" style="color:' + glyphColor + '">'
+        + escapeHtml(e[2]) + '</span> ' + escapeHtml(e[3])
+        + ' <span class="muted">(' + escapeHtml(e[4])
+        + (combat ? ' ' + e[5] + '/' + e[6] + ' hp' : '')
+        + ' @ ' + e[0] + ',' + e[1] + ')</span></span>';
+    }).join('');
+  }
+
+  function renderEvents() {
+    const run = getRun();
+    const frames = run.turns;
+    const events = [];
+    for (let i = 0; i <= state.frameIndex; i++) {
+      const f = frames[i];
+      if (!f.messages || !f.messages.length) continue;
+      for (const text of f.messages) events.push({ turn: f.turn, depth: f.depth, text: text });
+    }
+    const el = $('eventLog');
+    const shown = events.slice(-60);
+    el.innerHTML = shown.length ? shown.map((ev) =>
+      '<div class="event"><span class="ev-meta">T' + ev.turn + ' D' + ev.depth + '</span> '
+      + escapeHtml(ev.text) + '</div>').join('')
+      : '<span class="muted">No events yet.</span>';
+    el.scrollTop = el.scrollHeight;
+  }
+
+  function renderTurnMessages(frame) {
+    const msgs = frame.messages || [];
+    $('turnMessages').innerHTML = msgs.length
+      ? msgs.map((m) => '<div class="event">' + escapeHtml(m) + '</div>').join('')
+      : '<span class="muted">— no important messages this turn —</span>';
+  }
+
+  function renderSpecialsPanel() {
+    const run = getRun();
+    const all = run.special_rooms || [];
+    const encountered = all.filter((sp) => sp.discovered_turn != null || sp.entered_turn != null);
+    const entered = encountered.filter((sp) => sp.entered_turn != null);
+    $('specialCount').textContent = '· ' + encountered.length + ' seen, ' + entered.length
+      + ' entered (of ' + all.length + ' placed)';
+    const el = $('specialList');
+    if (!encountered.length) {
+      el.innerHTML = '<span class="muted">No special rooms encountered in this run.</span>';
+      return;
+    }
+    encountered.sort((a, b) => (a.depth - b.depth)
+      || ((a.discovered_turn || 0) - (b.discovered_turn || 0)));
+    el.innerHTML = encountered.map((sp) => {
+      const color = SPECIAL_COLORS[sp.kind] || '#dee2e6';
+      const jumpTurn = sp.entered_turn != null ? sp.entered_turn : sp.discovered_turn;
+      const when = [];
+      if (sp.discovered_turn != null) when.push('seen T' + sp.discovered_turn);
+      if (sp.entered_turn != null) when.push('entered T' + sp.entered_turn);
+      else when.push('not entered');
+      return '<div class="special-card" style="border-left-color:' + color + '">'
+        + '<div class="special-head"><span class="special-label" style="color:' + color + '">'
+        + escapeHtml(sp.label) + '</span>'
+        + '<button type="button" class="mini" data-jump-turn="' + jumpTurn + '" data-jump-depth="' + sp.depth + '">D'
+        + sp.depth + ' · T' + jumpTurn + ' →</button></div>'
+        + '<div class="small muted">' + escapeHtml(sp.detail || '') + '</div>'
+        + '<div class="small">' + escapeHtml(when.join(' · ')) + ' · room ('
+        + sp.x1 + ',' + sp.y1 + ')–(' + sp.x2 + ',' + sp.y2 + ') · '
+        + escapeHtml(SPECIAL_NAMES[sp.kind] || sp.kind) + '</div></div>';
+    }).join('');
+    el.querySelectorAll('[data-jump-turn]').forEach((btn) => {
+      btn.addEventListener('click', () => jumpToTurn(Number(btn.dataset.jumpTurn), Number(btn.dataset.jumpDepth)));
+    });
+  }
+
+  function renderItemsPanel() {
+    const run = getRun();
+    const items = run.items_picked || [];
+    $('itemsCount').textContent = '· ' + items.length;
+    const wrap = $('itemsTableWrap');
+    if (!items.length) {
+      wrap.innerHTML = '<span class="muted">No items picked up.</span>';
+    } else {
+      const rows = items.map((it, i) => {
+        const stats = itemStats(it);
+        return '<tr data-item="' + i + '"><td class="num">' + it.turn + '</td><td class="num">' + it.depth
+          + '</td><td>' + escapeHtml(it.name) + (stats ? '<div class="muted small">' + escapeHtml(stats) + '</div>' : '')
+          + '</td><td class="small">' + escapeHtml(it.type)
+          + (it.source === 'corpse' ? ' <span class="muted">(corpse)</span>' : '')
+          + '</td><td class="num">' + (it.value != null ? it.value : '') + '</td></tr>';
+      }).join('');
+      wrap.innerHTML = '<table class="items-table"><thead><tr><th>Turn</th><th>D</th><th>Item</th>'
+        + '<th>Type</th><th>Value</th></tr></thead><tbody>' + rows + '</tbody></table>';
+      wrap.querySelectorAll('tbody tr').forEach((tr) => {
+        const it = items[Number(tr.dataset.item)];
+        tr.addEventListener('click', () => jumpToTurn(it.turn, it.depth));
+      });
+    }
+    const other = [];
+    for (const g of (run.gold_picked || [])) {
+      other.push({ turn: g.turn, depth: g.depth, html: '<div class="event"><a href="#" class="jump" data-jump-turn="'
+        + g.turn + '" data-jump-depth="' + g.depth + '">T' + g.turn + ' D' + g.depth + '</a> picked up '
+        + g.amount + ' gold</div>' });
+    }
+    for (const sp of (run.special_pickups || [])) {
+      other.push({ turn: sp.turn, depth: sp.depth, html: '<div class="event"><a href="#" class="jump" data-jump-turn="'
+        + sp.turn + '" data-jump-depth="' + sp.depth + '">T' + sp.turn + ' D' + sp.depth + '</a> <b>'
+        + escapeHtml(sp.label) + '</b> — ' + escapeHtml(sp.detail) + '</div>' });
+    }
+    other.sort((a, b) => a.turn - b.turn);
+    $('otherPickups').innerHTML = other.length ? other.map((o) => o.html).join('')
+      : '<span class="muted">No gold, milestones, siphon nodes or clue notes picked up.</span>';
+    $('otherPickups').querySelectorAll('a.jump').forEach((a) => {
+      a.addEventListener('click', (e) => {
+        e.preventDefault();
+        jumpToTurn(Number(a.dataset.jumpTurn), Number(a.dataset.jumpDepth));
+      });
+    });
+  }
+
+  function selectedRunJson() {
+    const run = getRun();
+    return {
+      run: run.run,
+      levels: run.levels,
+      special_rooms: run.special_rooms,
+      items_picked: run.items_picked,
+      gold_picked: run.gold_picked,
+      special_pickups: run.special_pickups,
+      level_ups: run.level_ups,
+      descents: run.descents,
+      kills_count: (run.kills || []).length
+    };
+  }
+
+  function renderRaw() {
+    const run = getRun();
+    const frames = run.turns || [];
+    const frame = frames[state.frameIndex] || {};
+    try {
+      if (state.rawMode === 'run') $('rawJson').textContent = JSON.stringify(selectedRunJson(), null, 2);
+      else $('rawJson').textContent = JSON.stringify(frame, null, 2);
+    } catch (err) {
+      $('rawJson').textContent = String(err);
+    }
+  }
+
+  // ------------------------------------------------------------------ navigation
+  function jumpToTurn(turn, depth) {
+    stopPlay();
+    const frames = getFrames();
+    let exact = -1, after = -1, last = -1;
+    for (let i = 0; i < frames.length; i++) {
+      const f = frames[i];
+      if (f.depth !== depth) continue;
+      if (f.turn === turn) { exact = i; break; }
+      if (f.turn < turn) last = i;
+      else if (after < 0) after = i;
+    }
+    const idx = exact >= 0 ? exact : (after >= 0 ? after : last);
+    if (idx >= 0) setFrame(idx);
+  }
+
+  function buildDepthJumps() {
+    const run = getRun();
+    const wrap = $('depthJumps');
+    wrap.innerHTML = '';
+    const depths = Object.keys(run.levels || {}).map(Number).sort((a, b) => a - b);
+    for (const d of depths) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'depth-btn';
+      btn.dataset.depth = String(d);
+      const lvl = getLevel(run, d);
+      btn.textContent = 'D' + d;
+      btn.title = lvl ? lvl.name : ('Depth ' + d);
+      btn.addEventListener('click', () => {
+        stopPlay();
+        const frames = getFrames();
+        for (let i = 0; i < frames.length; i++) {
+          if (frames[i].depth === d) { setFrame(i); break; }
+        }
+      });
+      wrap.appendChild(btn);
+    }
+  }
+
+  function renderDepthJumpsActive(depth) {
+    document.querySelectorAll('#depthJumps .depth-btn').forEach((btn) => {
+      btn.classList.toggle('active', Number(btn.dataset.depth) === depth);
+    });
+  }
+
+  // ------------------------------------------------------------------ runs
+  function renderRunTabs() {
+    const wrap = $('runTabs');
+    wrap.innerHTML = '';
+    RUNS.forEach((run, idx) => {
+      const r = run.run || {};
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'run-tab' + (idx === state.runIndex ? ' active' : '');
+      const statusClass = r.status === 'victory' ? 'ok' : (r.status === 'died' ? 'bad' : 'mid');
+      btn.innerHTML = '<strong>' + escapeHtml(r.name || ('Play ' + (idx + 1))) + '</strong>'
+        + '<span class="run-sub">seed ' + escapeHtml(r.seed) + ' · <span class="status ' + statusClass + '">'
+        + escapeHtml(r.status) + '</span> · depth ' + escapeHtml(r.depth_reached) + '</span>'
+        + '<span class="run-sub">' + escapeHtml(r.turns) + ' turns · ' + escapeHtml(r.kills)
+        + ' kills · level ' + escapeHtml(r.level) + (r.dm_llm ? ' · DM LLM' : ' · no DM LLM') + '</span>';
+      btn.addEventListener('click', () => selectRun(idx));
+      wrap.appendChild(btn);
+    });
+  }
+
+  function selectRun(index) {
+    stopPlay();
+    state.runIndex = index;
+    state.frameIndex = 0;
+    state.exploredCache = null;
+    state.fovCache = null;
+    renderRunTabs();
+    renderSpecialsPanel();
+    renderItemsPanel();
+    buildDepthJumps();
+    const frames = getFrames();
+    const slider = $('frameSlider');
+    slider.max = String(Math.max(0, frames.length - 1));
+    slider.value = '0';
+    renderRaw();
+    setFrame(0);
+  }
+
+  // ------------------------------------------------------------------ frame
+  function setFrame(index) {
+    const frames = getFrames();
+    if (!frames.length) return;
+    const idx = Math.max(0, Math.min(frames.length - 1, index));
+    state.frameIndex = idx;
+    const frame = frames[idx];
+    const level = getLevel(getRun(), frame.depth);
+    $('frameSlider').value = String(idx);
+    $('frameLabel').textContent = 'frame ' + idx + ' / ' + (frames.length - 1)
+      + ' · turn ' + frame.turn + ' · depth ' + frame.depth;
+    if (level) {
+      $('levelName').textContent = 'D' + level.depth + ' · ' + level.name;
+      const bits = [];
+      if (level.monster_theme) bits.push(level.monster_theme + ' monsters');
+      if (level.loot_theme) bits.push(level.loot_theme + ' loot');
+      if (level.strategy && level.strategy !== 'standard') bits.push('DM: ' + level.strategy);
+      $('levelMeta').textContent = bits.length ? '— ' + bits.join(' · ') : '';
+    }
+    $('framePos').textContent = '@ (' + frame.x + ',' + frame.y + ') HP ' + frame.hp + '/' + frame.max_hp;
+    drawMap(frame);
+    renderStats(frame);
+    renderFloorBrief(frame);
+    renderInventory(frame);
+    renderVisible(frame);
+    renderTurnMessages(frame);
+    renderEvents();
+    renderDepthJumpsActive(frame.depth);
+    if (state.rawMode === 'frame') renderRaw();
+  }
+
+  // ------------------------------------------------------------------ playback
+  function stopPlay() {
+    state.playing = false;
+    if (state.timer) { clearTimeout(state.timer); state.timer = null; }
+    const btn = $('btnPlay');
+    btn.textContent = '▶ Play';
+    btn.classList.remove('playing');
+  }
+
+  function scheduleNext() {
+    if (!state.playing) return;
+    state.timer = setTimeout(() => {
+      if (!state.playing) return;
+      const frames = getFrames();
+      if (state.frameIndex >= frames.length - 1) { stopPlay(); return; }
+      setFrame(state.frameIndex + 1);
+      scheduleNext();
+    }, state.speed);
+  }
+
+  function startPlay() {
+    const frames = getFrames();
+    if (!frames.length) return;
+    if (state.frameIndex >= frames.length - 1) setFrame(0);
+    state.playing = true;
+    const btn = $('btnPlay');
+    btn.textContent = '❚❚ Pause';
+    btn.classList.add('playing');
+    scheduleNext();
+  }
+
+  function togglePlay() {
+    if (state.playing) stopPlay(); else startPlay();
+  }
+
+  function downloadRun() {
+    const run = getRun();
+    const blob = new Blob([JSON.stringify(run)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = run.source_file || ('replay_seed_' + ((run.run || {}).seed || 'run') + '.json');
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  // ------------------------------------------------------------------ tooltip
+  function setupTooltip() {
+    const wrap = $('mapWrap');
+    const tip = $('tooltip');
+    canvas.addEventListener('mousemove', (ev) => {
+      const frame = getFrames()[state.frameIndex];
+      const level = frame ? getLevel(getRun(), frame.depth) : null;
+      if (!level) { tip.hidden = true; return; }
+      const rect = canvas.getBoundingClientRect();
+      const x = Math.floor((ev.clientX - rect.left) / rect.width * level.width);
+      const y = Math.floor((ev.clientY - rect.top) / rect.height * level.height);
+      if (x < 0 || y < 0 || x >= level.width || y >= level.height) { tip.hidden = true; return; }
+      const lines = [];
+      const row = level.rows[y] || '';
+      lines.push('(' + x + ', ' + y + ') ' + (row[x] === '#' ? 'wall' : 'floor'));
+      if (frame.x === x && frame.y === y) lines.push('@ You — HP ' + frame.hp + '/' + frame.max_hp);
+      if (level.stairs_up && level.stairs_up[0] === x && level.stairs_up[1] === y) lines.push('< Stairs up');
+      if (level.stairs_down && level.stairs_down[0] === x && level.stairs_down[1] === y) lines.push('> Stairs down');
+      for (const sp of (level.special_rooms || [])) {
+        if (sp.discovered_turn == null || sp.discovered_turn > frame.turn) continue;
+        if (x >= sp.x1 && x <= sp.x2 && y >= sp.y1 && y <= sp.y2) {
+          lines.push('★ ' + sp.label + (sp.detail ? ' — ' + sp.detail : ''));
+          const enteredNow = sp.entered_turn != null && sp.entered_turn <= frame.turn;
+          lines.push('   ' + (enteredNow ? 'entered turn ' + sp.entered_turn : 'seen turn ' + sp.discovered_turn));
+        }
+      }
+      for (const e of (frame.visible || [])) {
+        if (e[0] === x && e[1] === y) {
+          const loot = ['item', 'gold', 'corpse', 'clue'].includes(e[4]);
+          lines.push(e[2] + ' ' + e[3] + ' [' + e[4] + ']' + (loot ? '' : ' ' + e[5] + '/' + e[6] + ' hp'));
+        }
+      }
+      tip.innerHTML = lines.map(escapeHtml).join('<br>');
+      tip.hidden = false;
+      const wrapRect = wrap.getBoundingClientRect();
+      const left = ev.clientX - wrapRect.left + 14;
+      const top = ev.clientY - wrapRect.top + 14;
+      tip.style.left = Math.max(0, Math.min(left, wrapRect.width - 300)) + 'px';
+      tip.style.top = Math.max(0, Math.min(top, wrapRect.height - 30)) + 'px';
+    });
+    canvas.addEventListener('mouseleave', () => { tip.hidden = true; });
+  }
+
+  // ------------------------------------------------------------------ controls
+  function setupControls() {
+    $('btnPrev').addEventListener('click', () => { stopPlay(); setFrame(state.frameIndex - 1); });
+    $('btnNext').addEventListener('click', () => { stopPlay(); setFrame(state.frameIndex + 1); });
+    $('btnFirst').addEventListener('click', () => { stopPlay(); setFrame(0); });
+    $('btnLast').addEventListener('click', () => { stopPlay(); setFrame(getFrames().length - 1); });
+    $('btnPlay').addEventListener('click', togglePlay);
+    $('speedSelect').addEventListener('change', (ev) => {
+      state.speed = Number(ev.target.value) || 350;
+      if (state.playing) {
+        if (state.timer) { clearTimeout(state.timer); state.timer = null; }
+        scheduleNext();
+      }
+    });
+    $('frameSlider').addEventListener('input', (ev) => {
+      stopPlay();
+      setFrame(Number(ev.target.value));
+    });
+    $('btnShowFrame').addEventListener('click', () => { state.rawMode = 'frame'; renderRaw(); });
+    $('btnShowRun').addEventListener('click', () => { state.rawMode = 'run'; renderRaw(); });
+    $('btnDownload').addEventListener('click', downloadRun);
+    document.addEventListener('keydown', (ev) => {
+      const tag = (ev.target && ev.target.tagName) || '';
+      if (['INPUT', 'SELECT', 'TEXTAREA'].includes(tag)) return;
+      if (ev.key === ' ') {
+        if (tag === 'BUTTON') return;
+        ev.preventDefault();
+        togglePlay();
+      } else if (ev.key === 'ArrowLeft') {
+        ev.preventDefault(); stopPlay(); setFrame(state.frameIndex - 1);
+      } else if (ev.key === 'ArrowRight') {
+        ev.preventDefault(); stopPlay(); setFrame(state.frameIndex + 1);
+      } else if (ev.key === 'Home') {
+        ev.preventDefault(); stopPlay(); setFrame(0);
+      } else if (ev.key === 'End') {
+        ev.preventDefault(); stopPlay(); setFrame(getFrames().length - 1);
+      }
+    });
+  }
+
+  function init() {
+    setupControls();
+    setupTooltip();
+    selectRun(0);
+  }
+  init();
+})();
+</script>
+</body>
+</html>

@@ -186,7 +186,10 @@ node mcp/ingest-playtest.js --file playtest/reports/balance-2026-12-20.json \
 One `playtest-run` node per run (`playtest:<batch_slug>:<seed>`, where the
 batch slug is lowercased with `_` for other characters) with `data_ref` to the
 JSON file, `in_depth` to the end-depth level node and `killed_by` to the
-monster node parsed from `death_cause`. For live MCP playtests use
+monster node parsed from `death_cause`. If the killer has no monster node yet
+(a newer cached LLM roster), the edge is skipped with a warning; run
+`node mcp/ingest-content.js`, then re-run `ingest-playtest.js`
+(mosan: p_my522ge2_e82114). For live MCP playtests use
 `darkdelve_playtest` and `darkdelve_observe` to write findings next to the
 content they are about. A live MCP session only sees new tools after restart.
 

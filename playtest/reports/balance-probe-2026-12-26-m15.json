@@ -1,0 +1,105 @@
+{
+  "survival": {
+    "runs": [
+      {
+        "death_cause": null,
+        "depth": 4,
+        "kills": 24,
+        "level": 5,
+        "max_hp": 63,
+        "power": 13,
+        "seed": 20260601,
+        "status": "max_turns",
+        "turns": 350
+      },
+      {
+        "death_cause": "Killed by Undead Captain at depth 4",
+        "depth": 4,
+        "kills": 19,
+        "level": 3,
+        "max_hp": 43,
+        "power": 9,
+        "seed": 20260602,
+        "status": "died",
+        "turns": 178
+      },
+      {
+        "death_cause": null,
+        "depth": 3,
+        "kills": 22,
+        "level": 3,
+        "max_hp": 43,
+        "power": 9,
+        "seed": 20260603,
+        "status": "max_turns",
+        "turns": 350
+      },
+      {
+        "death_cause": null,
+        "depth": 6,
+        "kills": 22,
+        "level": 6,
+        "max_hp": 73,
+        "power": 15,
+        "seed": 20260604,
+        "status": "max_turns",
+        "turns": 350
+      },
+      {
+        "death_cause": null,
+        "depth": 7,
+        "kills": 28,
+        "level": 7,
+        "max_hp": 83,
+        "power": 17,
+        "seed": 20260605,
+        "status": "max_turns",
+        "turns": 350
+      },
+      {
+        "death_cause": null,
+        "depth": 3,
+        "kills": 20,
+        "level": 3,
+        "max_hp": 43,
+        "power": 9,
+        "seed": 20260606,
+        "status": "max_turns",
+        "turns": 350
+      },
+      {
+        "death_cause": null,
+        "depth": 6,
+        "kills": 30,
+        "level": 6,
+        "max_hp": 73,
+        "power": 15,
+        "seed": 20260607,
+        "status": "max_turns",
+        "turns": 350
+      },
+      {
+        "death_cause": null,
+        "depth": 7,
+        "kills": 32,
+        "level": 6,
+        "max_hp": 73,
+        "power": 15,
+        "seed": 20260608,
+        "status": "max_turns",
+        "turns": 350
+      }
+    ],
+    "summary": {
+      "count": 8,
+      "deaths_by_depth": {
+        "4": 1
+      },
+      "died": 1,
+      "max_turns": 7,
+      "median_level": 6,
+      "median_power": 15,
+      "median_turns": 350
+    }
+  }
+}

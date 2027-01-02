@@ -1,0 +1,63 @@
+{
+  "survival": {
+    "runs": [
+      {
+        "death_cause": "Killed by Zombie Warrior at depth 12",
+        "depth": 12,
+        "kills": 47,
+        "level": 9,
+        "max_hp": 103,
+        "power": 21,
+        "seed": 20260601,
+        "status": "died",
+        "turns": 797
+      },
+      {
+        "death_cause": "Killed by Undead Captain at depth 4",
+        "depth": 4,
+        "kills": 19,
+        "level": 3,
+        "max_hp": 43,
+        "power": 9,
+        "seed": 20260602,
+        "status": "died",
+        "turns": 178
+      },
+      {
+        "death_cause": null,
+        "depth": 11,
+        "kills": 47,
+        "level": 8,
+        "max_hp": 93,
+        "power": 19,
+        "seed": 20260603,
+        "status": "max_turns",
+        "turns": 1500
+      },
+      {
+        "death_cause": "Killed by Elemental Archer at depth 7",
+        "depth": 7,
+        "kills": 30,
+        "level": 7,
+        "max_hp": 83,
+        "power": 17,
+        "seed": 20260604,
+        "status": "died",
+        "turns": 653
+      }
+    ],
+    "summary": {
+      "count": 4,
+      "deaths_by_depth": {
+        "4": 1,
+        "7": 1,
+        "12": 1
+      },
+      "died": 3,
+      "max_turns": 1,
+      "median_level": 8,
+      "median_power": 19,
+      "median_turns": 797
+    }
+  }
+}

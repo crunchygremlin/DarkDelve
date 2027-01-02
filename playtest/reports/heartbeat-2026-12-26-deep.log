@@ -1,0 +1,5 @@
+start 2026-12-26T16:05:16-08:00
+heartbeat_pid=34051
+heartbeat 2026-12-26T16:05:16-08:00 | load=0.57, 0.75, 0.88 | mem=6.6Gi/15Gi | swap=0B/8.0Gi | gpu=866MiB/11264MiB
+heartbeat 2026-12-26T16:05:26-08:00 | load=0.94, 0.83, 0.91 | mem=6.9Gi/15Gi | swap=0B/8.0Gi | gpu=866MiB/11264MiB
+end 2026-12-26T16:05:27-08:00 exit=0

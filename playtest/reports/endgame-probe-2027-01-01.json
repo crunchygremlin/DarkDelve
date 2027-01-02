@@ -1,0 +1,102 @@
+{
+  "checks": {
+    "free": true,
+    "leave": true
+  },
+  "choices": [
+    {
+      "attacks": 3,
+      "choice": "leave",
+      "choice_key": "A",
+      "death_cause": "Victory",
+      "depth": 26,
+      "ending": "left",
+      "ending_line": "You leave the entity bound. It will remember.",
+      "entity_memory": {
+        "adventurers_seen": [
+          {
+            "archetype": "unknown",
+            "outcome": "left"
+          }
+        ],
+        "clues_given": [
+          "Everything the garrison owned is here, in one pile, folded.",
+          "The Warden's post: a chair, worn through, facing a sealed door.",
+          "The door says your name before you touch it."
+        ],
+        "final_challenge_beaten": true,
+        "freed": false,
+        "hostile": true,
+        "last_run_ending": "left",
+        "last_updated_level": 0,
+        "max_tokens": 8192,
+        "mood": "insane_hostile",
+        "player_archetypes": [
+          "unknown"
+        ],
+        "runs_completed": 1,
+        "summary": "",
+        "theme": "A forgotten prison at the world's edge; something old waits below.",
+        "version": 0
+      },
+      "player_alive": true,
+      "reached_depth": 26,
+      "status": "victory",
+      "victory": true,
+      "victory_line": "*** VICTORY! The Warden is slain \u2014 I felt it let go. You came back for me, and I will not forget it. ***",
+      "warden": "The Warden of the Abyss",
+      "warden_defeated": true,
+      "warden_hp_start": 500
+    },
+    {
+      "attacks": 3,
+      "choice": "free",
+      "choice_key": "B",
+      "death_cause": "Victory",
+      "depth": 26,
+      "ending": "freed",
+      "ending_line": "You free the entity. The dungeon exhales and goes still.",
+      "entity_memory": {
+        "adventurers_seen": [
+          {
+            "archetype": "unknown",
+            "outcome": "freed"
+          }
+        ],
+        "clues_given": [
+          "Everything the garrison owned is here, in one pile, folded.",
+          "The Warden's post: a chair, worn through, facing a sealed door.",
+          "The door says your name before you touch it."
+        ],
+        "final_challenge_beaten": true,
+        "freed": true,
+        "hostile": false,
+        "last_run_ending": "freed",
+        "last_updated_level": 0,
+        "max_tokens": 8192,
+        "mood": "serene",
+        "player_archetypes": [
+          "unknown"
+        ],
+        "runs_completed": 1,
+        "summary": "",
+        "theme": "A forgotten prison at the world's edge; something old waits below.",
+        "version": 0
+      },
+      "player_alive": true,
+      "reached_depth": 26,
+      "status": "victory",
+      "victory": true,
+      "victory_line": "*** VICTORY! The Warden is slain \u2014 I felt it let go. You came back for me, and I will not forget it. ***",
+      "warden": "The Warden of the Abyss",
+      "warden_defeated": true,
+      "warden_hp_start": 500
+    }
+  ],
+  "depth_reached": 26,
+  "elapsed_seconds": 20.22,
+  "generated_at": "2027-01-02T05:26:56+00:00",
+  "ok": true,
+  "seed": 20260605,
+  "warden": "The Warden of the Abyss"
+}

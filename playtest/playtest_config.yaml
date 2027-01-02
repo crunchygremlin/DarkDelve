@@ -1,14 +1,17 @@
 # Default local Ollama Player AI playtest configuration.
-endpoint: http://localhost:11434
-model: qwen2.5-coder:7b-instruct
+endpoint: https://openrouter.ai/api/v1
+model: liquid/lfm-3-1.7b:free
 persona: Default
 # Optional custom modifier appended to the selected built-in persona.
 testing_persona: ""
 temperature: 0.7
 top_p: 0.9
-num_predict: 512
+num_predict: 2048
 timeout: 30
 retries: 2
+# For OpenRouter or another API: put the key in api_key.txt (see that file).
+# The Dungeon Master LLM does not read this key file.
+api_key_file: api_key.txt
 max_turns: 100
 game_command:
   - python

@@ -44,6 +44,7 @@ def _new_game(seed: int):
     with patch.object(darkdelve.EmbeddedOllama, "start", return_value=False):
         game = darkdelve.Game()
         game.initialize()
+    game.endgame_choice = "leave"
     return game
 
 

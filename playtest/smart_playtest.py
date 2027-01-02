@@ -408,6 +408,7 @@ def run_smart_playtest(
         game = darkdelve.Game()
         game.initialize()
 
+    game.endgame_choice = "leave"
     agent = SmartExplorationAgent(game=game, max_depth=max_depth, seed=seed)
     suffix = f"_{label}" if label else ""
     telemetry_path = Path(telemetry_dir) / f"smart_{seed}{suffix}.jsonl"

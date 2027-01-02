@@ -1,0 +1,175 @@
+{
+  "config": {
+    "dials": {},
+    "flags": {
+      "enable_content_generation": false,
+      "enable_corpse_lines": false,
+      "enable_map_generation": false
+    },
+    "llm": false,
+    "player_class": "warrior",
+    "turns": 250
+  },
+  "runs": [
+    {
+      "death_cause": "Killed by Undead Captain at depth 4",
+      "depth": 4,
+      "design_checks": {
+        "floors": [
+          {
+            "checked": true,
+            "depth": 2,
+            "hazards": [
+              "traps",
+              "gas"
+            ],
+            "invalid_hazards": [],
+            "kind": "theme",
+            "loot_theme": "arcane",
+            "loot_theme_valid": true,
+            "monster_theme": "elemental",
+            "monster_theme_valid": true,
+            "resolved_hazards": [
+              "traps",
+              "gas"
+            ],
+            "resolved_loot_theme": "arcane",
+            "resolved_monster_theme": "elemental",
+            "resolved_tile_set": "ruins",
+            "tile_set": "ruins",
+            "tile_set_valid": true
+          },
+          {
+            "defense_clamped": 0,
+            "depth": 2,
+            "kind": "roster",
+            "power_clamped": 0,
+            "source": "llm",
+            "theme": "elemental",
+            "tiers_changed": 0
+          },
+          {
+            "checked": true,
+            "depth": 3,
+            "hazards": [
+              "traps",
+              "lava"
+            ],
+            "invalid_hazards": [],
+            "kind": "theme",
+            "loot_theme": "arcane",
+            "loot_theme_valid": true,
+            "monster_theme": "demon",
+            "monster_theme_valid": true,
+            "resolved_hazards": [
+              "traps",
+              "lava"
+            ],
+            "resolved_loot_theme": "arcane",
+            "resolved_monster_theme": "demon",
+            "resolved_tile_set": "abyssal",
+            "tile_set": "abyssal",
+            "tile_set_valid": true
+          },
+          {
+            "defense_clamped": 0,
+            "depth": 3,
+            "kind": "roster",
+            "power_clamped": 0,
+            "source": "llm",
+            "theme": "demon",
+            "tiers_changed": 0
+          },
+          {
+            "checked": true,
+            "depth": 4,
+            "hazards": [
+              "traps"
+            ],
+            "invalid_hazards": [],
+            "kind": "theme",
+            "loot_theme": "arcane",
+            "loot_theme_valid": true,
+            "monster_theme": "undead",
+            "monster_theme_valid": true,
+            "resolved_hazards": [
+              "traps"
+            ],
+            "resolved_loot_theme": "arcane",
+            "resolved_monster_theme": "undead",
+            "resolved_tile_set": "ruins",
+            "tile_set": "ruins",
+            "tile_set_valid": true
+          },
+          {
+            "defense_clamped": 0,
+            "depth": 4,
+            "kind": "roster",
+            "power_clamped": 0,
+            "source": "llm",
+            "theme": "undead",
+            "tiers_changed": 0
+          }
+        ],
+        "summary": {
+          "floor_plan": {
+            "checked": 0,
+            "goal_trimmed": 0,
+            "knobs_accepted": 0,
+            "knobs_clamped": 0,
+            "knobs_dropped": 0,
+            "knobs_proposed": 0,
+            "missing": 0,
+            "strategy_fallback": 0,
+            "strategy_valid": 0,
+            "tone_trimmed": 0
+          },
+          "floors_checked": 3,
+          "map": {
+            "checked": 0,
+            "error_kinds": {},
+            "first_valid": 0,
+            "outcomes": {},
+            "prompt_violations": {},
+            "rejected": 0,
+            "repaired": 0
+          },
+          "roster": {
+            "checked": 3,
+            "defense_clamped": 0,
+            "fallback": 0,
+            "llm": 3,
+            "power_clamped": 0,
+            "tiers_changed": 0
+          },
+          "theme": {
+            "checked": 3,
+            "invalid_hazards": 0,
+            "loot_theme_invalid": 0,
+            "monster_theme_fallback": 0,
+            "monster_theme_valid": 3,
+            "tile_set_invalid": 0
+          }
+        }
+      },
+      "dials": {},
+      "flags": {
+        "enable_content_generation": false,
+        "enable_corpse_lines": false,
+        "enable_map_generation": false
+      },
+      "killed_by": "Undead Captain",
+      "kills": 19,
+      "level": 3,
+      "llm": false,
+      "max_hp": 43,
+      "outcome": "died",
+      "policy": "SmartExploration",
+      "power": 9,
+      "seed": 20260602,
+      "start_depth": 1,
+      "status": "died",
+      "turns": 178
+    }
+  ]
+}

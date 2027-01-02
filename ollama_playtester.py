@@ -43,6 +43,8 @@ class PlaytestConfig:
     num_predict: int = 512
     timeout: float = 30.0
     retries: int = 2
+    api_key: Optional[str] = None
+    api_key_file: Optional[str] = "api_key.txt"
     max_turns: Optional[int] = None
     max_duration_seconds: int = 600  # Maximum session duration (default 10 minutes)
     max_consecutive_failures: int = 10  # Maximum consecutive Ollama failures before shutdown
@@ -75,6 +77,8 @@ class PlaytestConfig:
             "num_predict",
             "timeout",
             "retries",
+            "api_key",
+            "api_key_file",
             "max_turns",
             "max_duration_seconds",
             "max_consecutive_failures",
@@ -87,7 +91,7 @@ class PlaytestConfig:
     def to_agent_config(self) -> Dict[str, Any]:
         """Return the subset used by :class:`player_agent.OllamaConfig`."""
 
-        return {
+        config = {
             "endpoint": self.endpoint,
             "model": self.model,
             "temperature": self.temperature,
@@ -96,6 +100,14 @@ class PlaytestConfig:
             "timeout": self.timeout,
             "retries": self.retries,
         }
+        if self.api_key is not None:
+            config["api_key"] = self.api_key
+        if self.api_key_file:
+            path = Path(self.api_key_file)
+            if not path.is_absolute():
+                path = PROJECT_ROOT / path
+            config["api_key_file"] = str(path)
+        return config
 
 
 @dataclass(slots=True)
@@ -251,6 +263,8 @@ class OllamaPlaytester:
         _max_in_memory = 200  # cap in-memory telemetry list
 
         try:
+            last_decision: Optional[PlayerDecision] = None
+            next_report_turn = 40
             while True:
                 # Check session duration limit
                 elapsed = time.time() - start_time
@@ -299,6 +313,7 @@ class OllamaPlaytester:
                         
                         self._write_action(process, decision.action)
                         turn_number += 1
+                        last_decision = decision
                         entry = self._turn_entry(
                             turn_number,
                             final_frame,
@@ -308,6 +323,11 @@ class OllamaPlaytester:
                         )
                         self.telemetry_store.append(self.config.telemetry_path, entry)
                         telemetry_entries.append(entry)
+                        if turn_number >= next_report_turn:
+                            report = self._status_report(turn_number, final_frame, last_decision)
+                            telemetry_entries.append(report)
+                            self.telemetry_store.append(self.config.telemetry_path, report)
+                            next_report_turn += 40
                     continue
 
                 if process.poll() is not None:
@@ -353,6 +373,10 @@ class OllamaPlaytester:
                 self.telemetry_store.append(self.config.telemetry_path, crash_entry)
                 telemetry_entries.append(crash_entry)
 
+        # Final status report for the operator.
+        report = self._status_report(turn_number, final_frame, last_decision)
+        telemetry_entries.append(report)
+        self.telemetry_store.append(self.config.telemetry_path, report)
         return PlaytestResult(
             status=status,
             returncode=returncode if returncode is not None else process.returncode,
@@ -370,12 +394,63 @@ class OllamaPlaytester:
 
     @staticmethod
     def _summarise_frame(frame: ConsoleFrame, max_rows: int = 10) -> str:
-        """Return only the last *max_rows* non-empty rows of the frame to keep
-        telemetry entries small while still showing the visible game area."""
-        non_empty = [r for r in frame.rows if r.strip()]
-        if len(non_empty) > max_rows:
-            non_empty = non_empty[-max_rows:]
-        return "\n".join(non_empty)
+        """Return a compact summary of the frame for telemetry.
+
+        Keeps map rows (rows that contain wall/floor/entity glyphs) plus the
+        last few HUD lines, so the player symbol and stairs are visible in
+        the log even when the map is at the top of the screen.
+        """
+        rows = [r for r in frame.rows if r.strip()]
+        map_rows = [r for r in rows if any(c in r for c in "#.@><gsx") or "MAPINFO" in r]
+        hud_rows = [r for r in rows if r.startswith("HP ") or r.startswith("WASD=") or r.startswith("[")]
+        # Keep up to max_rows: prefer map rows, then append HUD
+        selected = map_rows[:max_rows]
+        if len(selected) < max_rows:
+            selected = selected + hud_rows[: (max_rows - len(selected))]
+        return "\n".join(selected)
+
+    def _status_report(self, turn_number: int, frame: Optional[ConsoleFrame], last_decision: Optional[PlayerDecision]) -> Dict[str, Any]:
+        """Build a periodic status report (every N moves)."""
+        mapinfo = ""
+        player = stairs = dist = None
+        if frame:
+            for line in frame.rows:
+                if "MAPINFO" in line:
+                    mapinfo = line.strip()
+                    m = re_search(r"player=\((\d+),(\d+)\)\s+stairs_down=\((\d+),(\d+)\)", line)
+                    if m:
+                        px, py, sx, sy = int(m.group(1)), int(m.group(2)), int(m.group(3)), int(m.group(4))
+                        player, stairs = (px, py), (sx, sy)
+                        dist = abs(px - sx) + abs(py - sy)
+                    break
+        goal = (
+            "Go down as many dungeon levels as possible. Get stronger by killing monsters "
+            "and taking loot. Deeper levels are harder."
+        )
+        report = {
+            "event_type": "status_report",
+            "timestamp": utc_now(),
+            "turn_number": turn_number,
+            "goal": goal,
+            "current_goal": (last_decision.macro_goal if last_decision else ""),
+            "trying_to_do": (last_decision.reasoning if last_decision else ""),
+            "player_position": player,
+            "stairs_down": stairs,
+            "distance_to_stairs_down": dist,
+            "depth": (frame.stats.get("depth") if frame and frame.stats else None),
+            "hp": (frame.stats.get("hp") if frame and frame.stats else None),
+            "max_hp": (frame.stats.get("max_hp") if frame and frame.stats else None),
+            "last_action": (last_decision.action if last_decision else ""),
+            "mapinfo": mapinfo,
+        }
+        # Print to stderr so the operator can see it live.
+        msg = (
+            f"[STATUS turn={turn_number}] goal={goal} | current={report['current_goal']} | "
+            f"trying={report['trying_to_do']} | pos={player} stairs_down={stairs} dist={dist} "
+            f"depth={report['depth']} hp={report['hp']}/{report['max_hp']} last={report['last_action']}"
+        )
+        print(msg, file=sys.stderr, flush=True)
+        return report
 
     def _turn_entry(
         self,

@@ -132,6 +132,7 @@ class Game:
         self.showing_inventory = False
         self.showing_character = False
         self.showing_menu = False
+        self.endgame_choice: Optional[str] = None
         self.menu_selection = 0
         self.message_log: List[str] = []
         self.combat_message_log: Dict[str, List[str]] = {
@@ -1940,13 +1941,15 @@ class Game:
         options = EndgameService.present_options()
         # Console: show menu; automated playtest: read self.endgame_choice ("A"/"B"/"leave"/"free")
         choice = getattr(self, 'endgame_choice', None) or self._prompt_endgame_console(options)
+        choice_key = "free" if str(choice).strip().lower() in ("b", "free") else "leave"
         memory = (
             self.dm_agent.get_entity_memory()
             if self.dm_enabled and self.dm_agent is not None
             else EntityMemory()
         )
-        result = EndgameService.resolve_choice("free" if choice in ("B", "free") else "leave",
-                                                memory)
+        result = EndgameService.resolve_choice(choice_key, memory)
+        max_depth = int(self.config.get('dungeon', {}).get('max_depth', 26))
+        memory.update_mood(self.state.depth, max_depth)
         if self.dm_enabled and self.dm_agent is not None:
             memory.persist(self.dm_agent._entity_memory_path)
         EntityStoryTelemetry.emit_endgame_choice(result.choice, result.set_hostile, result.freed)
@@ -1955,17 +1958,32 @@ class Game:
         else:
             self.add_message("You leave the entity bound. It will remember.")
         # Killing the Warden is the goal; the run ends in victory, not a restart.
-        self.victory()
+        self.victory(ending="freed" if result.freed else "left")
     
     def _prompt_endgame_console(self, options: dict) -> str:
-        """Console prompt for endgame choice (blocking)."""
+        """Console prompt for the endgame choice (A = leave, B = free)."""
         self.add_message("=== THE ENTITY'S FATE ===")
         for k, v in options.items():
             self.add_message(f"  [{k}] {v}")
         self.add_message("Choose A or B:")
-        # In a real console game, this would block for input.
-        # For automated playtests, self.endgame_choice is pre-set.
-        return "A"  # default fallback
+        # Automated console runs have no terminal to answer the prompt: default A.
+        if self._uses_console_renderer() and not sys.stdin.isatty():
+            return "A"
+        self.render()
+        while True:
+            try:
+                events = self._wait_for_events()
+            except (EOFError, OSError):
+                return "A"
+            for event in events:
+                if isinstance(event, tcod.event.Quit):
+                    return "A"
+                if not isinstance(event, tcod.event.KeyDown):
+                    continue
+                if event.sym == tcod.event.KeySym.A:
+                    return "A"
+                if event.sym == tcod.event.KeySym.B:
+                    return "B"
     
     def _restart_run(self) -> None:
         """Full fresh start: new dungeon, same persistent EntityMemory on disk."""
@@ -2329,6 +2347,9 @@ class Game:
         keymap = {
             "w": (tcod.event.Scancode.W, tcod.event.KeySym.W),
             "a": (tcod.event.Scancode.A, tcod.event.KeySym.A),
+            "A": (tcod.event.Scancode.A, tcod.event.KeySym.A),
+            "b": (tcod.event.Scancode.B, tcod.event.KeySym.B),
+            "B": (tcod.event.Scancode.B, tcod.event.KeySym.B),
             "s": (tcod.event.Scancode.S, tcod.event.KeySym.S),
             "d": (tcod.event.Scancode.D, tcod.event.KeySym.D),
             "e": (tcod.event.Scancode.E, tcod.event.KeySym.E),
@@ -3491,9 +3512,9 @@ class Game:
         time.sleep(3)
         self.running = False
 
-    def victory(self):
+    def victory(self, ending: str = "escaped"):
         if self.dm_enabled:
-            self.dm_agent.record_run_outcome("escaped")
+            self.dm_agent.record_run_outcome(ending)
         self.add_message(self.story.victory_text)
         self.state.on_death("Victory")
         self.highscores.add(self.state)

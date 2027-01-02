@@ -131,10 +131,12 @@ def _new_game(seed: int, llm: bool, flags: Dict[str, bool],
 
 def run_one(seed: int, turns: int, llm: bool, player_class: str,
             start_depth: int, flags: Dict[str, bool],
-            dials: Dict[str, Any], prep_timeout: float = 180.0) -> Dict[str, Any]:
+            dials: Dict[str, Any], prep_timeout: float = 180.0,
+            endgame_choice: str = "leave") -> Dict[str, Any]:
     from unittest.mock import patch
 
     game = _new_game(seed, llm, flags, dials, player_class)
+    game.endgame_choice = endgame_choice
     from playtest.smart_playtest import SmartExplorationAgent
 
     try:
@@ -164,6 +166,9 @@ def run_one(seed: int, turns: int, llm: bool, player_class: str,
         from src.domain.value_objects.design_checks import summarize_design_checks
         summary = summarize_design_checks(checks)
         death_cause = getattr(game.state, "death_cause", None)
+        entity_memory = None
+        if getattr(game, "dm_enabled", False) and getattr(game, "dm_agent", None) is not None:
+            entity_memory = game.dm_agent.get_entity_memory().to_dict()
         return {
             "seed": seed,
             "policy": "SmartExploration",
@@ -178,6 +183,9 @@ def run_one(seed: int, turns: int, llm: bool, player_class: str,
             "max_hp": player.max_hp,
             "death_cause": death_cause,
             "killed_by": killed_by_from(death_cause),
+            "victory": death_cause == "Victory",
+            "endgame_choice": endgame_choice,
+            "entity_memory": entity_memory,
             "llm": bool(llm),
             "flags": dict(flags),
             "dials": dict(dials),
@@ -195,6 +203,8 @@ def main() -> int:
     parser.add_argument("--llm", action="store_true", help="enable the DM LLM (Ollama)")
     parser.add_argument("--player-class", default="warrior")
     parser.add_argument("--start-depth", type=int, default=1)
+    parser.add_argument("--endgame-choice", choices=("leave", "free", "A", "B"),
+                        default="leave", help="endgame branch when the Warden falls")
     parser.add_argument("--map-gen", action="store_true", help="enable LLM map generation")
     parser.add_argument("--content-gen", action="store_true", help="enable LLM floor content")
     parser.add_argument("--corpse-lines", action="store_true", help="enable corpse-line pool")
@@ -227,11 +237,13 @@ def main() -> int:
     runs: List[Dict[str, Any]] = []
     for seed in seeds:
         runs.append(run_one(seed, args.turns, args.llm, args.player_class,
-                            args.start_depth, flags, dials, args.prep_timeout))
+                            args.start_depth, flags, dials, args.prep_timeout,
+                            endgame_choice=args.endgame_choice))
     payload = {
         "runs": runs,
         "config": {"llm": args.llm, "flags": flags, "dials": dials,
-                   "turns": args.turns, "player_class": args.player_class},
+                   "turns": args.turns, "player_class": args.player_class,
+                   "endgame_choice": args.endgame_choice},
     }
     out = args.out or f"playtest/reports/dm-run-{seeds[0]}.json"
     out_path = Path(out)

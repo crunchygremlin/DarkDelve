@@ -13,3 +13,10 @@ playtest/debug_output.json
 .mosan/*.db-wal
 .mosan/*.db-shm
 .mosan/*.bak
+
+# Local API key (never commit)
+api_key.txt
+
+# Local playtest config and scratch runs
+playtest/playtest_config_local.yaml
+playtest/replays_test/

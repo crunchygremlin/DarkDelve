@@ -192,6 +192,7 @@ class PlaytestSession:
         self._stats: dict[str, Any] = {}
         self._previous_globals: dict[tuple[str, str], Any] = {}
         self._game = self._create_game()
+        self._game.endgame_choice = "leave"
         self._capture()
 
     # ------------------------------------------------------------------ setup

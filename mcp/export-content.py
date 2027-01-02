@@ -591,8 +591,9 @@ def main() -> int:
              "LLM map acceptance: validate_map must pass; if it fails, repair_map runs once and the map is accepted only when valid after repair; else reject and fall back to procedural generation (_last_map_gen = llm | procedural).",
              "map", "src/domain/services/llm_map_generator.py",
              ["concept:system:map-dungeon", "concept:system:dm", "concept:system:content-generation"]),
+        # Room-id map prompt contract text (mosan: p_my4bnhg1_d05c4f)
         rule("map_prompt_constraints", "Map prompt constraints",
-             "Map prompt rules: 4-8 rooms; width/height exact; rooms do not overlap (>=2 tile gap); corridors start and end at room centres; stairs inside rooms; entities on floor tiles; every room reachable from entrance; coordinates in bounds; the JSON example is built for the requested size by build_map_schema and has 4 rooms that obey these rules.",
+             "Map prompt rules: 4-8 rooms; width/height exact; rooms do not overlap (>=2 tile gap); rooms inside map bounds (x+width<=W, y+height<=H); corridors are [from_room_id, to_room_id] pairs; stairs and entities name a room_id; unknown room_id refs reject as invalid_refs; engine normalize_map_data computes corridor ends at room centres and places stairs/entities on room tiles; build_map_schema emits a room-ref example with 4 rooms.",
              "prompt", "src/domain/services/llm_map_generator.py",
              ["concept:system:map-dungeon", "concept:system:dm"]),
         rule("validate_floor_plan", "Floor plan validation",

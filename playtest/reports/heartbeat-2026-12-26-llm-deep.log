@@ -1,0 +1,44 @@
+start 2026-12-26T16:37:15-08:00
+heartbeat_pid=70255
+heartbeat 2026-12-26T16:37:15-08:00 | load=1.23, 1.04, 0.79 | mem=7.0Gi/15Gi | swap=0B/8.0Gi | gpu=955MiB/11264MiB util=3% | ollama=200
+heartbeat 2026-12-26T16:37:25-08:00 | load=2.69, 1.35, 0.89 | mem=7.4Gi/15Gi | swap=4.0Ki/8.0Gi | gpu=5263MiB/11264MiB util=6% | ollama=200
+heartbeat 2026-12-26T16:37:35-08:00 | load=2.59, 1.37, 0.90 | mem=7.7Gi/15Gi | swap=4.0Ki/8.0Gi | gpu=5787MiB/11264MiB util=96% | ollama=200
+heartbeat 2026-12-26T16:37:45-08:00 | load=2.49, 1.39, 0.92 | mem=7.7Gi/15Gi | swap=4.0Ki/8.0Gi | gpu=5787MiB/11264MiB util=92% | ollama=200
+heartbeat 2026-12-26T16:37:55-08:00 | load=2.50, 1.43, 0.93 | mem=7.7Gi/15Gi | swap=4.0Ki/8.0Gi | gpu=5787MiB/11264MiB util=94% | ollama=200
+heartbeat 2026-12-26T16:38:05-08:00 | load=2.57, 1.48, 0.96 | mem=7.9Gi/15Gi | swap=4.0Ki/8.0Gi | gpu=5787MiB/11264MiB util=93% | ollama=200
+heartbeat 2026-12-26T16:38:15-08:00 | load=2.56, 1.52, 0.97 | mem=8.0Gi/15Gi | swap=4.0Ki/8.0Gi | gpu=5787MiB/11264MiB util=93% | ollama=200
+heartbeat 2026-12-26T16:38:25-08:00 | load=3.20, 1.68, 1.03 | mem=8.2Gi/15Gi | swap=4.0Ki/8.0Gi | gpu=5787MiB/11264MiB util=92% | ollama=200
+heartbeat 2026-12-26T16:38:35-08:00 | load=3.01, 1.69, 1.04 | mem=8.1Gi/15Gi | swap=4.0Ki/8.0Gi | gpu=5787MiB/11264MiB util=92% | ollama=200
+heartbeat 2026-12-26T16:38:45-08:00 | load=3.01, 1.74, 1.07 | mem=8.1Gi/15Gi | swap=4.0Ki/8.0Gi | gpu=5787MiB/11264MiB util=100% | ollama=200
+heartbeat 2026-12-26T16:38:56-08:00 | load=3.15, 1.81, 1.10 | mem=8.2Gi/15Gi | swap=4.0Ki/8.0Gi | gpu=5787MiB/11264MiB util=7% | ollama=200
+heartbeat 2026-12-26T16:39:06-08:00 | load=2.97, 1.82, 1.11 | mem=8.3Gi/15Gi | swap=4.0Ki/8.0Gi | gpu=5787MiB/11264MiB util=94% | ollama=200
+heartbeat 2026-12-26T16:39:16-08:00 | load=3.50, 1.97, 1.17 | mem=8.2Gi/15Gi | swap=4.0Ki/8.0Gi | gpu=5787MiB/11264MiB util=94% | ollama=200
+heartbeat 2026-12-26T16:39:26-08:00 | load=3.34, 1.99, 1.18 | mem=8.3Gi/15Gi | swap=4.0Ki/8.0Gi | gpu=5787MiB/11264MiB util=95% | ollama=200
+heartbeat 2026-12-26T16:39:36-08:00 | load=3.13, 1.99, 1.19 | mem=8.3Gi/15Gi | swap=4.0Ki/8.0Gi | gpu=5787MiB/11264MiB util=93% | ollama=200
+heartbeat 2026-12-26T16:39:46-08:00 | load=3.84, 2.19, 1.26 | mem=8.4Gi/15Gi | swap=4.0Ki/8.0Gi | gpu=5787MiB/11264MiB util=94% | ollama=200
+heartbeat 2026-12-26T16:39:56-08:00 | load=3.40, 2.15, 1.26 | mem=8.5Gi/15Gi | swap=4.0Ki/8.0Gi | gpu=5787MiB/11264MiB util=93% | ollama=200
+heartbeat 2026-12-26T16:40:06-08:00 | load=3.11, 2.12, 1.26 | mem=8.4Gi/15Gi | swap=4.0Ki/8.0Gi | gpu=5787MiB/11264MiB util=95% | ollama=200
+heartbeat 2026-12-26T16:40:16-08:00 | load=2.78, 2.09, 1.26 | mem=8.5Gi/15Gi | swap=4.0Ki/8.0Gi | gpu=5787MiB/11264MiB util=99% | ollama=200
+heartbeat 2026-12-26T16:40:26-08:00 | load=2.59, 2.07, 1.26 | mem=8.6Gi/15Gi | swap=4.0Ki/8.0Gi | gpu=5787MiB/11264MiB util=94% | ollama=200
+heartbeat 2026-12-26T16:40:36-08:00 | load=2.42, 2.05, 1.27 | mem=8.6Gi/15Gi | swap=4.0Ki/8.0Gi | gpu=5787MiB/11264MiB util=94% | ollama=200
+heartbeat 2026-12-26T16:40:46-08:00 | load=2.20, 2.01, 1.26 | mem=8.7Gi/15Gi | swap=4.0Ki/8.0Gi | gpu=5787MiB/11264MiB util=75% | ollama=200
+heartbeat 2026-12-26T16:40:56-08:00 | load=2.09, 2.00, 1.27 | mem=8.7Gi/15Gi | swap=4.0Ki/8.0Gi | gpu=5787MiB/11264MiB util=100% | ollama=200
+heartbeat 2026-12-26T16:41:06-08:00 | load=2.00, 1.98, 1.27 | mem=8.8Gi/15Gi | swap=16Ki/8.0Gi | gpu=5787MiB/11264MiB util=94% | ollama=200
+heartbeat 2026-12-26T16:41:16-08:00 | load=1.92, 1.96, 1.27 | mem=8.8Gi/15Gi | swap=16Ki/8.0Gi | gpu=5787MiB/11264MiB util=8% | ollama=200
+heartbeat 2026-12-26T16:41:26-08:00 | load=1.78, 1.93, 1.27 | mem=8.8Gi/15Gi | swap=16Ki/8.0Gi | gpu=5787MiB/11264MiB util=94% | ollama=200
+heartbeat 2026-12-26T16:41:36-08:00 | load=1.66, 1.90, 1.27 | mem=8.9Gi/15Gi | swap=16Ki/8.0Gi | gpu=5787MiB/11264MiB util=94% | ollama=200
+heartbeat 2026-12-26T16:41:46-08:00 | load=1.64, 1.89, 1.27 | mem=8.9Gi/15Gi | swap=16Ki/8.0Gi | gpu=5787MiB/11264MiB util=93% | ollama=200
+heartbeat 2026-12-26T16:41:56-08:00 | load=1.54, 1.86, 1.27 | mem=9.0Gi/15Gi | swap=16Ki/8.0Gi | gpu=5787MiB/11264MiB util=94% | ollama=200
+heartbeat 2026-12-26T16:42:06-08:00 | load=1.60, 1.86, 1.27 | mem=9.1Gi/15Gi | swap=16Ki/8.0Gi | gpu=5787MiB/11264MiB util=93% | ollama=200
+heartbeat 2026-12-26T16:42:16-08:00 | load=1.67, 1.87, 1.28 | mem=9.1Gi/15Gi | swap=16Ki/8.0Gi | gpu=5787MiB/11264MiB util=93% | ollama=200
+heartbeat 2026-12-26T16:42:26-08:00 | load=1.72, 1.87, 1.29 | mem=9.1Gi/15Gi | swap=16Ki/8.0Gi | gpu=5787MiB/11264MiB util=94% | ollama=200
+heartbeat 2026-12-26T16:42:36-08:00 | load=1.61, 1.84, 1.28 | mem=9.2Gi/15Gi | swap=16Ki/8.0Gi | gpu=5803MiB/11264MiB util=94% | ollama=200
+heartbeat 2026-12-26T16:42:47-08:00 | load=1.67, 1.85, 1.29 | mem=9.2Gi/15Gi | swap=16Ki/8.0Gi | gpu=5797MiB/11264MiB util=97% | ollama=200
+heartbeat 2026-12-26T16:42:57-08:00 | load=1.56, 1.82, 1.29 | mem=9.3Gi/15Gi | swap=16Ki/8.0Gi | gpu=5797MiB/11264MiB util=94% | ollama=200
+heartbeat 2026-12-26T16:43:07-08:00 | load=1.56, 1.81, 1.29 | mem=9.4Gi/15Gi | swap=16Ki/8.0Gi | gpu=5797MiB/11264MiB util=93% | ollama=200
+heartbeat 2026-12-26T16:43:17-08:00 | load=1.47, 1.78, 1.29 | mem=9.3Gi/15Gi | swap=16Ki/8.0Gi | gpu=5797MiB/11264MiB util=95% | ollama=200
+heartbeat 2026-12-26T16:43:27-08:00 | load=1.40, 1.76, 1.28 | mem=9.4Gi/15Gi | swap=16Ki/8.0Gi | gpu=5797MiB/11264MiB util=94% | ollama=200
+heartbeat 2026-12-26T16:43:37-08:00 | load=1.41, 1.75, 1.28 | mem=9.4Gi/15Gi | swap=16Ki/8.0Gi | gpu=5797MiB/11264MiB util=94% | ollama=200
+heartbeat 2026-12-26T16:43:47-08:00 | load=1.35, 1.72, 1.28 | mem=9.5Gi/15Gi | swap=16Ki/8.0Gi | gpu=5797MiB/11264MiB util=94% | ollama=200
+heartbeat 2026-12-26T16:43:57-08:00 | load=1.37, 1.72, 1.28 | mem=9.5Gi/15Gi | swap=16Ki/8.0Gi | gpu=5797MiB/11264MiB util=95% | ollama=200
+end 2026-12-26T16:44:00-08:00 exit=0
